@@ -1,0 +1,166 @@
+import {test, expect, type Frame, type Page} from '@playwright/test';
+import {buildWidget, openFor} from './host.ts';
+
+// One worker: the build writes one file
+test.describe.configure({mode: 'serial'});
+test.beforeAll(() => buildWidget());
+
+const nodeOf = (frame: Frame, id: string) => frame.locator(`.node[data-node="${id}"]`);
+const nodeWith = (frame: Frame, tag: string) => frame.locator('.node', {has: frame.locator(tag)});
+const input = (frame: Frame, node: string, port: string) =>
+  frame.locator(`[data-node="${node}"][data-side=in][data-port="${port}"] input`);
+
+const start = {
+  'node:size': {tag: 'mm-ui-hslider', x: 60, y: 200, w: 220, h: 50, attrs: {value: '40', max: '100'}},
+  'node:dot': {tag: 'mm-image-circle', x: 460, y: 260, w: 200, h: 200, attrs: {fill: '#ff0000'}},
+  'wire:a': {from: {node: 'size', port: 'value'}, to: {node: 'dot', port: 'r'}, color: '#00C2EE'},
+};
+
+async function drag(page: Page, locator: ReturnType<Frame['locator']>, dx: number, dy: number, drop = true) {
+  const box = (await locator.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y + dy / 2, {steps: 4});
+  await page.mouse.move(x + dx, y + dy, {steps: 4});
+  if (drop) await page.mouse.up();
+}
+
+test('two people edit one app, each change arriving at the other [collab]', async ({page}) => {
+  const {frames, errors, shared} = await openFor(page, ['ada', 'bob'], start);
+  const [ada, bob] = frames;
+  await expect(nodeOf(ada, 'dot')).toBeVisible();
+  await expect(nodeOf(bob, 'dot')).toBeVisible();
+  // The wire works for both, each in their own running copy
+  await ada.locator('mm-ui-hslider input').fill('70');
+  await expect(input(bob, 'dot', 'r')).toHaveValue('70');
+  await expect(bob.locator('mm-ui-hslider input')).toHaveValue('70');
+  await expect(input(ada, 'size', 'value')).toHaveValue('70');
+
+  // Bob adds a node with the quick search; forms are off in this sandbox
+  const canvas = (await bob.locator('.canvas').boundingBox())!;
+  await page.mouse.dblclick(canvas.x + 630, canvas.y + 700);
+  await bob.getByLabel('add a node').fill('rectangle');
+  await bob.getByLabel('add a node').press('Enter');
+  await expect(nodeWith(ada, 'mm-image-rectangle')).toBeVisible();
+  // And a wire, dropped loose
+  await drag(page, bob.locator('[data-node=size][data-side=out] .hole'), 80, 50);
+  await expect(ada.locator('.loose')).toHaveCount(1);
+  expect(Object.keys(await shared()).filter((key) => key.startsWith('wire:'))).toHaveLength(2);
+
+  await nodeOf(ada, 'dot').locator('.node-name').click();
+  await ada.locator('body').press('Delete');
+  await expect(nodeOf(bob, 'dot')).toHaveCount(0);
+  await expect.poll(async () => (await shared())['wire:a']).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('changes at the same time both hold, and undo takes back only your own [collab] [undo]', async ({
+  page,
+}) => {
+  const {frames, shared} = await openFor(page, ['ada', 'bob'], start);
+  const [ada, bob] = frames;
+  await expect(nodeOf(bob, 'dot')).toBeVisible();
+  // Ada holds the circle in mid-drag while Bob changes its color
+  await drag(page, nodeOf(ada, 'dot').locator('.node-name'), 60, 90, false);
+  await bob.evaluate(() => {
+    const field = document.querySelector<HTMLInputElement>(
+      '[data-node=dot][data-port=fill] input.value-text'
+    )!;
+    field.focus();
+    field.value = 'blue';
+    field.blur();
+  });
+  await expect(input(ada, 'dot', 'fill').last()).toHaveValue('blue');
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await shared())['node:dot'])
+    .toMatchObject({x: 520, y: 350, attrs: {fill: 'blue'}});
+
+  await nodeOf(ada, 'size').locator('.node-name').click();
+  // Ada's undo returns the circle, not the color
+  await ada.locator('body').press('ControlOrMeta+z');
+  await expect
+    .poll(async () => (await shared())['node:dot'])
+    .toMatchObject({x: 460, y: 260, attrs: {fill: 'blue'}});
+  await expect.poll(async () => await nodeOf(bob, 'dot').locator('#dot').getAttribute('fill')).toBe('blue');
+});
+
+test('a wire to a node someone just removed goes away for everyone [collab]', async ({page}) => {
+  const {frames, shared} = await openFor(page, ['ada', 'bob'], start);
+  await expect(nodeOf(frames[1], 'dot')).toBeVisible();
+  await page.evaluate(() => {
+    (window as any).changeState([{path: ['node:dot']}]);
+  });
+  await expect(nodeOf(frames[0], 'dot')).toHaveCount(0);
+  await expect.poll(async () => Object.keys(await shared())).toEqual(['node:size']);
+});
+
+test('an agent builds with the state, and sloppy entries do no harm [collab]', async ({page}) => {
+  const {frames, errors} = await openFor(page, ['ada'], {});
+  const [ada] = frames;
+  await page.evaluate(() =>
+    (window as any).changeState([
+      {path: ['node:speed'], value: {tag: 'mm-ui-hslider'}},
+      {path: ['node:dot'], value: {tag: 'mm-image-circle', x: 500, y: 300, attrs: {r: 20, onclick: 'x'}}},
+      {path: ['wire:1'], value: {from: {node: 'speed', port: 'value'}, to: {node: 'dot', port: 'x'}}},
+      {path: ['wire:2'], value: {from: {node: 'nobody', port: 'value'}}},
+      {path: ['node:broken'], value: {x: 5}},
+      {path: ['whatever'], value: 5},
+    ])
+  );
+  await expect(nodeOf(ada, 'speed')).toBeVisible();
+  await expect(input(ada, 'dot', 'r')).toHaveValue('20');
+  await expect(ada.locator('mm-wire')).toHaveCount(1);
+  expect(await ada.locator('#dot').getAttribute('onclick')).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('pointers, selections and names of the others show [presence]', async ({page}) => {
+  const {frames} = await openFor(page, ['ada', 'bob'], start);
+  const [ada, bob] = frames;
+  await nodeOf(ada, 'dot').locator('.node-name').click();
+  await expect(bob.locator('.everyone')).toHaveText('ada');
+  await expect(bob.locator('.person-pointer')).toContainText('ada');
+  await expect(nodeOf(bob, 'dot')).toHaveClass(/held/);
+  await expect(nodeOf(ada, 'dot')).not.toHaveClass(/held/);
+});
+
+test('code written by one runs for the other [node-code] [collab]', async ({page}) => {
+  const {frames, errors} = await openFor(page, ['ada', 'bob'], start);
+  const [ada, bob] = frames;
+  await ada.getByRole('button', {name: 'library', exact: true}).click();
+  await ada.getByText('your own').click();
+  await ada.getByRole('button', {name: 'new', exact: true}).click();
+  const own = bob.locator('[id^=node-]');
+  await expect(own).toHaveCount(1);
+  await expect.poll(() => own.evaluate((node: any) => node.canvas.width)).toBe(200);
+  await expect(ada.locator('.cm-content')).toContainText('petals');
+  expect(errors).toEqual([]);
+});
+
+test('tidy, themes, examples and asking the agent work in the sandbox [widget]', async ({page}) => {
+  const {frames, errors} = await openFor(page, ['ada', 'bob'], {});
+  const [ada, bob] = frames;
+  await ada.getByRole('button', {name: 'app', exact: true}).click();
+  await ada.getByRole('link', {name: 'lissajous'}).click();
+  await expect(bob.locator('.node')).toHaveCount(10);
+  await ada.getByRole('button', {name: 'tidy', exact: true}).click();
+  await ada.locator('.node[data-node=draw] .node-name').click();
+  await ada.getByLabel('ask the agent').fill('make it pink');
+  await ada.getByRole('button', {name: 'send with the selection'}).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).sent))
+    .toEqual([{note: 'make it pink', selected: ['draw']}]);
+  await ada.getByRole('button', {name: 'view', exact: true}).click();
+  await ada.getByRole('radio', {name: /Windows Me/}).check();
+  await expect(ada.locator('html')).toHaveAttribute('data-theme', 'windows-me');
+  // A theme is each person's own
+  await expect(bob.locator('html')).toHaveAttribute('data-theme', 'meemoo-2012');
+  // Undo brings back the empty app for both
+  await ada.locator('.canvas').click({position: {x: 20, y: 780}});
+  await ada.locator('body').press('ControlOrMeta+z');
+  await ada.locator('body').press('ControlOrMeta+z');
+  await expect(bob.locator('.node')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

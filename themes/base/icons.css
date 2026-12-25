@@ -1,0 +1,353 @@
+/* Library icons by soulfulsock; interface icons from http://fontello.com,
+   see /icons/LICENSE.txt */
+.module-icon {
+  background-image: url('/img/library-icons-by-soulfulsock.png');
+  background-position: -50px -1700px;
+  background-repeat: no-repeat;
+  width: 50px;
+  height: 50px;
+  overflow: hidden;
+}
+
+/* image */
+.module-icon-image-cam {
+  background-position: 0 0;
+}
+.module-icon-image-paint {
+  background-position: -50px 0;
+}
+.module-icon-image-transform {
+  background-position: -100px 0;
+}
+.module-icon-image-fit {
+  background-position: -150px 0;
+}
+.module-icon-image-crop {
+  background-position: 0 -50px;
+}
+.module-icon-image-rectangle {
+  background-position: -50px -50px;
+}
+.module-icon-image-circle {
+  background-position: -100px -50px;
+}
+.module-icon-image-triangle {
+  background-position: -150px -50px;
+}
+.module-icon-image-text {
+  background-position: 0 -100px;
+}
+.module-icon-video-player {
+  background-position: -50px -100px;
+}
+.module-icon-image-in {
+  background-position: -100px -100px;
+}
+.module-icon-image-layers {
+  background-position: -150px -100px;
+}
+.module-icon-image-mapper {
+  background-position: 0 -150px;
+}
+.module-icon-variable-animation {
+  background-position: -50px -150px;
+}
+/* effects */
+.module-icon-image-chromakey {
+  background-position: 0 -350px;
+}
+.module-icon-image-lumakey {
+  background-position: -50px -350px;
+}
+.module-icon-image-grid {
+  background-position: -100px -350px;
+}
+.module-icon-image-interlace {
+  background-position: -150px -350px;
+}
+.module-icon-image-slitscan {
+  background-position: 0 -400px;
+}
+.module-icon-image-tile {
+  background-position: -50px -400px;
+}
+.module-icon-image-particles {
+  background-position: -100px -400px;
+}
+.module-icon-image-trails {
+  background-position: -150px -400px;
+}
+.module-icon-image-monochrome {
+  background-position: 0 -450px;
+}
+.module-icon-image-ascii {
+  background-position: -50px -450px;
+}
+/* util */
+.module-icon-util-stats {
+  background-position: 0 -650px;
+}
+.module-icon-image-palette {
+  background-position: -50px -650px;
+}
+.module-icon-util-color-hsla {
+  background-position: -100px -650px;
+}
+.module-icon-util-math {
+  background-position: -150px -650px;
+}
+.module-icon-util-logic {
+  background-position: 0 -700px;
+}
+.module-icon-file-webm {
+  background-position: -50px -700px;
+}
+.module-icon-file-lottie {
+  background-position: -50px -700px;
+}
+/* subgraph */
+.module-icon-subgraph-subgraph {
+  background-position: -100px -700px;
+}
+.module-icon-subgraph-input {
+  background-position: -150px -700px;
+}
+.module-icon-subgraph-output {
+  background-position: 0 -750px;
+}
+/* flow */
+.module-icon-util-gate {
+  background-position: 0 -950px;
+}
+.module-icon-time-throttle {
+  background-position: -50px -950px;
+}
+.module-icon-time-delay {
+  background-position: -100px -950px;
+}
+.module-icon-util-count {
+  background-position: -150px -950px;
+}
+/* time */
+.module-icon-time-tween {
+  background-position: 0 -1150px;
+}
+.module-icon-time-countdown {
+  background-position: -50px -1150px;
+}
+.module-icon-time-metronome {
+  background-position: -100px -1150px;
+}
+/* ui */
+.module-icon-ui-button {
+  background-position: 0 -1350px;
+}
+.module-icon-ui-hslider {
+  background-position: -50px -1350px;
+}
+.module-icon-ui-vslider {
+  background-position: -100px -1350px;
+}
+.module-icon-ui-number {
+  background-position: -150px -1350px;
+}
+.module-icon-ui-text {
+  background-position: 0 -1400px;
+}
+.module-icon-ui-textarea {
+  background-position: -50px -1400px;
+}
+.module-icon-ui-checkbox {
+  background-position: -100px -1400px;
+}
+.module-icon-ui-xy {
+  background-position: -150px -1400px;
+}
+.module-icon-ui-mouse {
+  background-position: 0 -1450px;
+}
+.module-icon-ui-motion {
+  background-position: -50px -1450px;
+}
+.module-icon-ui-leap {
+  background-position: -100px -1450px;
+}
+.module-icon-ui-facetracker {
+  background-position: -150px -1450px;
+}
+.module-icon-ui-makeymakey {
+  background-position: 0 -1500px;
+}
+
+/* nodes without a drawing of their own borrow one */
+.module-icon-view-layers {
+  background-position: -150px -100px;
+}
+.module-icon-seriously-exposure,
+.module-icon-seriously-noise,
+.module-icon-seriously-vignette {
+  background-position: 0 -450px;
+}
+.module-icon-webgl-sphere {
+  background-position: -100px -50px;
+}
+.module-icon-time-smooth {
+  background-position: 0 -1150px;
+}
+.module-icon-util-relay {
+  background-position: -150px -700px;
+}
+
+@font-face {
+  font-family: 'meemoo-icons';
+  src: url('/icons/font/meemoo-icons.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+[class^='icon-']:before,
+[class*=' icon-']:before {
+  font-family: 'meemoo-icons';
+  font-style: normal;
+  font-weight: normal;
+  speak: none;
+  display: inline-block;
+  text-decoration: inherit;
+  padding: 2px;
+  opacity: 0.7;
+  /* fix buttons height */
+  line-height: 1em;
+  font-size: 140%;
+}
+[class^='no-label icon-']:before,
+[class*=' no-label icon-']:before {
+  width: auto;
+  padding: 2px;
+  margin: 0;
+}
+
+.icon-plus:before {
+  content: '\2b';
+  content: '\2b' / '';
+} /* '+' */
+.icon-split:before {
+  content: '\2387';
+  content: '\2387' / '';
+} /* '⎇' */
+.icon-cog:before {
+  content: '\2699';
+  content: '\2699' / '';
+} /* '⚙' */
+.icon-scissors:before {
+  content: '\2702';
+  content: '\2702' / '';
+} /* '✂' */
+.icon-ok:before {
+  content: '\2713';
+  content: '\2713' / '';
+} /* '✓' */
+.icon-cancel:before {
+  content: '\2715';
+  content: '\2715' / '';
+} /* '✕' */
+.icon-cw:before {
+  content: '\27f3';
+  content: '\27f3' / '';
+} /* '⟳' */
+.icon-export:before {
+  content: '\e715';
+  content: '\e715' / '';
+} /* '' */
+.icon-trash:before {
+  content: '\e729';
+  content: '\e729' / '';
+} /* '' */
+.icon-doc:before {
+  content: '\e730';
+  content: '\e730' / '';
+} /* '' */
+.icon-login:before {
+  content: '\e740';
+  content: '\e740' / '';
+} /* '' */
+.icon-logout:before {
+  content: '\e741';
+  content: '\e741' / '';
+} /* '' */
+.icon-popup:before {
+  content: '\e74c';
+  content: '\e74c' / '';
+} /* '' */
+.icon-window:before {
+  content: '\e74e';
+  content: '\e74e' / '';
+} /* '' */
+.icon-down-open:before {
+  content: '\e75c';
+  content: '\e75c' / '';
+} /* '' */
+.icon-left-open:before {
+  content: '\e75d';
+  content: '\e75d' / '';
+} /* '' */
+.icon-right-open:before {
+  content: '\e75e';
+  content: '\e75e' / '';
+} /* '' */
+.icon-up-open:before {
+  content: '\e75f';
+  content: '\e75f' / '';
+} /* '' */
+.icon-install:before {
+  content: '\e778';
+  content: '\e778' / '';
+} /* '' */
+.icon-bag:before {
+  content: '\e78a';
+  content: '\e78a' / '';
+} /* '' */
+.icon-facebook-rect:before {
+  content: '\f301';
+  content: '\f301' / '';
+} /* '' */
+.icon-twitter-bird:before {
+  content: '\f303';
+  content: '\f303' / '';
+} /* '' */
+.icon-github:before {
+  content: '\f308';
+  content: '\f308' / '';
+} /* '' */
+.icon-tumblr:before {
+  content: '\f311';
+  content: '\f311' / '';
+} /* '' */
+.icon-picture:before {
+  content: '🌄';
+  content: '🌄' / '';
+} /* '\1f304' */
+.icon-globe-1:before {
+  content: '🌍';
+  content: '🌍' / '';
+} /* '\1f30d' */
+.icon-folder-open:before {
+  content: '📂';
+  content: '📂' / '';
+} /* '\1f4c2' */
+.icon-camera:before {
+  content: '📷';
+  content: '📷' / '';
+} /* '\1f4f7' */
+.icon-link:before {
+  content: '🔗';
+  content: '🔗' / '';
+} /* '\1f517' */
+
+/* your own nodes: a sheet of paper */
+.module-icon[class*='module-icon-my-'],
+.module-icon-own {
+  background: linear-gradient(135deg, transparent 50%, #e797d7 0) #fff;
+}
+.module-icon-own {
+  display: grid;
+  place-items: center;
+}

@@ -1,0 +1,192 @@
+// HTML is the file format. An app is an <mm-graph> with its nodes, groups and
+// wires; what only the editor needs is in inline positions and data-*
+// attributes, so the same markup runs as a page and opens in the editor.
+import {safeDecode} from '../util.ts';
+import {allowedAttributes, isOwnTag, isTag} from './allowed.ts';
+import {
+  baseName,
+  emptyDoc,
+  isPlugged,
+  nextColor,
+  uniqueId,
+  type Doc,
+  type End,
+  type NodeDoc,
+  type Side,
+} from './doc.ts';
+import {tidyGroups} from './edits.ts';
+
+const escape = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+type Attributes = Record<string, string | boolean | undefined>;
+
+function tag(name: string, attributes: Attributes, inner = ''): string {
+  const text = Object.entries(attributes)
+    .filter(([, value]) => value !== undefined && value !== false)
+    .map(([key, value]) =>
+      value === true || value === '' ? ` ${key}` : ` ${key}="${escape(String(value))}"`
+    )
+    .join('');
+  return `<${name}${text}>${inner}</${name}>`;
+}
+
+/** The type of a script that holds the source of a node. */
+const sourceType = 'text/mm-source';
+
+const round = (n: number) => String(Math.round(n * 10) / 10);
+const boxStyle = ({x, y, w, h}: NodeDoc) =>
+  `left:${round(x)}px;top:${round(y)}px;width:${round(w)}px;height:${round(h)}px`;
+
+export function toHtml(doc: Doc, extra: Attributes = {}): string {
+  const inGroup = (group: string | undefined, depth: number): string => {
+    const pad = '  '.repeat(depth);
+    const groups = doc.groups
+      .filter((item) => item.group === group)
+      .map(
+        (item) =>
+          pad +
+          tag(
+            'mm-group',
+            {
+              id: item.id,
+              label: item.label || undefined,
+              collapsed: item.collapsed,
+              'data-ports':
+                item.ports
+                  .map(({side, node, port, label}) =>
+                    [side, node, port, label && encodeURIComponent(label)].filter(Boolean).join(':')
+                  )
+                  .join(' ') || undefined,
+            },
+            '\n' + inGroup(item.id, depth + 1) + pad
+          ) +
+          '\n'
+      );
+    const nodes = doc.nodes
+      .filter((node) => node.group === group)
+      .map((node) => pad + tag(node.tag, {id: node.id, ...node.attrs, style: boxStyle(node)}) + '\n');
+    return [...nodes, ...groups].join('');
+  };
+  const wires = doc.wires.map((wire) => {
+    const ends: Attributes = {};
+    if (isPlugged(wire.from)) Object.assign(ends, {from: wire.from.node, out: wire.from.port});
+    else ends['data-from'] = `${round(wire.from.x)},${round(wire.from.y)}`;
+    if (isPlugged(wire.to)) Object.assign(ends, {to: wire.to.node, in: wire.to.port});
+    else ends['data-to'] = `${round(wire.to.x)},${round(wire.to.y)}`;
+    return '  ' + tag('mm-wire', {...ends, color: wire.color}) + '\n';
+  });
+  // Inert here: the editor runs them, and an exported page has them linked in
+  const sources = Object.entries(doc.sources).map(
+    ([name, source]) =>
+      `  <script type="${sourceType}" data-tag="${escape(name)}">\n${source.trim()}\n</script>\n`
+  );
+  const {title, description, author, url, parents} = doc.info;
+  return tag(
+    'mm-graph',
+    {
+      layout: 'canvas',
+      'data-title': title || undefined,
+      'data-description': description || undefined,
+      'data-author': author || undefined,
+      'data-url': url || undefined,
+      'data-parents': parents.join(' ') || undefined,
+      ...extra,
+    },
+    '\n' + sources.join('') + inGroup(undefined, 1) + wires.join('')
+  );
+}
+
+const spot = (text: string | null): End => {
+  const [x, y] = (text ?? '').split(',').map(Number);
+  return {x: x || 0, y: y || 0};
+};
+
+/** Reads a saved page or bare markup. Throws if there is no app in it. */
+export function fromHtml(html: string): Doc {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  const graph = page.querySelector('mm-graph');
+  if (!graph) throw new Error('No <mm-graph> found');
+  const doc = emptyDoc();
+  const data = (graph as HTMLElement).dataset;
+  doc.info = {
+    title: data.title ?? page.title ?? '',
+    description: data.description ?? '',
+    author: data.author ?? '',
+    url: data.url ?? '',
+    parents: data.parents?.split(' ').filter(Boolean) ?? [],
+  };
+  const taken = new Set<string>();
+  const claim = (element: Element, fallback: string) => {
+    const id = uniqueId(taken, element.id || fallback);
+    taken.add(id);
+    return id;
+  };
+  const read = (parent: Element, group?: string) => {
+    for (const element of parent.children) {
+      const name = element.localName;
+      const own =
+        name === 'script' && element.getAttribute('type') === sourceType && element.getAttribute('data-tag');
+      if (own && isOwnTag(own)) {
+        doc.sources[own] = (element.textContent ?? '').trim() + '\n';
+        continue;
+      }
+      if (name === 'mm-wire') {
+        const plug = (node: string, port: string, loose: string): End => {
+          const [id, to] = [element.getAttribute(node), element.getAttribute(port)];
+          return id && to ? {node: id, port: to} : spot(element.getAttribute(loose));
+        };
+        doc.wires.push({
+          id: `wire-${doc.wires.length + 1}`,
+          from: plug('from', 'out', 'data-from'),
+          to: plug('to', 'in', 'data-to'),
+          color: element.getAttribute('color') || nextColor(doc),
+        });
+      } else if (name === 'mm-group') {
+        const id = claim(element, 'group');
+        doc.groups.push({
+          id,
+          label: element.getAttribute('label') ?? '',
+          collapsed: element.hasAttribute('collapsed'),
+          group,
+          ports: (element.getAttribute('data-ports') ?? '')
+            .split(' ')
+            .filter(Boolean)
+            .map((text) => {
+              const [side, node, port, label] = text.split(':');
+              return {
+                side: side as Side,
+                node,
+                port,
+                ...(label && {label: safeDecode(label)}),
+              };
+            }),
+        });
+        read(element, id);
+      } else if (isTag(name)) {
+        const {left, top, width, height} = (element as HTMLElement).style;
+        const attrs = Object.fromEntries([...element.attributes].map(({name, value}) => [name, value]));
+        const at = doc.nodes.length;
+        doc.nodes.push({
+          id: claim(element, baseName(name)),
+          tag: name,
+          x: left ? parseFloat(left) : 200 + (at % 4) * 420,
+          y: top ? parseFloat(top) : 80 + Math.floor(at / 4) * 340,
+          w: parseFloat(width) || 200,
+          h: parseFloat(height) || 210,
+          attrs: allowedAttributes(attrs),
+          group,
+        });
+      }
+    }
+  };
+  read(graph);
+  // A wire to something that isn't there keeps its end, loose
+  const known = new Set(doc.nodes.map((node) => node.id));
+  doc.wires = doc.wires.map((wire) => ({
+    ...wire,
+    from: isPlugged(wire.from) && !known.has(wire.from.node) ? {x: 40, y: 40} : wire.from,
+    to: isPlugged(wire.to) && !known.has(wire.to.node) ? {x: 80, y: 80} : wire.to,
+  }));
+  return tidyGroups(doc);
+}

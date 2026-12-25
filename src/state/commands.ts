@@ -1,0 +1,186 @@
+// What people do: each command changes the document in one undoable step, and
+// what is selected along with it.
+import {batch} from '@preact/signals';
+import {
+  emptyDoc,
+  isSameGroupPort,
+  membersOf,
+  type Doc,
+  type GroupPort,
+  type Info,
+  type NodeDoc,
+  type Side,
+  type WireDoc,
+} from '../model/doc.ts';
+import {
+  addNode,
+  makeGroup,
+  moveBy,
+  putWire,
+  remove,
+  renameNode,
+  setAttr,
+  ungroup,
+  updateGroup,
+} from '../model/edits.ts';
+import {toHtml} from '../model/html.ts';
+import {isLegacy, openText} from '../model/open.ts';
+import {merge, pick} from '../model/parts.ts';
+import {doc, edit, groupById, nodeById, replaceDoc, shared} from './document.ts';
+import {opened, openFile, popover, quickAdd, raise, select, selection, session} from './view.ts';
+
+/** Opens an app. `arrange` lays it out first: nodes of 2012 were smaller. */
+export function load(next: Doc, arrange = false) {
+  batch(() => {
+    // With others it is a step like any other, so that anyone can take it back
+    if (shared.peek()) edit(() => next);
+    else {
+      replaceDoc(next);
+      select([]);
+      popover.value = null;
+      quickAdd.value = null;
+      openFile.value = {tag: null};
+      session.value++;
+    }
+    opened.value = {arrange};
+  });
+}
+
+export const setInfo = (change: Partial<Info>) =>
+  edit((current) => ({...current, info: {...current.info, ...change}}), 'info');
+
+/** Nodes that a move of the selection moves. */
+export const movingNodes = (ids: Iterable<string>) => {
+  const all = new Set<string>();
+  for (const id of ids) {
+    all.add(id);
+    for (const node of membersOf(doc.peek(), id).nodes) all.add(node);
+  }
+  return all;
+};
+
+/** Adds a node, and plugs a loose wire into it if one is given. */
+export function addNodeAt(
+  tag: string,
+  at: Partial<NodeDoc>,
+  plug?: {wire: WireDoc; side: Side; port: string}
+): string {
+  let id = '';
+  edit((current) => {
+    const added = addNode(current, tag, at);
+    id = added.id;
+    if (!plug) return added.doc;
+    const end = {node: id, port: plug.port};
+    return putWire(added.doc, {...plug.wire, ...(plug.side === 'in' ? {to: end} : {from: end})});
+  });
+  select([id]);
+  raise(id);
+  return id;
+}
+
+export const setValue = (id: string, attribute: string, value: string | null) =>
+  edit((current) => setAttr(current, id, attribute, value), `${id}.${attribute}`);
+
+export function removeItems(ids: Iterable<string>) {
+  edit((current) => remove(current, ids));
+}
+export const removeSelected = () => removeItems(selection.peek());
+
+export function groupSelected() {
+  const ids = [...selection.peek()].filter((id) => nodeById.peek().has(id) || groupById.peek().has(id));
+  if (!ids.length) return;
+  let group = '';
+  edit((current) => {
+    const made = makeGroup(current, ids);
+    group = made.id;
+    return made.doc;
+  });
+  select([group]);
+}
+
+export function ungroupSelected() {
+  const groups = [...selection.peek()].filter((id) => groupById.peek().has(id));
+  if (!groups.length) return;
+  const inside = groups.flatMap((id) => membersOf(doc.peek(), id).nodes);
+  edit((current) => groups.reduce(ungroup, current));
+  select(inside);
+}
+
+export function toggleGroup(id: string) {
+  edit((current) =>
+    updateGroup(current, id, {
+      collapsed: !current.groups.find((group) => group.id === id)?.collapsed,
+    })
+  );
+}
+
+/** Returns what is wrong with the name, or nothing. */
+export function rename(id: string, name: string): string | undefined {
+  const next = name.trim().replace(/\s+/g, '-');
+  if (!next || next === id) return;
+  if (!/^[\p{L}_][\p{L}\p{N}_-]*$/u.test(next))
+    return 'Names use letters, digits, - and _, and start with a letter';
+  const taken = [...doc.peek().nodes, ...doc.peek().groups, ...doc.peek().wires].some(
+    (item) => item.id === next
+  );
+  if (taken) return `There is already a “${next}”`;
+  edit((current) => renameNode(current, id, next));
+  select([next]);
+}
+
+export const nudge = (dx: number, dy: number) =>
+  edit((current) => moveBy(current, movingNodes(selection.peek()), dx, dy), 'nudge');
+
+export const selectAll = () =>
+  select([...doc.peek().nodes, ...doc.peek().groups].filter((item) => !item.group).map((item) => item.id));
+
+/** Copied parts are HTML, so they also paste into a text editor or a page. */
+export const copyText = () => {
+  const part = pick(doc.peek(), selection.peek());
+  return part.nodes.length ? toHtml({...part, info: emptyDoc().info}) : '';
+};
+
+export function insert(part: Doc, dx = 0, dy = 0) {
+  let ids: string[] = [];
+  edit((current) => {
+    const merged = merge(current, part, dx, dy);
+    ids = merged.ids;
+    return merged.doc;
+  });
+  select(ids);
+  ids.forEach(raise);
+}
+
+let pasted = {text: '', times: 0};
+export function pasteText(text: string): boolean {
+  if (!/<mm-graph[\s>]/.test(text) && !isLegacy(text)) return false;
+  let part: Doc;
+  try {
+    part = openText(text);
+  } catch {
+    return false;
+  }
+  if (!part.nodes.length) return false;
+  pasted = {text, times: pasted.text === text ? pasted.times + 1 : 1};
+  insert(part, 50 * pasted.times, 50 * pasted.times);
+  return true;
+}
+
+export function setGroupLabel(id: string, label: string) {
+  edit((current) => updateGroup(current, id, {label}));
+}
+
+/** Keeps a port on its group even when it has no wire to the outside, or no longer. */
+export function setPublished(group: string, port: GroupPort, published: boolean) {
+  edit((current) => {
+    const others = current.groups
+      .find((item) => item.id === group)
+      ?.ports.filter((item) => !isSameGroupPort(item, port));
+    return others ? updateGroup(current, group, {ports: published ? [...others, port] : others}) : current;
+  });
+}
+
+/** Adds the code of a new kind of node to the app. */
+export function addSource(tag: string, source: string) {
+  edit((current) => ({...current, sources: {...current.sources, [tag]: source}}));
+}

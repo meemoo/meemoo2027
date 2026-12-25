@@ -1,0 +1,272 @@
+/* Meemoo 2012, by Forrest Oliphant: iframework.css, carried over. New since
+   then: values in the port tabs, groups, loose ends. */
+[data-theme='meemoo-2012'] {
+  --row: 18px;
+  --box: rgba(255, 255, 255, 0.85);
+  --line: #aaa;
+  font-family: Verdana, 'DejaVu Sans', sans-serif;
+  color: #000;
+
+  footer {
+    background: rgba(255, 255, 255, 0.75);
+    padding: 0 5px 2px 2px;
+    font:
+      10px Monaco,
+      monospace;
+  }
+  .canvas {
+    background: #eee url('/img/meemoo-bg-graph.png');
+  }
+  .marquee {
+    border: 1px dotted black;
+  }
+
+  .node,
+  .popover,
+  .quick-add,
+  .image-ghost,
+  .panel:not(.open) .panel-tabs {
+    border: 1px solid var(--line);
+    background: var(--box);
+  }
+
+  /* node box */
+  .node {
+    border-radius: 0 3px 0 3px;
+  }
+  .node.selected {
+    border-color: #333;
+    outline: 3px solid #999;
+    outline-offset: 0;
+  }
+  .node-title {
+    height: 29px;
+    padding: 0 5px;
+    gap: 6px;
+    font:
+      14px 'Noto Sans',
+      'DejaVu Sans',
+      Verdana,
+      sans-serif;
+    color: #808080;
+  }
+  .node.selected .node-title {
+    color: #333;
+  }
+  .node-title .module-icon {
+    background-color: transparent;
+  }
+  .node-controls button {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+  .node-content {
+    border: 1px solid var(--line);
+    font-size: 12px;
+    margin: -1px;
+    box-sizing: content-box;
+  }
+  .resize {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 1.5px,
+      #555 1.5px 2.5px,
+      transparent 2.5px 3px
+    );
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+
+  /* ports: the tabs of 2012, now rows of the box */
+  .ports {
+    font:
+      10px 'Noto Sans',
+      'DejaVu Sans',
+      Verdana,
+      sans-serif;
+    color: #666;
+  }
+  .port {
+    border-top: 1px solid #ddd;
+  }
+  .hole {
+    width: 16px;
+    height: 17px;
+    color: #666;
+    font-size: 10px;
+  }
+  .port-in .hole::before {
+    content: '\e740' / '';
+  }
+  .port-out .hole::before {
+    content: '\e741' / '';
+  }
+  .hole::before {
+    font-family: 'meemoo-icons';
+    opacity: 0.7;
+    font-size: 14px;
+    line-height: 17px;
+  }
+  .wiring .fits .hole {
+    color: #090;
+  }
+  .wiring .fits .hole::before {
+    opacity: 1;
+  }
+  .port.target {
+    background: #ffffd3;
+  }
+  .port > :is(.value-text, .value-choice, .value-image, .value-color, .value-readout) {
+    border-left: 1px dotted #ccc;
+    height: 17px;
+  }
+  .value-color .value-text {
+    border: 0;
+  }
+  .value-bang {
+    height: 13px;
+    margin-left: 3px;
+    padding: 0 5px;
+    font-size: 9px;
+    color: #555;
+    background: #e6e6e6;
+    border: 1px solid #d3d3d3;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .value-bang:hover {
+    color: #212121;
+    background: #dadada;
+    border-color: #999;
+  }
+  .value-boolean {
+    margin-left: 3px;
+  }
+  .value-text:is(:hover, :focus),
+  .value-choice:hover {
+    background: #ffffd3;
+    outline: 0;
+  }
+  .value-text::placeholder {
+    color: #bbb;
+  }
+
+  /* the plugs */
+  .plug {
+    width: 19px;
+    height: 13px;
+    background: url('/img/plugs.png') no-repeat;
+  }
+  .port-in .plug {
+    left: -20px;
+    top: 2px;
+  }
+  .port-out .plug {
+    right: -20px;
+    top: 2px;
+    background-position: 0 -13px;
+  }
+  .loose .plug {
+    top: -7px;
+  }
+  .loose-in .plug {
+    left: -2px;
+  }
+  .loose-out .plug {
+    right: -2px;
+    background-position: 0 -13px;
+  }
+  .loose .plug:focus-visible {
+    outline: 2px solid #333;
+  }
+  .probe {
+    background: var(--box);
+    border: 1px solid var(--line);
+    color: #666;
+    border-radius: 3px;
+  }
+
+  /* the wires */
+  .wire,
+  .wire-shadow {
+    stroke-width: 9;
+    stroke-linecap: square;
+  }
+  .wire-shadow {
+    stroke: #aaa;
+    transform: translateY(1px);
+  }
+  .wire-group.selected .wire-shadow {
+    stroke: #ffe87c;
+    stroke-width: 13;
+  }
+
+  /* groups */
+  .group-frame {
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px dashed #999;
+    border-radius: 0 3px 0 3px;
+  }
+  .group-frame.selected {
+    border: 1px solid #333;
+  }
+  .group-title {
+    font:
+      14px 'Noto Sans',
+      'DejaVu Sans',
+      Verdana,
+      sans-serif;
+    color: #808080;
+  }
+
+  /* menus */
+  .popover,
+  .quick-add {
+    background: rgba(255, 255, 255, 0.95);
+  }
+  .panel.open {
+    background: #fff;
+    border-left: 1px dotted #666;
+  }
+  .panel:not(.open) .panel-tabs {
+    border-top: 0;
+  }
+  .menu {
+    font-size: 14px;
+  }
+  .listing {
+    border: 1px solid #d3d3d3;
+  }
+  .info-field:is(:hover, :focus) {
+    border: 1px dotted #aaa;
+    background: #ffffd3;
+    outline: 0;
+  }
+  .image-drop {
+    border: 3px dashed #aaa;
+  }
+  .message {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+  .quick-add li[aria-selected='true'] {
+    background: #ffffd3;
+  }
+
+  /* the library's accordion */
+  details[name='library'] {
+    border: 1px solid #c5c5c5;
+    border-radius: 3px;
+    margin-bottom: 2px;
+  }
+  details[name='library'] summary {
+    background: #f6f6f6;
+    padding: 8px 10px;
+    border-radius: 2px;
+  }
+  details[name='library'][open] summary {
+    background: #007fff;
+    color: #fff;
+  }
+}

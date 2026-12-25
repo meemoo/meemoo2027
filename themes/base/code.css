@@ -1,0 +1,64 @@
+/* CodeMirror. Not in a layer, because its own styles aren't either; themes
+   change it by these properties. */
+@layer base {
+  :root {
+    --code-paper: #fff;
+    --code-ink: #24292e;
+    --code-gutter: #f5f5f5;
+    --code-line: #aaa;
+    --code-keyword: #b3006b;
+    --code-string: #1a7a3c;
+    --code-comment: #7a7a7a;
+    --code-number: #0a5fb4;
+    --code-name: #7a4a00;
+    --code-property: #3d3d8f;
+  }
+}
+.code {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--code-paper);
+  color: var(--code-ink);
+  border: 1px solid var(--code-line);
+}
+.code .cm-editor {
+  height: 100%;
+  font-size: 12px;
+}
+.code .cm-editor.cm-focused {
+  outline: 0;
+}
+.code .cm-scroller {
+  font-family: ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  line-height: 1.5;
+}
+.code .cm-gutters {
+  background: var(--code-gutter);
+}
+.code .cm-cursor {
+  border-color: var(--code-ink);
+}
+.tok-keyword {
+  color: var(--code-keyword);
+}
+.tok-string,
+.tok-string2 {
+  color: var(--code-string);
+}
+.tok-comment {
+  color: var(--code-comment);
+}
+.tok-number,
+.tok-bool,
+.tok-atom {
+  color: var(--code-number);
+}
+.tok-typeName,
+.tok-className,
+.tok-definition {
+  color: var(--code-name);
+}
+.tok-propertyName {
+  color: var(--code-property);
+}

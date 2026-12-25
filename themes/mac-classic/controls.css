@@ -1,0 +1,109 @@
+/* System 7 controls, black and white; also part of exported pages */
+[data-theme='mac-classic'] {
+  background: #fff;
+  color: #000;
+  accent-color: #000;
+  font:
+    11px Geneva,
+    'DejaVu Sans',
+    Verdana,
+    sans-serif;
+
+  :is(button, .button, select):not(.plain) {
+    margin: 0 2px;
+    padding: 1px 10px 2px;
+    color: #000;
+    background: #fff;
+    border: 1px solid #000;
+    border-radius: 7px;
+    font:
+      bold 12px Chicago,
+      ChicagoFLF,
+      Krungthep,
+      Charcoal,
+      'Arial Black',
+      'DejaVu Sans',
+      sans-serif;
+  }
+  :is(button, .button):not(.plain):is(:active, .active) {
+    background: #000;
+    color: #fff;
+  }
+  button:disabled {
+    color: #888;
+    border-style: dotted;
+  }
+  button:focus-visible,
+  .button:focus-within {
+    outline: 2px solid #000;
+    outline-offset: 2px;
+  }
+  mm-ui-button > button {
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 4px #000;
+  }
+  mm-ui-button {
+    padding: 6px;
+  }
+
+  :is(input[type='text'], input[type='number'], input:not([type]), textarea):not(.plain) {
+    border: 1px solid #000;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    font:
+      12px Geneva,
+      'DejaVu Sans',
+      Verdana,
+      sans-serif;
+  }
+  input[type='checkbox'] {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    margin: 0 4px 0 2px;
+    border: 1px solid #000;
+    background: #fff;
+    vertical-align: -2px;
+  }
+  input[type='checkbox']:checked {
+    background:
+      linear-gradient(45deg, transparent 46%, #000 46% 54%, transparent 54%),
+      linear-gradient(-45deg, transparent 46%, #000 46% 54%, #fff 54%);
+  }
+  input[type='range'] {
+    appearance: none;
+    height: 16px;
+    background: linear-gradient(#000 0 0) center / 100% 1px no-repeat;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 11px;
+    height: 16px;
+    background: #fff;
+    border: 1px solid #000;
+    box-shadow: 1px 1px 0 #000;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 9px;
+    height: 14px;
+    border-radius: 0;
+    background: #fff;
+    border: 1px solid #000;
+    box-shadow: 1px 1px 0 #000;
+  }
+  progress {
+    appearance: none;
+    border: 1px solid #000;
+    background: #fff;
+    height: 12px;
+  }
+  progress::-webkit-progress-bar {
+    background: #fff;
+  }
+  progress::-webkit-progress-value {
+    background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 2px 2px;
+  }
+}

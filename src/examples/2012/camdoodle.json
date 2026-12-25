@@ -1,0 +1,135 @@
+{
+  "info": {
+    "title": "cam doodle",
+    "author": "forresto",
+    "description": "webcam to paint to animated gif... you can make a rotoscoping app by moving one wire",
+    "url": "camdoodle"
+  },
+  "nodes": [
+    {
+      "id": 3,
+      "src": "meemoo:image/cam",
+      "x": 122,
+      "y": 191,
+      "w": 298,
+      "h": 384,
+      "state": {
+        "width": 480,
+        "height": 480,
+        "fps": 20
+      }
+    },
+    {
+      "id": 5,
+      "src": "meemoo:variable/animation",
+      "x": 727,
+      "y": 765,
+      "w": 347,
+      "h": 575,
+      "state": {
+        "fps": 12,
+        "pingpong": true
+      }
+    },
+    {
+      "id": 2,
+      "src": "meemoo:image/paint",
+      "x": 707,
+      "y": 190,
+      "w": 507,
+      "h": 508,
+      "state": {
+        "width": 480,
+        "height": 480,
+        "fill": "red",
+        "stroke": "rgb(255, 255, 255)",
+        "strokewidth": 2,
+        "tool": "smoothPencil",
+        "mode": "on",
+        "sendEvery": false
+      }
+    },
+    {
+      "id": 4,
+      "src": "meemoo:ui/button",
+      "x": 698,
+      "y": 52,
+      "w": 262,
+      "h": 70,
+      "state": {
+        "label": "Add frame"
+      }
+    },
+    {
+      "id": 6,
+      "src": "meemoo:ui/button",
+      "x": 115,
+      "y": 52,
+      "w": 294,
+      "h": 81,
+      "state": {
+        "label": "Send image"
+      }
+    },
+    {
+      "id": 7,
+      "src": "meemoo:image/palette",
+      "x": 148,
+      "y": 665,
+      "w": 287,
+      "h": 209,
+      "state": {
+        "max": 16,
+        "palette": [
+          "rgb(255,255,255)",
+          "rgb(128,128,128)",
+          "rgb(0,0,0)",
+          "rgb(255,0,0)",
+          "rgb(255,255,0)",
+          "rgb(0,255,0)",
+          "rgb(0,255,255)",
+          "rgb(0,0,255)",
+          "rgb(255,0,255)"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": [3, "image"],
+      "target": [1, "image"]
+    },
+    {
+      "source": [1, "image"],
+      "target": [5, "push"]
+    },
+    {
+      "source": [3, "image"],
+      "target": [2, "image"]
+    },
+    {
+      "source": [2, "image"],
+      "target": [5, "push"]
+    },
+    {
+      "source": [4, "bang"],
+      "target": [2, "send"]
+    },
+    {
+      "source": [4, "bang"],
+      "target": [2, "clear"]
+    },
+    {
+      "source": [6, "bang"],
+      "target": [3, "send"]
+    },
+    {
+      "source": [3, "image"],
+      "target": [7, "image"]
+    },
+    {
+      "source": [7, "color"],
+      "target": [2, "stroke"]
+    }
+  ]
+}

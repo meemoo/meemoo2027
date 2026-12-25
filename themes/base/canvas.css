@@ -1,0 +1,296 @@
+/* The canvas and what lies on it. Structure only: every theme adds its own look. */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body > #app {
+  position: fixed;
+  inset: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+mm-graph.nodes {
+  position: static;
+}
+.wires {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.wires path {
+  fill: none;
+}
+.wire {
+  stroke: var(--wire);
+}
+.wire-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.wire-shine,
+.wire-tip {
+  display: none;
+}
+.wire-group.moving {
+  opacity: 0.25;
+}
+.wires-preview {
+  z-index: 100000;
+}
+.marquee {
+  position: absolute;
+  border: 1px dashed currentColor;
+  pointer-events: none;
+}
+.gesturing iframe {
+  pointer-events: none;
+}
+.gesturing {
+  cursor: grabbing;
+}
+/* --- groups */
+.group-frame {
+  position: absolute;
+  pointer-events: none;
+}
+.group-title {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.group-label {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  padding: 1px 3px;
+  cursor: grab;
+}
+.group-label:focus {
+  cursor: text;
+}
+/* --- loose ends */
+.loose {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 50000;
+}
+.loose .plug {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.loose .plug::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.probe {
+  position: absolute;
+  left: 26px;
+  top: -9px;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 18px;
+}
+/* --- floating things */
+.popover,
+.quick-add {
+  position: absolute;
+  z-index: 100001;
+  font-size: 11px;
+}
+.popover {
+  width: 230px;
+  padding: 10px;
+  user-select: text;
+}
+.popover h2 {
+  font-size: 110%;
+  margin: 0 24px 4px 0;
+}
+.popover p {
+  margin: 0 0 8px;
+}
+.popover .close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.popover-value {
+  --row: 22px;
+  margin-bottom: 8px;
+  display: flex;
+}
+.popover-value > * {
+  flex: 1;
+}
+.popover-value .value-text,
+.popover-value .value-choice {
+  border: 1px solid currentColor;
+}
+.popover-value > :is(.value-bang, .value-boolean) {
+  flex: none;
+}
+.popover-wire {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+.popover-wire span:nth-child(2) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wire-dot {
+  width: 14px;
+  height: 6px;
+}
+.popover-publish {
+  display: block;
+  margin-top: 8px;
+}
+.quick-add {
+  width: 290px;
+  padding: 6px;
+}
+.quick-add input {
+  width: 100%;
+}
+.quick-add ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.quick-add li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+.quick-add li small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.75;
+}
+.quick-add .module-icon {
+  flex: none;
+  zoom: 0.4;
+}
+.image-ghost,
+.library-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200000;
+  pointer-events: none;
+}
+.image-ghost {
+  opacity: 0.8;
+}
+.image-ghost canvas {
+  max-width: 160px;
+  max-height: 160px;
+  display: block;
+}
+.message {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: 8px 14px;
+  max-width: 90vw;
+}
+/* --- other people */
+.person-pointer {
+  position: absolute;
+  z-index: 100002;
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: transform 90ms linear;
+}
+.person-pointer path {
+  fill: var(--person);
+  stroke: #fff;
+}
+.person-pointer span,
+.everyone span {
+  background: var(--person);
+  color: #000;
+  font:
+    11px/16px Verdana,
+    'DejaVu Sans',
+    sans-serif;
+  padding: 0 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.person-pointer span {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+}
+.node.held::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--person);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.everyone {
+  pointer-events: none;
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 90;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.everyone .away {
+  opacity: 0.4;
+}

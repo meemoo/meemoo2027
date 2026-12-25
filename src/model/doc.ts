@@ -1,0 +1,159 @@
+// The document: plain, immutable data. Everything saved is in here, and
+// nothing else is.
+
+export interface Spot {
+  x: number;
+  y: number;
+}
+export interface PortRef {
+  node: string;
+  port: string;
+}
+/** A wire's end is plugged into a port, or lies loose on the canvas. */
+export type End = PortRef | Spot;
+
+export interface NodeDoc {
+  id: string;
+  tag: string;
+  /** The box of the element itself; frames and ports are drawn around it. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Attributes as in HTML: kebab-case names, string values. */
+  attrs: Record<string, string>;
+  group?: string;
+}
+
+export interface WireDoc {
+  id: string;
+  from: End;
+  to: End;
+  color: string;
+}
+
+export interface GroupPort extends PortRef {
+  side: Side;
+  label?: string;
+}
+export const isSameGroupPort = (a: GroupPort, b: GroupPort) =>
+  a.side === b.side && a.node === b.node && a.port === b.port;
+
+export interface GroupDoc {
+  id: string;
+  label: string;
+  collapsed: boolean;
+  /** The group this one is in. */
+  group?: string;
+  /** Ports shown on the collapsed group even without a wire. */
+  ports: GroupPort[];
+}
+
+export interface Info {
+  title: string;
+  description: string;
+  author: string;
+  url: string;
+  parents: string[];
+}
+
+export interface Doc {
+  info: Info;
+  nodes: NodeDoc[];
+  wires: WireDoc[];
+  groups: GroupDoc[];
+  /** Nodes written in this app: tag, such as "my-circle", to its module. */
+  sources: Record<string, string>;
+}
+
+export type Side = 'in' | 'out';
+
+export const isPlugged = (end: End): end is PortRef => 'node' in end;
+export const samePort = (end: End, ref: PortRef) =>
+  isPlugged(end) && end.node === ref.node && end.port === ref.port;
+export const endOf = (wire: WireDoc, side: Side) => (side === 'in' ? wire.to : wire.from);
+
+export const emptyDoc = (): Doc => ({
+  info: {
+    title: 'Untitled',
+    description: 'Meemoo app description',
+    author: '',
+    url: '',
+    parents: [],
+  },
+  nodes: [],
+  wires: [],
+  groups: [],
+  sources: {},
+});
+
+// Thanks http://www.madebypi.co.uk/labs/colorutils/examples.html
+export const wireColors = ['#FF9292', '#00C2EE', '#DCA761', '#8BB0FF', '#96BD6D', '#E797D7', '#29C6AD'];
+
+export function nextColor(doc: Doc): string {
+  const uses = wireColors.map((color) => doc.wires.filter((wire) => wire.color === color).length);
+  return wireColors[uses.indexOf(Math.min(...uses))];
+}
+
+let randomIds = false;
+/**
+ * While others edit too, two people may add a node in the same moment. Random
+ * numbers keep them from both making "circle-2".
+ */
+export const useRandomIds = () => (randomIds = true);
+
+/** An id for something new. */
+export function freshId(taken: Iterable<string>, name: string): string {
+  if (!randomIds) return uniqueId(taken, name);
+  const used = new Set(taken);
+  for (;;) {
+    const id = `${name}-${Math.floor(Math.random() * 9000) + 1000}`;
+    if (!used.has(id)) return id;
+  }
+}
+
+/** The name itself, or with a number if it is taken. */
+export function uniqueId(taken: Iterable<string>, name: string): string {
+  const used = new Set(taken);
+  if (!used.has(name)) return name;
+  for (let n = 2; ; n++) if (!used.has(`${name}-${n}`)) return `${name}-${n}`;
+}
+
+export const allIds = (doc: Doc) => [...doc.nodes, ...doc.groups].map((item) => item.id);
+
+/** "mm-image-cam" is a "cam", "my-circle" a "circle". */
+export const baseName = (tag: string) => tag.replace(/^mm-/, '').replace(/^[a-z]+-(?=.)/, '');
+
+export const nodeId = (doc: Doc, tag: string) => freshId(allIds(doc), baseName(tag));
+export const groupId = (doc: Doc) => freshId(allIds(doc), 'group');
+export const wireId = (doc: Doc) =>
+  freshId(
+    doc.wires.map((wire) => wire.id),
+    'wire'
+  );
+
+// --- questions about groups
+
+/** Everything in a group, however deep. */
+export function membersOf(doc: Doc, group: string): {nodes: string[]; groups: string[]} {
+  const groups = [group];
+  for (let i = 0; i < groups.length; i++) {
+    groups.push(...doc.groups.filter((item) => item.group === groups[i]).map((item) => item.id));
+  }
+  return {
+    groups: groups.slice(1),
+    nodes: doc.nodes.filter((node) => node.group && groups.includes(node.group)).map((node) => node.id),
+  };
+}
+
+/** The outermost collapsed group that hides this item, if any. */
+export function hiddenBy(doc: Doc, item: {group?: string}): GroupDoc | undefined {
+  let hiding: GroupDoc | undefined;
+  for (let id = item.group; id;) {
+    const group = doc.groups.find((candidate) => candidate.id === id);
+    if (!group) break;
+    if (group.collapsed) hiding = group;
+    id = group.group;
+  }
+  return hiding;
+}

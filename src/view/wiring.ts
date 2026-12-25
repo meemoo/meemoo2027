@@ -1,0 +1,163 @@
+// Moving the ends of wires: which port a wire may go into, and what happens
+// when it is let go.
+import {signal} from '@preact/signals';
+import {theme} from '../../themes/index.ts';
+import {
+  endOf,
+  isPlugged,
+  nextColor,
+  wireId,
+  type End,
+  type PortRef,
+  type Side,
+  type Spot,
+  type WireDoc,
+} from '../model/doc.ts';
+import {putWire} from '../model/edits.ts';
+import {baseType, findPort, fits, isNumeric, portsSignal} from '../runtime/elements.ts';
+import {doc, edit} from '../state/document.ts';
+import {quickAdd, select} from '../state/view.ts';
+import {isOverCanvas, toCanvas} from './camera.ts';
+import {elementUnder, type Drag} from './gestures.ts';
+
+export interface WireDrag {
+  /** The existing wire being moved, or null for a new one. */
+  wire: WireDoc | null;
+  color: string;
+  /** The end that stays. */
+  fixed: End;
+  fixedType: string;
+  /** Which end moves: "in" looks for an input. */
+  side: Side;
+  at: Spot;
+  target: PortRef | null;
+}
+export const wireDrag = signal<WireDrag | null>(null);
+
+/** The type of the port an end is plugged into; a loose end takes anything. */
+export function typeAt(end: End, side: Side): string {
+  return isPlugged(end) ? (findPort(end.node, side, end.port)?.type ?? 'all') : 'all';
+}
+
+export function canPlug(drag: WireDrag, side: Side, type: string): boolean {
+  if (side !== drag.side) return false;
+  return side === 'in' ? fits(drag.fixedType, type) : fits(type, drag.fixedType);
+}
+
+/** The port under the pointer, or the best one of the node under it. */
+function findTarget(event: PointerEvent, drag: WireDrag): PortRef | null {
+  const under = elementUnder(event);
+  const port = under?.closest<HTMLElement>('[data-port]');
+  if (port) {
+    const {side, node, port: name} = port.dataset as {side: Side; node: string; port: string};
+    const type = findPort(node, side, name)?.type ?? 'all';
+    return canPlug(drag, side, type) ? {node, port: name} : null;
+  }
+  const node = under?.closest<HTMLElement>('[data-node]')?.dataset.node;
+  if (!node || (isPlugged(drag.fixed) && drag.fixed.node === node)) return null;
+  return bestPort(node, drag);
+}
+
+/**
+ * The port of these that suits a wire best: one of the same type, then one
+ * without a wire. Bangs and "all" take anything, so they come last.
+ */
+export function bestFit(
+  ports: {name: string; type: string}[],
+  side: Side,
+  type: string,
+  taken = new Set<string>()
+) {
+  let best: {name: string; score: number} | null = null;
+  for (const port of ports) {
+    if (!(side === 'in' ? fits(type, port.type) : fits(port.type, type))) continue;
+    const likeness =
+      port.type === type
+        ? 6
+        : ['bang', 'all'].includes(baseType(port.type))
+          ? 0
+          : isNumeric(port.type) && isNumeric(type)
+            ? 4
+            : 2;
+    const score = likeness + (taken.has(port.name) ? 0 : 1);
+    if (!best || score > best.score) best = {name: port.name, score};
+  }
+  return best;
+}
+
+function bestPort(node: string, drag: WireDrag): PortRef | null {
+  const {inputs, outputs} = portsSignal(node).peek();
+  const taken = new Set(
+    doc
+      .peek()
+      .wires.filter((wire) => wire.id !== drag.wire?.id)
+      .map((wire) => endOf(wire, drag.side))
+      .filter(isPlugged)
+      .filter((end) => end.node === node)
+      .map((end) => end.port)
+  );
+  const best = bestFit(drag.side === 'in' ? inputs : outputs, drag.side, drag.fixedType, taken);
+  return best && {node, port: best.name};
+}
+
+/**
+ * Takes one end of a wire in hand; the other stays at `fixed`. `side` is the
+ * kind of port the moving end looks for. Without a `wire`, a new one is made.
+ */
+export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: WireDoc | null): Drag {
+  const other: Side = side === 'in' ? 'out' : 'in';
+  const drag: WireDrag = {
+    wire,
+    side,
+    fixed,
+    color: wire?.color ?? nextColor(doc.peek()),
+    fixedType: typeAt(fixed, other),
+    at: toCanvas(start),
+    target: null,
+  };
+  wireDrag.value = drag;
+  return {
+    move(event) {
+      const current = wireDrag.peek()!;
+      wireDrag.value = {
+        ...current,
+        at: toCanvas(event),
+        target: findTarget(event, current),
+      };
+    },
+    end(event) {
+      const {target, at} = wireDrag.peek()!;
+      wireDrag.value = null;
+      // Dropped back on the toolbar or a panel: leave everything as it was
+      if (!target && !isOverCanvas(event)) return;
+      const end: End = target ?? {x: Math.round(at.x), y: Math.round(at.y)};
+      const id = wire?.id ?? wireId(doc.peek());
+      edit((current) =>
+        putWire(current, {
+          id,
+          color: drag.color,
+          from: side === 'in' ? fixed : end,
+          to: side === 'in' ? end : fixed,
+        })
+      );
+      if (!target) select([id]);
+    },
+    cancel() {
+      wireDrag.value = null;
+    },
+  };
+}
+
+/** Asks for a node to plug the loose end into. */
+export function askForNode(wire: WireDoc) {
+  const loose = isPlugged(wire.to) ? wire.from : wire.to;
+  if (!isPlugged(loose)) quickAdd.value = {...loose, wire: wire.id};
+}
+
+/** Color of a wire in this theme. */
+export function wireColor(wire: WireDoc): string {
+  const {colorOf} = theme.value;
+  if (!colorOf) return wire.color;
+  const type = isPlugged(wire.from) ? typeAt(wire.from, 'out') : typeAt(wire.to, 'in');
+  return colorOf(type);
+}

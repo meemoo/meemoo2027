@@ -1,0 +1,57 @@
+{
+  "info": {
+    "title": "cam to gif",
+    "author": "forresto",
+    "description": "webcam to animated gif",
+    "url": "cam2gif"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "src": "meemoo:ui/button",
+      "x": 133,
+      "y": 111,
+      "w": 242,
+      "h": 61,
+      "state": {
+        "label": "add frame"
+      }
+    },
+    {
+      "id": 2,
+      "src": "meemoo:image/cam",
+      "x": 126,
+      "y": 247,
+      "w": 309,
+      "h": 389,
+      "state": {
+        "width": 500,
+        "height": 500,
+        "fps": 12,
+        "showOnionskin": true
+      }
+    },
+    {
+      "id": 3,
+      "src": "meemoo:variable/animation",
+      "x": 615,
+      "y": 80,
+      "w": 341,
+      "h": 559,
+      "state": {
+        "fps": 6,
+        "pingpong": false
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": [1, "bang"],
+      "target": [2, "send"]
+    },
+    {
+      "source": [2, "image"],
+      "target": [3, "push"]
+    }
+  ]
+}

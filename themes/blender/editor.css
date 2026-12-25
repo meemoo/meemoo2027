@@ -1,0 +1,319 @@
+/* Blender's node editor: everything inside the node, sockets on its edges
+   colored by type, noodles between them. */
+[data-theme='blender'] {
+  --row: 22px;
+  --code-paper: #1d1d1d;
+  --code-ink: #ddd;
+  --code-gutter: #242424;
+  --code-line: #3d3d3d;
+  --code-keyword: #ff8fc7;
+  --code-string: #a6d189;
+  --code-comment: #888;
+  --code-number: #8bb0ff;
+  --code-name: #ed9e5c;
+  --code-property: #b8c4ff;
+
+  footer {
+    padding: 4px 8px;
+  }
+  footer a,
+  .listing a {
+    color: #71a8ff;
+  }
+  .canvas {
+    background: #1d1d1d radial-gradient(circle, #3a3a3a 1px, transparent 1.4px) 0 0 / 22px 22px;
+  }
+  .marquee {
+    border: 1px solid #fff;
+    background: #ffffff14;
+  }
+
+  .node {
+    background: #303030;
+    border-radius: 6px;
+    box-shadow:
+      0 3px 12px #0009,
+      0 0 0 1px #111;
+  }
+  .node.selected {
+    box-shadow:
+      0 3px 12px #0009,
+      0 0 0 1.5px #fff;
+  }
+  .node.selected ~ .node.selected {
+    box-shadow:
+      0 3px 12px #0009,
+      0 0 0 1.5px #ed5700;
+  }
+
+  .node-title {
+    height: 24px;
+    padding: 0 6px 0 8px;
+    gap: 6px;
+    border-radius: 6px 6px 0 0;
+    background: #83314a;
+  }
+  .node-title .module-icon {
+    zoom: 0.32;
+    background-color: #fff;
+    border-radius: 6px;
+  }
+  .node:has(.module-icon[class*='icon-ui-']) .node-title {
+    background: #1d2546;
+  }
+  .node:has(.module-icon:is([class*='icon-util-'], [class*='icon-string-'])) .node-title {
+    background: #246283;
+  }
+  .node:has(.module-icon[class*='icon-time-']) .node-title {
+    background: #6b4a1c;
+  }
+  .node:has(
+      .module-icon:is(
+        .module-icon-image-cam,
+        .module-icon-image-in,
+        .module-icon-video-player,
+        .module-icon-audio-mic
+      )
+    )
+    .node-title {
+    background: #79461d;
+  }
+  .node:has(.module-icon:is([class*='icon-file-'], [class*='icon-variable-'], [class*='icon-view-']))
+    .node-title {
+    background: #1d5a3c;
+  }
+  .node:has(.module-icon-subgraph-subgraph) .node-title {
+    background: #2b652f;
+  }
+  .node-controls button {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 9px;
+  }
+  .node-content {
+    background: #242424;
+    border-radius: 3px;
+  }
+
+  .port {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .hole {
+    position: absolute;
+    top: 3px;
+    width: 16px;
+    height: 16px;
+  }
+  .port-in .hole {
+    left: -8px;
+  }
+  .port-out .hole {
+    right: -8px;
+  }
+  .hole::before {
+    content: '';
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin: 3px;
+    border-radius: 50%;
+    background: var(--type, #d6d6d6);
+    box-shadow: 0 0 0 1px #0a0a0a;
+  }
+  .hole:hover::before {
+    box-shadow: 0 0 0 2px #fff;
+  }
+  .type-image,
+  .type-color,
+  .type-animation {
+    --type: #c7c729;
+  }
+  .type-int {
+    --type: #598c5c;
+  }
+  .type-float,
+  .type-number {
+    --type: #a1a1a1;
+  }
+  .type-boolean {
+    --type: #cca6d6;
+  }
+  .type-string,
+  .type-data {
+    --type: #70b2ff;
+  }
+  .type-array {
+    --type: #6363c7;
+  }
+  .type-bang {
+    --type: #ed9e5c;
+  }
+  .type-audio {
+    --type: #00d6a3;
+  }
+  .type-bang .hole::before {
+    border-radius: 2px;
+    transform: rotate(45deg) scale(0.85);
+  }
+  .port.target {
+    background: #4772b355;
+  }
+  .port.target .hole::before {
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  .port > :is(.value-text, .value-choice, .value-color, .value-image, .value-readout) {
+    height: 18px;
+    background: #545454;
+    border-radius: 4px;
+  }
+  .value-color .value-text {
+    background: none;
+  }
+  .value-text:hover,
+  .value-choice:hover {
+    background: #656565;
+  }
+  .value-text:focus {
+    background: #1d1d1d;
+    outline: 1px solid #4772b3;
+  }
+  .value-choice option {
+    background: #181818;
+  }
+  .value-number {
+    text-align: center;
+  }
+  .swatch {
+    margin-left: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .value-bang {
+    height: 18px;
+    flex: 1;
+    color: inherit;
+    background: #545454;
+    border: 0;
+    border-radius: 4px;
+  }
+  .value-bang:hover {
+    background: #656565;
+  }
+  .value-bang:active {
+    background: #4772b3;
+  }
+
+  /* the socket is the plug */
+  .port .plug {
+    display: none;
+  }
+  .loose .plug {
+    width: 12px;
+    height: 12px;
+    top: -6px;
+    border-radius: 50%;
+    background: var(--wire);
+    box-shadow: 0 0 0 1px #0a0a0a;
+  }
+  .loose-in .plug {
+    left: -6px;
+  }
+  .loose-out .plug {
+    right: -6px;
+  }
+  .probe {
+    left: 12px;
+    background: #181818;
+    border-radius: 4px;
+  }
+
+  .wire-shadow {
+    stroke: #0a0a0a;
+    stroke-width: 5;
+  }
+  .wire {
+    stroke-width: 2.5;
+  }
+  .wire-group.selected .wire {
+    stroke: #fff;
+  }
+
+  .group-frame {
+    background: #ffffff0f;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px #0006;
+  }
+  .group-frame.selected {
+    box-shadow: 0 0 0 1.5px #fff;
+  }
+  .group-title {
+    justify-content: center;
+    font-size: 14px;
+  }
+  .collapse {
+    position: absolute;
+    left: 4px;
+    background: none;
+    border: 0;
+    padding: 2px 4px;
+  }
+
+  .popover,
+  .quick-add,
+  .message,
+  .image-ghost {
+    background: #181818;
+    border: 1px solid #3d3d3d;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px #000a;
+  }
+  .panel:not(.open) .panel-tabs {
+    background: #303030;
+    border-radius: 0 0 6px 6px;
+  }
+  .panel.open {
+    background: #303030;
+    border-left: 1px solid #111;
+  }
+  .listing {
+    background: #282828;
+    border-radius: 4px;
+  }
+  .info-field:is(:hover, :focus) {
+    background: #1d1d1d;
+    outline: 0;
+  }
+  .image-drop {
+    border: 1px dashed #666;
+    border-radius: 4px;
+  }
+  .library-item .module-icon {
+    border-radius: 4px;
+  }
+  details[name='library'] {
+    background: #353535;
+    border-radius: 4px;
+    margin-bottom: 2px;
+  }
+  details[name='library'] summary {
+    padding: 5px 8px;
+  }
+  .quick-add li[aria-selected='true'],
+  .theme-choice:has(:checked) {
+    background: #4772b3;
+    border-radius: 4px;
+  }
+
+  .code .cm-activeLine,
+  .code .cm-activeLineGutter {
+    background: #ffffff0a;
+  }
+  .code .cm-selectionBackground {
+    background: #4772b366;
+  }
+}

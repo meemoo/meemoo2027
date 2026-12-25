@@ -1,0 +1,20 @@
+/* Later layers win, whatever the selectors. Elements' own styles are in "mm",
+   the lowest, so that anything may restyle them. */
+@layer mm, base, controls, theme;
+
+@import './base/canvas.css' layer(base);
+@import './base/node.css' layer(base);
+@import './base/panel.css' layer(base);
+@import './base/icons.css' layer(base);
+@import './base/code.css';
+
+/* Scoped by [data-theme], so switching needs no loading. An exported page gets
+   the controls of its theme too. */
+@import './meemoo-2012/controls.css' layer(controls);
+@import './meemoo-2012/editor.css' layer(theme);
+@import './mac-classic/controls.css' layer(controls);
+@import './mac-classic/editor.css' layer(theme);
+@import './windows-me/controls.css' layer(controls);
+@import './windows-me/editor.css' layer(theme);
+@import './blender/controls.css' layer(controls);
+@import './blender/editor.css' layer(theme);

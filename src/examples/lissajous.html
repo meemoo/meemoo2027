@@ -1,0 +1,23 @@
+<mm-graph layout="canvas" data-title="Lissajous" data-description="One clock, two sines, one curve. Press draw, then change the ratios." data-author="meemoo" data-url="lissajous">
+  <mm-ui-button id="draw" label="draw" key="d" style="left:62px;top:549px;width:180px;height:70px"></mm-ui-button>
+  <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop style="left:352px;top:285px;width:240px;height:200px"></mm-time-tween>
+  <mm-ui-hslider id="ratio-x" value="3" min="1" max="9" step="1" style="left:372px;top:691px;width:220px;height:50px"></mm-ui-hslider>
+  <mm-ui-hslider id="ratio-y" value="4" min="1" max="9" step="1" style="left:372px;top:929px;width:220px;height:50px"></mm-ui-hslider>
+  <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" style="left:702px;top:441px;width:160px;height:110px"></mm-image-circle>
+  <mm-image-transform id="paper" width="400" height="400" style="left:982px;top:522px;width:220px;height:220px"></mm-image-transform>
+  <mm-image-trails id="curve" style="left:1312px;top:365px;width:420px;height:420px"></mm-image-trails>
+  <mm-group id="sines" label="two sines" collapsed data-ports="in:across:x:time in:across:y:x%20ratio in:down:x:time%20too in:down:y:y%20ratio out:across:equals:x out:down:equals:y">
+    <mm-util-math id="across" equation="180*sin(x*y)" style="left:702px;top:721px;width:200px;height:40px"></mm-util-math>
+    <mm-util-math id="down" equation="180*cos(x*y)" style="left:1122px;top:721px;width:200px;height:40px"></mm-util-math>
+  </mm-group>
+  <mm-wire from="draw" out="bang" to="clock" in="start" color="#FF9292"></mm-wire>
+  <mm-wire from="draw" out="bang" to="curve" in="clear" color="#00C2EE"></mm-wire>
+  <mm-wire from="ratio-x" out="value" to="across" in="y" color="#DCA761"></mm-wire>
+  <mm-wire from="ratio-y" out="value" to="down" in="y" color="#8BB0FF"></mm-wire>
+  <mm-wire from="clock" out="value" to="across" in="x" color="#96BD6D"></mm-wire>
+  <mm-wire from="clock" out="value" to="down" in="x" color="#E797D7"></mm-wire>
+  <mm-wire from="pen" out="image" to="paper" in="image" color="#29C6AD"></mm-wire>
+  <mm-wire from="across" out="equals" to="paper" in="translateX" color="#FF9292"></mm-wire>
+  <mm-wire from="down" out="equals" to="paper" in="translateY" color="#00C2EE"></mm-wire>
+  <mm-wire from="paper" out="image" to="curve" in="image" color="#DCA761"></mm-wire>
+</mm-graph>

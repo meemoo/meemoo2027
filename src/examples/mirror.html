@@ -1,0 +1,13 @@
+<mm-graph layout="canvas" data-title="Mirror" data-description="A kaleidoscope mirror in one bit. The machinery is in a group; open it to look inside." data-author="meemoo" data-url="mirror">
+  <mm-ui-button id="start" label="start camera" key="s" style="left:62px;top:383px;width:200px;height:60px"></mm-ui-button>
+  <mm-image-cam id="cam" width="240" height="240" fps="15" style="left:372px;top:252px;width:260px;height:340px"></mm-image-cam>
+  <mm-ui-hslider id="grey" value="0.5" style="left:742px;top:461px;width:240px;height:50px"></mm-ui-hslider>
+  <mm-image-monochrome id="dither" type="bayer" style="left:1092px;top:159px;width:490px;height:490px"></mm-image-monochrome>
+  <mm-group id="kaleidoscope" label="kaleidoscope" collapsed>
+    <mm-image-tile id="tile" width="480" height="480" mirror="xy" style="left:777px;top:243px;width:260px;height:260px"></mm-image-tile>
+  </mm-group>
+  <mm-wire from="start" out="bang" to="cam" in="start" color="#FF9292"></mm-wire>
+  <mm-wire from="cam" out="stream" to="tile" in="image" color="#00C2EE"></mm-wire>
+  <mm-wire from="tile" out="image" to="dither" in="image" color="#DCA761"></mm-wire>
+  <mm-wire from="grey" out="value" to="dither" in="threshold" color="#8BB0FF"></mm-wire>
+</mm-graph>

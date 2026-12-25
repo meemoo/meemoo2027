@@ -1,0 +1,238 @@
+/* The tabs, their panels, and phones. */
+footer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+}
+.panel {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.panel.open {
+  right: 0;
+  bottom: 0;
+  width: 350px;
+  max-width: 100vw;
+}
+.panel-tabs {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 5px;
+  white-space: nowrap;
+}
+.menu {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 5px;
+}
+.menu .controls {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.menu .controls input[type='text'] {
+  flex: 1;
+  min-width: 0;
+}
+.listing {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+}
+.listing h1 {
+  font-size: 20px;
+  margin: 18px 0 6px;
+}
+.listing h2 {
+  font-size: 14px;
+  margin: 16px 0 6px;
+}
+.listing > :first-child {
+  margin-top: 0;
+}
+.new {
+  float: right;
+}
+.info-field {
+  display: block;
+  width: 100%;
+  border: 1px dotted transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 2px;
+  text-overflow: ellipsis;
+}
+.info-field.big {
+  font-size: 18px;
+  font-weight: bold;
+}
+.note {
+  width: 100%;
+  min-height: 5em;
+  font: inherit;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+}
+label.button {
+  position: relative;
+  overflow: hidden;
+  display: inline-block;
+}
+label.button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+.apps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.apps li {
+  margin: 3px 0;
+}
+.apps button {
+  font-size: 11px;
+  margin-left: 6px;
+}
+.files {
+  flex: 1;
+  min-width: 0;
+}
+.code-problem {
+  margin: 0;
+  color: #c62828;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.library-items {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+.library-item {
+  width: 25%;
+  min-width: 72px;
+  padding: 0 0 8px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  line-height: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+.library-item .module-icon {
+  background-color: #fff;
+  border: 1px solid #0003;
+}
+summary {
+  cursor: pointer;
+}
+.theme-choice {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 4px;
+}
+.theme-choice span {
+  display: flex;
+  flex-direction: column;
+}
+.shortcuts dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  font-size: 11px;
+  margin: 8px 0;
+}
+.shortcuts dd {
+  margin: 0;
+}
+.image-drop {
+  min-height: 90px;
+  margin: 8px 0;
+}
+.image-drop,
+.image-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.image-drop p {
+  margin: auto;
+}
+figure {
+  margin: 0;
+}
+figure :is(canvas, img) {
+  display: block;
+  max-width: 90px;
+  max-height: 90px;
+  cursor: grab;
+  touch-action: none;
+}
+figcaption {
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 601px) {
+  body > #app {
+    --panel: 350px;
+  }
+  /* Code needs room */
+  body > #app:has(.menu-source) {
+    --panel: min(620px, 50vw);
+  }
+  body > #app > .panel.open {
+    width: var(--panel);
+  }
+  body > #app:has(> .panel.open) > .canvas {
+    right: var(--panel);
+  }
+}
+@media (max-width: 600px) {
+  footer {
+    display: none;
+  }
+  .panel {
+    left: 0;
+    right: 0;
+  }
+  .panel.open {
+    width: auto;
+    top: 35vh;
+    z-index: 100;
+  }
+  .panel .panel-tabs {
+    overflow-x: auto;
+    justify-content: space-between;
+  }
+  /* Words only: all of them fit */
+  .panel-tabs button:not(.icon-cancel)::before {
+    display: none;
+  }
+}

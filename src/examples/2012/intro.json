@@ -1,0 +1,42 @@
+{
+  "info": {
+    "author": "automata",
+    "title": "meemoo intro",
+    "description": "Meemoo introduction, made by @aut0mata in 2012 with iframe modules and Mozilla's Popcorn.js",
+    "parents": ["https://gist.github.com/3282702", "https://gist.github.com/5110822"],
+    "url": "intro"
+  },
+  "nodes": [
+    {
+      "src": "https://forresto.github.io/meemoo-intro/introduction.html",
+      "x": 187,
+      "y": 65,
+      "z": 0,
+      "w": 405,
+      "h": 329,
+      "state": {},
+      "id": 0
+    },
+    {
+      "src": "https://forresto.github.io/meemoo-intro/switch.html",
+      "x": 82,
+      "y": 466,
+      "z": 0,
+      "w": 200,
+      "h": 210,
+      "state": {},
+      "id": 1
+    },
+    {
+      "src": "https://forresto.github.io/meemoo-intro/lamp.html",
+      "x": 484,
+      "y": 462,
+      "z": 0,
+      "w": 469,
+      "h": 238,
+      "state": {},
+      "id": 2
+    }
+  ],
+  "edges": []
+}

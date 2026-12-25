@@ -1,0 +1,123 @@
+/* Windows Me controls: two-pixel bevels; also part of exported pages */
+[data-theme='windows-me'] {
+  --face: #d4d0c8;
+  --raised: inset -1px -1px #404040, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #ece9e2;
+  --sunken: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #ece9e2, inset 2px 2px #404040;
+  background: #d4d0c8;
+  color: #000;
+  font:
+    11px 'Pixelated MS Sans Serif',
+    Tahoma,
+    'MS Sans Serif',
+    Arial,
+    sans-serif;
+
+  :is(button, .button):not(.plain) {
+    margin: 0 1px;
+    padding: 4px 10px;
+    min-height: 23px;
+    color: #000;
+    background: var(--face);
+    border: 0;
+    border-radius: 0;
+    box-shadow: var(--raised);
+    font:
+      11px 'Pixelated MS Sans Serif',
+      Tahoma,
+      'MS Sans Serif',
+      Arial,
+      sans-serif;
+  }
+  :is(button, .button):not(.plain):is(:active, .active) {
+    box-shadow:
+      inset -1px -1px #fff,
+      inset 1px 1px #404040,
+      inset 2px 2px #808080;
+    padding: 5px 9px 3px 11px;
+  }
+  :is(button, .button):focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: -4px;
+  }
+  button:disabled {
+    color: #808080;
+    text-shadow: 1px 1px #fff;
+  }
+  mm-ui-button > button {
+    font-size: 14px;
+  }
+
+  :is(input[type='text'], input[type='number'], input:not([type]), textarea, select):not(.plain) {
+    padding: 4px;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    box-shadow: var(--sunken);
+    font:
+      11px 'Pixelated MS Sans Serif',
+      Tahoma,
+      'MS Sans Serif',
+      Arial,
+      sans-serif;
+  }
+  input[type='checkbox'] {
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    margin: 0 5px 0 2px;
+    background: #fff;
+    box-shadow: var(--sunken);
+    vertical-align: -3px;
+  }
+  input[type='checkbox']:checked {
+    background: #fff conic-gradient(#000 0 0) 4px 6px / 0 0;
+  }
+  input[type='checkbox']:checked::before {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 3px;
+    margin: 3px 0 0 3px;
+    border: solid #000;
+    border-width: 0 0 2px 2px;
+    transform: rotate(-45deg);
+  }
+  input[type='range'] {
+    appearance: none;
+    height: 21px;
+    background:
+      linear-gradient(#808080 0 0) center / 100% 1px no-repeat,
+      linear-gradient(#fff 0 0) 0 11px / 100% 1px no-repeat;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 11px;
+    height: 21px;
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 11px;
+    height: 21px;
+    border: 0;
+    border-radius: 0;
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+  progress {
+    appearance: none;
+    height: 16px;
+    background: var(--face);
+    box-shadow:
+      inset -1px -1px #fff,
+      inset 1px 1px #808080;
+    padding: 3px;
+  }
+  progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  progress::-webkit-progress-value {
+    background: repeating-linear-gradient(90deg, #0a246a 0 8px, transparent 8px 10px);
+  }
+}

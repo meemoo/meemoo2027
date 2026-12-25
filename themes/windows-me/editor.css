@@ -1,0 +1,291 @@
+/* Windows Me: Windows Classic with the warm grey and gradient title bars of
+   2000, on the teal of 95. Wires are the 3D Pipes screen saver. */
+@font-face {
+  font-family: 'Pixelated MS Sans Serif';
+  src: url('/fonts/ms_sans_serif.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pixelated MS Sans Serif';
+  font-weight: bold;
+  src: url('/fonts/ms_sans_serif_bold.woff2') format('woff2');
+}
+
+[data-theme='windows-me'] {
+  --row: 20px;
+
+  footer {
+    background: var(--face);
+    padding: 3px 8px;
+    box-shadow: var(--raised);
+  }
+  .canvas {
+    background: #3a6ea5;
+  }
+  .marquee {
+    border: 1px dotted #fff;
+    outline: 1px dotted #000;
+    outline-offset: -1px;
+  }
+
+  .node,
+  .popover,
+  .quick-add,
+  .image-ghost,
+  .message,
+  .panel {
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+
+  .node-title {
+    inset: 3px 3px auto 3px;
+    height: 19px;
+    padding: 0 2px 0 4px;
+    gap: 4px;
+    font-weight: bold;
+    color: #d4d0c8;
+    background: linear-gradient(90deg, #808080, #b5b5b5);
+  }
+  .node.selected .node-title {
+    color: #fff;
+    background: linear-gradient(90deg, #0a246a, #a6caf0);
+  }
+  .node-title .module-icon {
+    zoom: 0.32;
+    background-color: #fff;
+  }
+  .node-controls {
+    gap: 2px;
+  }
+  .node-controls button {
+    width: 16px;
+    min-height: 0;
+    height: 14px;
+    padding: 0;
+    margin: 0;
+    font-size: 8px;
+    line-height: 12px;
+  }
+  .node-controls button::before {
+    padding: 0;
+    opacity: 1;
+    font-size: 9px;
+  }
+  .node-controls .remove::before {
+    content: '\2715';
+    content: '\2715' / '';
+  }
+  .node-content {
+    background: #fff;
+    box-shadow:
+      0 0 0 1px #808080,
+      1px 1px 0 1px #fff;
+  }
+  .resize {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 1px,
+      #fff 1px 2px,
+      #808080 2px 3.5px,
+      transparent 3.5px 4.2px
+    );
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+
+  /* ports: a property sheet */
+  .ports {
+    left: 3px;
+    right: 3px;
+  }
+  .port {
+    box-shadow:
+      inset 0 -1px #808080,
+      0 1px #fff;
+  }
+  .port-out:last-child {
+    box-shadow: none;
+  }
+  .hole {
+    width: 14px;
+    height: 18px;
+  }
+  .hole::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: 0 auto;
+    border-radius: 50%;
+    box-shadow:
+      inset 1px 1px #808080,
+      inset -1px -1px #fff,
+      inset 2px 2px #404040;
+    background: #fff;
+  }
+  .port > :is(.value-text, .value-choice, .value-image, .value-color, .value-readout) {
+    height: 16px;
+    background: #fff;
+    box-shadow:
+      inset 1px 1px #808080,
+      inset -1px -1px #ece9e2;
+  }
+  .value-color .value-text {
+    background: transparent;
+  }
+  .value-text:focus {
+    outline: 0;
+    background: #0a246a;
+    color: #fff;
+  }
+  .value-bang {
+    height: 15px;
+    border: 0;
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+  .value-bang:active {
+    box-shadow: inset 1px 1px #404040;
+  }
+  .value-boolean {
+    margin-left: 2px;
+  }
+  .port.target {
+    background: #0a246a;
+    color: #fff;
+  }
+
+  /* pipe fittings */
+  .plug {
+    width: 11px;
+    height: 14px;
+    border: 1px solid #0008;
+    border-radius: 2px;
+    background: linear-gradient(#777, #f4f4f4 35%, #999 70%, #444);
+  }
+  .port-in .plug {
+    left: -14px;
+    top: 3px;
+  }
+  .port-out .plug {
+    right: -14px;
+    top: 3px;
+  }
+  .loose .plug {
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 0;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--wire) 45%, #000 130%);
+  }
+  .loose-in .plug {
+    left: -9px;
+  }
+  .loose-out .plug {
+    right: -9px;
+  }
+  .probe {
+    left: 16px;
+    background: #ffffe1;
+    border: 1px solid #000;
+  }
+
+  .wires path {
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .wire-shadow {
+    stroke: color-mix(in srgb, var(--wire), #000 55%);
+    stroke-width: 9;
+  }
+  .wire {
+    stroke-width: 6;
+  }
+  .wire-shine {
+    display: block;
+    stroke: color-mix(in srgb, var(--wire), #fff 65%);
+    stroke-width: 2;
+    transform: translate(-1px, -1px);
+  }
+  .wire-group.selected .wire-shadow {
+    stroke: #fff;
+    stroke-width: 12;
+  }
+
+  .group-frame {
+    background: rgba(212, 208, 200, 0.45);
+    border: 1px solid #808080;
+    box-shadow:
+      inset 1px 1px #fff,
+      1px 1px #fff;
+  }
+  .group-title {
+    height: 22px;
+    font-weight: bold;
+    background: var(--face);
+    box-shadow: inset 0 -1px #808080;
+  }
+  .group-frame.selected .group-title {
+    color: #fff;
+    background: linear-gradient(90deg, #0a246a, #a6caf0);
+  }
+  .collapse {
+    min-height: 0;
+    width: 16px;
+    height: 14px;
+    padding: 0;
+    font-size: 8px;
+  }
+
+  .panel {
+    padding: 3px;
+  }
+  .panel-tabs button::before {
+    vertical-align: middle;
+    font-size: 120%;
+  }
+  .listing {
+    background: #fff;
+    box-shadow: var(--sunken);
+    padding: 10px;
+    border: 0;
+    border-radius: 0;
+  }
+  .listing a {
+    color: #00f;
+  }
+  .listing :is(h1, h2) {
+    font-size: 13px;
+    font-weight: bold;
+    border-bottom: 1px solid #808080;
+    padding-bottom: 3px;
+  }
+  .info-field.big {
+    font-size: 13px;
+  }
+  .info-field:is(:hover, :focus) {
+    border: 1px dotted #000;
+    outline: 0;
+  }
+  .image-drop {
+    border: 1px dotted #808080;
+  }
+  .popover,
+  .quick-add {
+    background: #ffffe1;
+    box-shadow: none;
+    border: 1px solid #000;
+  }
+  .quick-add li[aria-selected='true'] {
+    background: #0a246a;
+    color: #fff;
+  }
+  details[name='library'] summary {
+    padding: 4px;
+    font-weight: bold;
+  }
+  .theme-choice:has(:checked) {
+    background: #0a246a;
+    color: #fff;
+  }
+}

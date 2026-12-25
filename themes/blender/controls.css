@@ -1,0 +1,55 @@
+/* Blender's dark widgets; also part of exported pages */
+[data-theme='blender'] {
+  background: #1d1d1d;
+  color: #e6e6e6;
+  color-scheme: dark;
+  accent-color: #4772b3;
+  font:
+    12px Inter,
+    'DejaVu Sans',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+
+  :is(button, .button):not(.plain) {
+    margin: 0 1px;
+    padding: 3px 10px;
+    color: #e6e6e6;
+    background: #545454;
+    border: 1px solid #3d3d3d;
+    border-radius: 4px;
+    font:
+      12px Inter,
+      'DejaVu Sans',
+      'Segoe UI',
+      system-ui,
+      sans-serif;
+  }
+  :is(button, .button):not(.plain):hover {
+    background: #656565;
+  }
+  :is(button, .button):not(.plain):is(:active, .active) {
+    background: #4772b3;
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 1px solid #71a8ff;
+  }
+  button:disabled {
+    opacity: 0.4;
+  }
+
+  :is(input[type='text'], input[type='number'], input:not([type]), textarea, select):not(.plain) {
+    padding: 3px 6px;
+    color: #e6e6e6;
+    background: #1d1d1d;
+    border: 1px solid #3d3d3d;
+    border-radius: 4px;
+    font:
+      12px Inter,
+      'DejaVu Sans',
+      'Segoe UI',
+      system-ui,
+      sans-serif;
+  }
+}
