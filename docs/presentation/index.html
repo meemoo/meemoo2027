@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meemoo 1.0: an app is a page</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 18px/1.5 Verdana, 'DejaVu Sans', sans-serif; color: #333; background: #eee url(../../public/img/meemoo-bg-graph.png); overflow: hidden; }
+  a { color: #0070b8; }
+  main { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  main::-webkit-scrollbar { display: none; }
+
+  /* a slide is a node: title bar, content, one wire in and one wire out */
+  .slide { position: relative; flex: 0 0 100vw; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 5vh 110px; display: flex; align-items: center; justify-content: center; }
+  .node { position: relative; z-index: 1; width: 100%; max-width: 1180px; max-height: 90vh; display: flex; flex-direction: column; background: rgba(255,255,255,.93); border: 1px solid #aaa; border-radius: 0 5px 0 5px; }
+  .node > header { padding: 12px 20px 8px; font: 26px 'Noto Sans', 'DejaVu Sans', Verdana, sans-serif; color: #666; }
+  .node > div { margin: 0 14px 14px; padding: 22px 26px; border: 1px solid #aaa; background: #fff; overflow: auto; }
+  .wire { position: absolute; top: calc(50% - 7px); height: 14px; background: var(--c); border: solid #aaa; border-width: 0 0 1.5px; }
+  .in { left: 0; right: 50%; }
+  .out { left: 50%; right: 0; }
+  .slide:first-child .in, .slide:last-child .out { display: none; }
+
+  h1 { font: 400 clamp(40px, 7vw, 84px)/1.05 'Noto Sans', 'DejaVu Sans', Verdana, sans-serif; margin: 10px 0 20px; }
+  p { margin: 0 0 14px; max-width: 44em; }
+  .big { font-size: 24px; line-height: 1.45; }
+  small, .small { font-size: 14px; color: #666; }
+  ul, ol { margin: 0; padding-left: 1.2em; }
+  li { margin: 7px 0; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace; }
+  pre { margin: 0; padding: 16px; background: #f6f6f6; border: 1px solid #ddd; font-size: 14px; line-height: 1.55; overflow: auto; }
+  pre b { color: #b3006b; font-weight: 400; }
+  img { display: block; max-width: 100%; border: 1px solid #ccc; }
+  iframe { border: 1px solid #aaa; background: #eee; display: block; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .two.wide-left { grid-template-columns: 1.25fr 1fr; }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; color: #666; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  td, th { text-align: left; padding: 7px 10px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { font-weight: 400; color: #666; }
+
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button, nav button { font: 16px Verdana, 'DejaVu Sans', sans-serif; color: #555; background: #e6e6e6; border: 1px solid #d3d3d3; border-radius: 3px; padding: 5px 12px; cursor: pointer; }
+  .tabs button[aria-pressed='true'] { background: #fff; color: #000; border-color: #888; }
+  nav { position: fixed; z-index: 5; right: 14px; bottom: 12px; display: flex; gap: 6px; align-items: center; font-size: 13px; color: #666; }
+  @media (max-width: 800px) {
+    body { font-size: 15px; }
+    .slide { padding: 16px 14px 56px; }
+    .two, .two.wide-left { grid-template-columns: 1fr; }
+    .node > div { padding: 14px; margin: 0 8px 8px; }
+    .big { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<section class="slide"><article class="node"><header>meemoo 1.0</header><div>
+  <h1>An app is a page</h1>
+  <p class="big">Meemoo connects cameras, drawings and effects with wires, in the browser. This branch rebuilds the 2012 editor on custom elements, Preact and signals. What you make is now saved as one HTML file that runs by itself.</p>
+  <p class="small">Branch <code>elements-preact</code> of meemooapp. Use the arrow keys, or swipe.</p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>what you asked for</header><div>
+  <table>
+    <tr><td>Nodes as custom elements; apps saved as stand-alone HTML</td><td>61 nodes, no dependencies. HTML is the save format.</td></tr>
+    <tr><td>Wires dropped on the canvas stay</td><td>Yes, and the loose end shows what arrives there.</td></tr>
+    <tr><td>Subgraphs as collapsible groups</td><td>Groups nest, collapse, and keep running. Old subgraphs convert.</td></tr>
+    <tr><td>All in-port values visible</td><td>Live, and editable in place.</td></tr>
+    <tr><td>Auto-layout with ELK</td><td>Once, or continuously.</td></tr>
+    <tr><td>Preact and signals, no jQuery</td><td>No jQuery, jQuery UI, Backbone or Underscore left.</td></tr>
+    <tr><td>Features cataloged and mapped</td><td><code>features.json</code>, checked against code and tests.</td></tr>
+    <tr><td>Four themes</td><td>Meemoo 2012, Mac Classic, Windows Me, Blender Nodes.</td></tr>
+    <tr><td>Basic Playwright suite</td><td>161 tests, 87 of them also against the built site.</td></tr>
+  </table>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>2012, carried over</header><div class="two">
+  <figure><img src="shots/legacy-camdoodle.webp" alt="The 2012 editor"><figcaption>2012: “camdoodle”, ports as tabs on both sides.</figcaption></figure>
+  <figure><img src="shots/theme-meemoo-2012.webp" alt="The new editor with the 2012 theme"><figcaption>Now: the same app. Inputs, content and outputs are one stack.</figcaption></figure>
+  <p style="grid-column: 1 / -1">Rows have room for every value, live and editable. All themes share this one layout. Apps of 2012 are arranged once when they open. The camera shows Chrome’s test pattern.</p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>an app is a page</header><div class="two wide-left">
+  <div>
+<pre>&lt;<b>mm-graph</b>&gt;
+  &lt;<b>mm-ui-hslider</b> id="size" value="60" max="140"&gt;
+  &lt;/mm-ui-hslider&gt;
+  &lt;<b>mm-image-circle</b> id="circle" fill="#29C6AD"&gt;
+  &lt;/mm-image-circle&gt;
+  &lt;<b>mm-wire</b> from="size" out="value"
+           to="circle" in="r"&gt;&lt;/mm-wire&gt;
+&lt;/mm-graph&gt;</pre>
+    <p style="margin-top:16px">“Save as HTML” adds the modules this app uses, about 40 KB here, and nothing else. No server, no build, no network. Drop the file on the editor and it opens again.</p>
+    <p class="small">View source still teaches: the code is joined, not minified.</p>
+  </div>
+  <figure><iframe src="live/hello.html" width="100%" height="410" title="A saved app, running"></iframe><figcaption>Not a picture: this is the saved file, running here.</figcaption></figure>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>one runtime</header><div>
+  <p class="big">The editor doesn’t simulate the app. It hosts it: real elements, real <code>&lt;mm-wire&gt;</code>s, in a real <code>&lt;mm-graph&gt;</code>.</p>
+  <table>
+    <tr><th>part</th><th>is</th><th>so</th></tr>
+    <tr><td>Document</td><td>plain, immutable data in one signal</td><td>undo is keeping the old one; a drag is a function</td></tr>
+    <tr><td>Wire end</td><td><code>{node, port}</code> or <code>{x, y}</code></td><td>loose wires need no special case</td></tr>
+    <tr><td>Geometry</td><td>computed, never measured</td><td>ELK gets exact ports; content stays put when themes change</td></tr>
+    <tr><td>Node</td><td>declares its ports as data</td><td>attributes, properties, events, value editors and catalog follow</td></tr>
+    <tr><td>Export</td><td>joins the same files</td><td>what works in the editor works when shared</td></tr>
+  </table>
+  <p class="small" style="margin-top:14px">The wiring contract comes from your meemoo-elements <code>v1-proposal</code>. Its elements, and plain buttons and inputs, can be wired too.</p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>loose wires</header><div class="two">
+  <figure><img src="shots/loose.webp" alt="A wire hanging loose, showing the value 60"><figcaption>Drop a wire anywhere. The loose end is a probe: it shows what comes out.</figcaption></figure>
+  <figure><img src="shots/loose-offers.webp" alt="A list of nodes that accept a number"><figcaption>Click the end to add a node. Only nodes that fit are offered, best first, and the wire plugs itself in.</figcaption></figure>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>groups</header><div class="two">
+  <figure><img src="shots/group-closed.webp" alt="A collapsed group"><figcaption>Collapsed: one box, with the ports that cross its border.</figcaption></figure>
+  <figure><img src="shots/group-open.webp" alt="The same group, expanded"><figcaption>Open: a labeled area. ELK lays out its inside too.</figcaption></figure>
+  <p style="grid-column: 1 / -1">A subgraph was a second graph hidden in a node. A group is only a label on nodes in the same graph, so collapsing one changes nothing about the data flow. In a saved page a collapsed group is hidden: <b>show the controls, hide the machinery.</b></p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>tidy</header><div class="two">
+  <figure><img src="shots/tidy-before.webp" alt="An app in disarray"><figcaption>An app that grew without a plan.</figcaption></figure>
+  <figure><img src="shots/tidy-after.webp" alt="The same app after tidy"><figcaption>After one press of “tidy”. Undo brings it back.</figcaption></figure>
+  <p style="grid-column: 1 / -1">“Keep tidy” lays out again when the structure changes: a new wire, a new node, a group opened. Moving a node by hand is not a change of structure, so it never fights you.</p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>write a node</header><div class="two wide-left">
+  <figure><img src="shots/code.webp" alt="CodeMirror with the code of the circle, beside its node"><figcaption>⚙ opens a node’s code beside it. Ctrl+Enter runs your version.</figcaption></figure>
+  <div>
+    <p>Change a built-in node and this one becomes your own kind, <code>my-circle</code>. Or start a new one from the library.</p>
+    <p>Your node imports what built-in ones do. <b>The saved page follows those imports</b> and brings exactly the elements you built on:</p>
+<pre>import {MmImageCircle}
+  from './mm-image-circle.js';</pre>
+    <p class="small" style="margin-top:12px">A version that fails never replaces one that works. Code in someone else’s app waits until you have had a chance to read it.</p>
+  </div>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>together</header><div>
+  <img src="shots/together.webp" alt="Two people with the same app open">
+  <p style="margin-top:12px">As a Pi Roam widget: one app, edited by several people and by agents. Changes merge field by field, and undo takes back only your own. Everyone runs their own copy, so code, pictures and tempo stay local.</p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>four themes</header><div>
+  <div class="tabs" id="themes">
+    <button aria-pressed="true" data-theme="meemoo-2012">Meemoo 2012</button>
+    <button aria-pressed="false" data-theme="mac-classic">Mac Classic</button>
+    <button aria-pressed="false" data-theme="windows-me">Windows Me</button>
+    <button aria-pressed="false" data-theme="blender">Blender Nodes</button>
+  </div>
+  <div class="two wide-left">
+    <figure><img id="theme-shot" src="shots/theme-meemoo-2012.webp" alt="The editor in this theme"><figcaption id="theme-text"></figcaption></figure>
+    <figure><iframe id="theme-live" src="live/lissajous-meemoo-2012.html" width="100%" height="440" title="A saved app in this theme"></iframe><figcaption>The theme goes along into the saved page. Press draw.</figcaption></figure>
+  </div>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>a map, not a wish list</header><div class="two">
+  <div>
+    <p class="big">134 features: 112 done, 13 partial, 2 to do, 7 dropped.</p>
+    <p><code>features.json</code> links every feature to its code, its 2012 source and its tests. <code>FEATURES.md</code> is made from it: a map for reading, a checklist for working.</p>
+    <p><code>npm run check</code> fails when a path is gone, when something marked done has no test, or when a node is missing from the catalog. So neither people nor agents can let it drift quietly.</p>
+  </div>
+  <div>
+    <p>Still open, among others:</p>
+    <ul>
+      <li>Keyboard-only wiring, and an accessibility pass in each theme</li>
+      <li>Firefox, Safari and real phones</li>
+      <li>GitHub and Imgur against the real services</li>
+      <li>A transparency control in the color picker</li>
+      <li>Telling old iframe modules when wires connect</li>
+      <li>Switching the hosting over</li>
+    </ul>
+  </div>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>how it was made</header><div>
+  <ol>
+    <li><b>Opus 5.6</b> read both repositories, recorded the old editor, and wrote the runtime with tests: base class, wires, export.</li>
+    <li>Five <b>Sonnet 5.6</b> agents ported the nodes in parallel, each with its own files, port and test command.</li>
+    <li>Meanwhile Opus wrote the editor, layout and themes.</li>
+    <li>Two more Sonnet agents wrote the editor’s tests and the catalog, and reported bugs instead of fixing them.</li>
+  </ol>
+  <p style="margin-top:16px">The reports changed the design. Three node agents asked which wire a value came from, and now a node can know. The catalog agent, comparing with 2012, found losses nobody had listed, such as unsaved work replaced without asking.</p>
+  <p>A second round brought the port stack, code editing and the shared widget. A third added nothing: it cleaned up. In it a Sonnet reviewer, asked to refuse the pull request, broke the security on paper and then for real; every attack is a test now.</p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>before you merge</header><div class="two">
+  <div>
+    <p><b>Your decisions</b></p>
+    <ul>
+      <li><b>Hosting:</b> the old site is the repository root; this one needs a build. A GitHub Pages workflow is ready, and only runs by hand.</li>
+      <li><b>Public apps</b> are now saved as <code>.meemoo.html</code> gists. The old editor can’t open those.</li>
+      <li><b>Dropped:</b> the Muzzley gamepad, TowTruck, and Facebook and Twitter share links.</li>
+    </ul>
+  </div>
+  <div>
+    <p><b>Not tested yet</b></p>
+    <ul>
+      <li>GitHub login, gists and Imgur against the real services (tests use stand-ins)</li>
+      <li>Firefox, Safari, and real phones</li>
+      <li>A real webcam, face tracking on real faces, a Leap Motion</li>
+      <li>The widget with two real people at once: the tests play both</li>
+    </ul>
+    <p style="margin-top:14px">Try it: <code>npm install && npm run dev</code></p>
+  </div>
+</div></article></section>
+
+</main>
+<nav><span id="count"></span><button id="previous" aria-label="previous">‹</button><button id="next" aria-label="next">›</button></nav>
+<script>
+  const main = document.querySelector('main');
+  const slides = [...document.querySelectorAll('.slide')];
+  const colors = ['#FF9292', '#00C2EE', '#DCA761', '#8BB0FF', '#96BD6D', '#E797D7', '#29C6AD'];
+  // One wire runs through all slides, changing color in every node
+  slides.forEach((slide, i) => {
+    for (const [side, n] of [['in', i - 1], ['out', i]]) {
+      const wire = document.createElement('span');
+      wire.className = `wire ${side}`;
+      wire.style.setProperty('--c', colors[(n + 7) % 7]);
+      slide.prepend(wire);
+    }
+  });
+  const at = () => Math.round(main.scrollLeft / innerWidth);
+  const go = (i, smooth = true) => main.scrollTo({left: Math.max(0, Math.min(slides.length - 1, i)) * innerWidth, behavior: smooth ? 'smooth' : 'instant'});
+  const show = () => {
+    document.getElementById('count').textContent = `${at() + 1} / ${slides.length}`;
+    history.replaceState(null, '', `#${at() + 1}`);
+  };
+  let timer;
+  main.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(show, 120); });
+  document.getElementById('next').onclick = () => go(at() + 1);
+  document.getElementById('previous').onclick = () => go(at() - 1);
+  addEventListener('keydown', (event) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); go(at() + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); go(at() - 1); }
+  });
+  let shown = 0;
+  addEventListener('resize', () => go(shown, false));
+  main.addEventListener('scrollend', () => (shown = at()));
+  go((parseInt(location.hash.slice(1)) || 1) - 1, false);
+  show();
+
+
+  const about = {
+    'meemoo-2012': 'Paper, plugs and fat cables: the original stylesheet, carried over.',
+    'mac-classic': 'One bit: dither for grey, hard shadows, stripes on the active window, ruled wires.',
+    'windows-me': 'Beveled grey and gradient title bars. The wires are the 3D Pipes screen saver.',
+    blender: 'Everything inside the node, sockets and noodles colored by type.',
+  };
+  const themeText = document.getElementById('theme-text');
+  themeText.textContent = about['meemoo-2012'];
+  document.getElementById('themes').addEventListener('click', (event) => {
+    const {theme} = event.target.dataset;
+    if (!theme) return;
+    for (const button of event.currentTarget.children) button.setAttribute('aria-pressed', button === event.target);
+    document.getElementById('theme-shot').src = `shots/theme-${theme}.webp`;
+    document.getElementById('theme-live').src = `live/lissajous-${theme}.html`;
+    themeText.textContent = about[theme];
+  });
+</script>
+</body>
+</html>

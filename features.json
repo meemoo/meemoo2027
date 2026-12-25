@@ -1,0 +1,1384 @@
+{
+  "areas": [
+    {
+      "id": "nodes",
+      "title": "Nodes",
+      "about": "One element per node, grouped as in the library."
+    },
+    {
+      "id": "runtime",
+      "title": "Runtime and export",
+      "about": "Elements, the graph runtime, and pages that run without the editor."
+    },
+    {
+      "id": "wires",
+      "title": "Wires",
+      "about": "Connecting, moving and reading wires."
+    },
+    {
+      "id": "ports",
+      "title": "Ports and values",
+      "about": "Seeing and editing what goes into a node."
+    },
+    {
+      "id": "groups",
+      "title": "Groups",
+      "about": "Nesting nodes; the subgraphs of 2012."
+    },
+    {
+      "id": "layout",
+      "title": "Layout",
+      "about": "Arranging the graph automatically."
+    },
+    {
+      "id": "canvas",
+      "title": "Canvas and editing",
+      "about": "Adding, moving, selecting and undoing."
+    },
+    {
+      "id": "apps",
+      "title": "Apps",
+      "about": "Saving, opening and sharing."
+    },
+    {
+      "id": "images",
+      "title": "Images",
+      "about": "Getting pictures in, around and out."
+    },
+    {
+      "id": "themes",
+      "title": "Themes",
+      "about": "Looks of the editor and of controls."
+    },
+    {
+      "id": "quality",
+      "title": "Quality and release",
+      "about": "What must be true before people rely on it."
+    },
+    {
+      "id": "together",
+      "title": "Together",
+      "about": "One app, edited by several people and agents, as a Pi Roam widget."
+    }
+  ],
+  "features": [
+    {
+      "area": "nodes",
+      "id": "audio-mic",
+      "title": "mic",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-audio-mic.js"],
+      "legacy": ["src/nodes/audio-mic.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "file-lottie",
+      "title": "lottie",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-file-lottie.js"],
+      "legacy": ["src/nodes/file-lottie.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "file-webm",
+      "title": "webm",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-file-webm.js"],
+      "legacy": ["src/nodes/file-webm.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "iframe",
+      "title": "iframe (pages)",
+      "about": "Runs a 2012 iframe module, a web page that declares ports and talks with postMessage.",
+      "status": "partial",
+      "since": "2012",
+      "code": ["elements/nodes/mm-iframe.js"],
+      "legacy": ["src/node-box-iframe.js", "src/node-box-iframe-view.js"],
+      "todo": ["Tell modules about wires ({connect} and {disconnect} messages), as 2012 did"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-ascii",
+      "title": "ascii",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-ascii.js"],
+      "legacy": ["src/nodes/image-ascii.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-cam",
+      "title": "cam",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-cam.js"],
+      "legacy": ["src/nodes/image-cam.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-chromakey",
+      "title": "chromakey",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-chromakey.js"],
+      "legacy": ["src/nodes/image-chromakey.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-circle",
+      "title": "circle",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-circle.js"],
+      "legacy": ["src/nodes/image-circle.js"],
+      "untested": "no tagged test of its own; runtime tests draw with it"
+    },
+    {
+      "area": "nodes",
+      "id": "image-crop",
+      "title": "crop",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-crop.js"],
+      "legacy": ["src/nodes/image-crop.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-fit",
+      "title": "fit",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-fit.js"],
+      "legacy": ["src/nodes/image-fit.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-grid",
+      "title": "grid",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-grid.js"],
+      "legacy": ["src/nodes/image-grid.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-in",
+      "title": "image",
+      "status": "partial",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-in.js"],
+      "legacy": ["src/nodes/image-in.js"],
+      "todo": [
+        "Offer to show an image from a site without CORS headers anyway (other nodes could not read it)"
+      ]
+    },
+    {
+      "area": "nodes",
+      "id": "image-interlace",
+      "title": "interlace",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-interlace.js"],
+      "legacy": ["src/nodes/image-interlace.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-layers",
+      "title": "layers",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-layers.js", "elements/lib/layers.js"],
+      "legacy": ["src/nodes/image-layers.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-lumakey",
+      "title": "lumakey",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-lumakey.js"],
+      "legacy": ["src/nodes/image-lumakey.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-mapper",
+      "title": "mapper",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-mapper.js", "elements/lib/layers.js"],
+      "legacy": ["src/nodes/image-mapper.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-monochrome",
+      "title": "monochrome",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-monochrome.js", "elements/lib/worker.js"],
+      "legacy": ["src/nodes/image-monochrome.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-paint",
+      "title": "paint",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-paint.js"],
+      "legacy": ["src/nodes/image-paint.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-palette",
+      "title": "palette",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-palette.js", "elements/vendor/quantize.js", "elements/lib/worker.js"],
+      "legacy": ["src/nodes/image-palette.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-particles",
+      "title": "particles",
+      "status": "partial",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-particles.js"],
+      "legacy": ["src/nodes/image-particles.js"],
+      "todo": [
+        "Decide: sprites are drawn offset by half their size, as in 2012 (x and y are not their center). Fix it, with a way to keep old apps looking the same, or document it on the x and y ports",
+        "spawn = N creates N−1"
+      ]
+    },
+    {
+      "area": "nodes",
+      "id": "image-rectangle",
+      "title": "rectangle",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-rectangle.js"],
+      "legacy": ["src/nodes/image-rectangle.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-slitscan",
+      "title": "slitscan",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-slitscan.js"],
+      "legacy": ["src/nodes/image-slitscan.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-text",
+      "title": "text",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-text.js"],
+      "legacy": ["src/nodes/image-text.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-tile",
+      "title": "tile",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-tile.js"],
+      "legacy": ["src/nodes/image-tile.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-trails",
+      "title": "trails",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-trails.js"],
+      "legacy": ["src/nodes/image-trails.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-transform",
+      "title": "transform",
+      "status": "partial",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-transform.js"],
+      "legacy": ["src/nodes/image-transform.js"],
+      "todo": [
+        "The composite options \"normal\" and \"darker\" of 2012 are not canvas modes: choosing them does nothing. Drop them, but keep old apps loading"
+      ]
+    },
+    {
+      "area": "nodes",
+      "id": "image-triangle",
+      "title": "triangle",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-image-triangle.js"],
+      "legacy": ["src/nodes/image-triangle.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "seriously-exposure",
+      "title": "exposure",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-seriously-exposure.js", "elements/lib/shader.js"],
+      "legacy": ["src/nodes/seriously-exposure.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "seriously-noise",
+      "title": "noise",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-seriously-noise.js", "elements/lib/shader.js"],
+      "legacy": ["src/nodes/seriously-noise.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "seriously-vignette",
+      "title": "vignette",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-seriously-vignette.js", "elements/lib/shader.js"],
+      "legacy": ["src/nodes/seriously-vignette.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "string-markov",
+      "title": "markov",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-string-markov.js"],
+      "legacy": ["src/nodes/string-markov.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "time-countdown",
+      "title": "countdown",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-time-countdown.js"],
+      "legacy": ["src/nodes/time-countdown.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "time-delay",
+      "title": "delay",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-time-delay.js"],
+      "legacy": ["src/nodes/time-delay.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "time-metronome",
+      "title": "metronome",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-time-metronome.js"],
+      "legacy": ["src/nodes/time-metronome.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "time-smooth",
+      "title": "smooth",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-time-smooth.js"],
+      "legacy": ["src/nodes/time-smooth.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "time-throttle",
+      "title": "throttle",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-time-throttle.js"],
+      "legacy": ["src/nodes/time-throttle.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "time-tween",
+      "title": "tween",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-time-tween.js", "elements/lib/easing.js"],
+      "legacy": ["src/nodes/time-tween.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-button",
+      "title": "button",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-button.js", "elements/lib/keys.js"],
+      "legacy": ["src/nodes/ui-button.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-checkbox",
+      "title": "checkbox",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-checkbox.js"],
+      "legacy": ["src/nodes/ui-checkbox.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-facetracker",
+      "title": "facetracker",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-facetracker.js", "elements/vendor/headtrackr.js"],
+      "legacy": ["src/nodes/ui-facetracker.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-hslider",
+      "title": "hslider",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-hslider.js"],
+      "legacy": ["src/nodes/ui-hslider.js"],
+      "untested": "no tagged test of its own; runtime tests use it"
+    },
+    {
+      "area": "nodes",
+      "id": "ui-leap",
+      "title": "leap",
+      "status": "partial",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-leap.js"],
+      "legacy": ["src/nodes/ui-leap.js"],
+      "todo": [
+        "Try with a Leap Motion controller and its current service: only a fake socket has been tested"
+      ]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-makeymakey",
+      "title": "makeymakey",
+      "about": "MaKey MaKey board: keys and clicks become bangs. Drawn with buttons instead of the 2012 photo.",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-makeymakey.js"],
+      "legacy": ["src/nodes/ui-makeymakey.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-motion",
+      "title": "motion",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-motion.js"],
+      "legacy": ["src/nodes/ui-motion.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-mouse",
+      "title": "mouse",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-mouse.js"],
+      "legacy": ["src/nodes/ui-mouse.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-number",
+      "title": "number",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-number.js"],
+      "legacy": ["src/nodes/ui-number.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-text",
+      "title": "text",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-text.js"],
+      "legacy": ["src/nodes/ui-text.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-textarea",
+      "title": "textarea",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-textarea.js"],
+      "legacy": ["src/nodes/ui-textarea.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-vslider",
+      "title": "vslider",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-vslider.js"],
+      "legacy": ["src/nodes/ui-vslider.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-xy",
+      "title": "xy pad",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-ui-xy.js"],
+      "legacy": ["src/nodes/ui-xy.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "util-color-hsla",
+      "title": "color-hsla",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-util-color-hsla.js"],
+      "legacy": ["src/nodes/util-color-hsla.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "util-count",
+      "title": "count",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-util-count.js"],
+      "legacy": ["src/nodes/util-count.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "util-gate",
+      "title": "gate",
+      "status": "partial",
+      "since": "2012",
+      "code": ["elements/nodes/mm-util-gate.js"],
+      "legacy": ["src/nodes/util-gate.js"],
+      "todo": [
+        "\"one\", pressed while the gate is open, stays armed and lets a value through after it closes"
+      ]
+    },
+    {
+      "area": "nodes",
+      "id": "util-logic",
+      "title": "logic",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-util-logic.js"],
+      "legacy": ["src/nodes/util-logic.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "util-math",
+      "title": "math",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-util-math.js", "elements/lib/expression.js"],
+      "legacy": ["src/nodes/util-math.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "util-relay",
+      "title": "relay",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-util-relay.js"],
+      "untested": "no test of its own yet; the importer of 2012 subgraphs turns their input and output nodes into relays"
+    },
+    {
+      "area": "nodes",
+      "id": "util-stats",
+      "title": "stats.js",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-util-stats.js"],
+      "legacy": ["src/nodes/util-stats.js"],
+      "libraryTitle": "stats.js"
+    },
+    {
+      "area": "nodes",
+      "id": "variable-animation",
+      "title": "animation",
+      "status": "partial",
+      "since": "2012",
+      "code": ["elements/nodes/mm-variable-animation.js", "elements/vendor/gif.js"],
+      "legacy": ["src/nodes/variable-animation.js"],
+      "todo": ["Lowering length keeps the oldest frames, while pushing past it keeps the newest: choose one"]
+    },
+    {
+      "area": "nodes",
+      "id": "video-player",
+      "title": "video",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-video-player.js"],
+      "legacy": ["src/nodes/video-player.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "view-layers",
+      "title": "view layers",
+      "about": "Stacks the canvases of other nodes. Deprecated since 2012 in favour of image-layers.",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-view-layers.js", "elements/lib/layers.js"],
+      "legacy": ["src/nodes/view-layers.js"],
+      "libraryTitle": "view layers"
+    },
+    {
+      "area": "nodes",
+      "id": "webgl-sphere",
+      "title": "sphere",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-webgl-sphere.js"],
+      "legacy": ["src/nodes/webgl-sphere.js"]
+    },
+    {
+      "area": "runtime",
+      "id": "element-ports",
+      "title": "Elements with typed ports",
+      "about": "Every node is a custom element: attributes, properties, events, one script tag to use it anywhere.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/mm-element.js", "elements/lib/ports.js", "docs/elements.md"],
+      "legacy": ["src/node-box-native-view.js", "src/port.js"]
+    },
+    {
+      "area": "runtime",
+      "id": "equation",
+      "title": "Equations on number inputs",
+      "about": "\"=x*100\" changes incoming values; without x it is just a value.",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/mm-element.js", "elements/lib/expression.js"],
+      "legacy": ["src/node-box-native-view.js"]
+    },
+    {
+      "area": "runtime",
+      "id": "wire-runtime",
+      "title": "Wire runtime",
+      "about": "<mm-wire> connects ports, breaks feedback loops and reports its status.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/mm-graph.js", "elements/lib/ports.js"],
+      "legacy": ["src/edge.js", "src/graph.js"]
+    },
+    {
+      "area": "runtime",
+      "id": "wire-html",
+      "title": "Wiring plain HTML and foreign elements",
+      "about": "Buttons, inputs, selects and elements with an mmManifest() have ports too.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/lib/ports.js"]
+    },
+    {
+      "area": "runtime",
+      "id": "element-from-url",
+      "title": "Elements from a module address",
+      "about": "Add a custom element by its .js address; the editor asks once per site before running it.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/runtime/elements.ts", "src/view/addNode.ts"]
+    },
+    {
+      "area": "runtime",
+      "id": "export-html",
+      "title": "Save as one HTML page",
+      "about": "The page runs by itself; \"run as page\" previews it.",
+      "status": "done",
+      "since": "1.0",
+      "code": [
+        "src/export/standalone.ts",
+        "src/export/link.ts",
+        "src/export/embed.ts",
+        "src/export/download.ts",
+        "src/model/html.ts"
+      ]
+    },
+    {
+      "area": "runtime",
+      "id": "export-reopen",
+      "title": "Saved pages open again",
+      "about": "By \"open file\" or by dropping the file on the canvas.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/model/html.ts", "src/model/open.ts", "src/panels/AppPanel.tsx"]
+    },
+    {
+      "area": "runtime",
+      "id": "import-json",
+      "title": "Apps of 2012 open",
+      "about": "The JSON format of 2012, from files, gists, paste and browser storage.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/model/json.ts", "src/model/open.ts"],
+      "legacy": ["src/graph.js"]
+    },
+    {
+      "area": "wires",
+      "id": "wire-connect",
+      "title": "Drag to connect",
+      "about": "From either end; dropping on a node picks the best port.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/wiring.ts", "src/view/Ports.tsx"],
+      "legacy": ["src/port-in-view.js", "src/port-out-view.js"]
+    },
+    {
+      "area": "wires",
+      "id": "wire-types",
+      "title": "Only fitting ports accept",
+      "about": "Others fade while dragging.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/runtime/elements.ts", "src/view/wiring.ts"],
+      "legacy": ["src/port-in-view.js"]
+    },
+    {
+      "area": "wires",
+      "id": "wire-loose",
+      "title": "Loose ends",
+      "about": "A wire dropped on the canvas stays there and can be plugged in later.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/LooseEnds.tsx", "src/view/wiring.ts"]
+    },
+    {
+      "area": "wires",
+      "id": "wire-probe",
+      "title": "Loose end as probe",
+      "about": "A loose end shows the values that arrive.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/LooseEnds.tsx"]
+    },
+    {
+      "area": "wires",
+      "id": "wire-quick-add",
+      "title": "Add a node from a loose end",
+      "about": "Click the plug; only nodes that fit are offered.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/QuickAdd.tsx", "src/view/Wires.tsx"]
+    },
+    {
+      "area": "wires",
+      "id": "wire-unplug",
+      "title": "Pull a plug",
+      "about": "Move the wire elsewhere, or leave it loose (2012 removed it).",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/Ports.tsx", "src/view/wiring.ts"],
+      "legacy": ["src/port-in-view.js"]
+    },
+    {
+      "area": "wires",
+      "id": "wire-remove",
+      "title": "Remove a wire",
+      "about": "Double-click, Delete, or the scissors in the port popover. Clicking a wire selects it and brings it to the front.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/Wires.tsx", "src/view/Popover.tsx", "src/keys.ts"],
+      "legacy": ["src/port-view.js", "src/edge-view.js"]
+    },
+    {
+      "area": "ports",
+      "id": "port-values",
+      "title": "Every value in view",
+      "about": "Inputs show their current value, live.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/PortValue.tsx", "src/runtime/elements.ts"]
+    },
+    {
+      "area": "ports",
+      "id": "port-edit",
+      "title": "Edit values in place",
+      "about": "Text, scrubbing numbers, colors, choices, checkboxes and bangs.",
+      "status": "partial",
+      "since": "2012",
+      "code": ["src/view/PortValue.tsx", "src/view/TextField.tsx"],
+      "legacy": ["src/port-in-view.js"],
+      "todo": [
+        "Color picker: a control for transparency (picking keeps an existing alpha, but only typing rgba(…) sets one)"
+      ]
+    },
+    {
+      "area": "ports",
+      "id": "port-popover",
+      "title": "Port popover",
+      "about": "Name, type, description, value and wires of one port.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/Popover.tsx"],
+      "legacy": ["src/port-view.js"]
+    },
+    {
+      "area": "groups",
+      "id": "group-make",
+      "title": "Group and ungroup",
+      "about": "Nested too. Replaces building subgraphs by hand.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/state/commands.ts", "src/model/edits.ts", "src/keys.ts", "src/panels/ViewPanel.tsx"]
+    },
+    {
+      "area": "groups",
+      "id": "group-collapse",
+      "title": "Collapse a group",
+      "about": "A box with the ports that matter; the nodes keep running.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/Groups.tsx", "src/view/geometry.ts"],
+      "legacy": ["src/nodes/subgraph-subgraph.js"]
+    },
+    {
+      "area": "groups",
+      "id": "group-publish",
+      "title": "Publish a port",
+      "about": "Show a port on the collapsed group without a wire: the input and output nodes of 2012.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/Popover.tsx", "src/view/geometry.ts"],
+      "legacy": ["src/nodes/subgraph-input.js", "src/nodes/subgraph-output.js"]
+    },
+    {
+      "area": "groups",
+      "id": "group-label",
+      "title": "Name a group",
+      "about": "Edited on the frame of the open group.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/Groups.tsx"],
+      "legacy": ["src/nodes/subgraph-subgraph.js"]
+    },
+    {
+      "area": "groups",
+      "id": "group-import",
+      "title": "Subgraphs of 2012",
+      "about": "They become collapsed groups. A wire into a subgraph’s \"label\" input is not carried over.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/model/json.ts"],
+      "legacy": ["src/nodes/subgraph.js"]
+    },
+    {
+      "area": "groups",
+      "id": "subgraph-navigation",
+      "title": "View subgraph / back to parent",
+      "about": "Dropped: groups open in place, so there is one canvas. The subgraph, input and output library nodes are replaced by grouping and published ports.",
+      "status": "dropped",
+      "since": "2012",
+      "code": [],
+      "legacy": ["src/graph-view.js"]
+    },
+    {
+      "area": "layout",
+      "id": "layout-once",
+      "title": "Tidy",
+      "about": "ELK layout with real port positions, as one undoable step (L).",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/layout/tidy.ts", "src/layout/elk.ts"]
+    },
+    {
+      "area": "layout",
+      "id": "layout-continuous",
+      "title": "Keep tidy",
+      "about": "Lays out again after every change of structure.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/layout/tidy.ts", "src/panels/ViewPanel.tsx"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-add",
+      "title": "Add from the library",
+      "about": "By click, drag, search or address.",
+      "status": "done",
+      "since": "2012",
+      "code": [
+        "src/panels/LibraryPanel.tsx",
+        "src/runtime/library.ts",
+        "src/runtime/library.data.ts",
+        "src/view/addNode.ts"
+      ],
+      "legacy": ["src/plugins/library.js", "src/module-view.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-quick-add",
+      "title": "Double-click to add",
+      "about": "A search box where you double-click.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/QuickAdd.tsx", "src/view/Canvas.tsx"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-move",
+      "title": "Move nodes",
+      "about": "Drag one or several; arrows move by 1, with Shift by 10.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/moving.ts", "src/state/commands.ts"],
+      "legacy": ["src/node-box-view.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-resize",
+      "title": "Resize a node",
+      "about": "Corner handle.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/NodeBox.tsx"],
+      "legacy": ["src/node-box-view.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-remove",
+      "title": "Remove nodes",
+      "about": "Trash button or Delete; their wires go too.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/state/commands.ts", "src/model/edits.ts"],
+      "legacy": ["src/node-box-view.js", "src/graph.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-select",
+      "title": "Select",
+      "about": "Click, shift-click, marquee, select all.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/moving.ts", "src/view/navigation.ts", "src/state/view.ts"],
+      "legacy": ["src/graph-view.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "canvas-pan-zoom",
+      "title": "Pan and zoom",
+      "about": "Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/navigation.ts", "src/view/camera.ts"]
+    },
+    {
+      "area": "canvas",
+      "id": "undo",
+      "title": "Undo and redo",
+      "about": "Every change of the document. 2012 could only undo a removal.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/state/document.ts", "src/model/patch.ts"],
+      "legacy": ["src/eventshistory.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "clipboard",
+      "title": "Copy, cut, paste, duplicate",
+      "about": "As HTML, so parts paste into other apps and text editors.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/state/commands.ts", "src/model/parts.ts", "src/keys.ts"],
+      "legacy": ["src/iframework-last.js", "src/graph-view.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-view-source",
+      "title": "View a node’s source",
+      "about": "The ⚙ button of a node opens its code beside it.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/TitleBar.tsx", "src/panels/SourcePanel.tsx"],
+      "legacy": ["src/node-box-view.js"]
+    },
+    {
+      "id": "node-code",
+      "area": "canvas",
+      "title": "Write nodes in the app",
+      "about": "Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app; waits for consent when it came from someone else.",
+      "status": "done",
+      "since": "1.0",
+      "code": [
+        "src/model/sources.ts",
+        "src/runtime/own.ts",
+        "src/runtime/trust.ts",
+        "src/panels/SourcePanel.tsx",
+        "src/export/link.ts"
+      ]
+    },
+    {
+      "area": "canvas",
+      "id": "node-rename",
+      "title": "Rename node ids",
+      "about": "Ids are what wires and the exported HTML show.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/TitleBar.tsx", "src/state/commands.ts", "src/model/edits.ts"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-controls-toggle",
+      "title": "Show/hide node buttons",
+      "about": "The ‹ button in the title bar, as in 2012.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/TitleBar.tsx"],
+      "legacy": ["src/node-box-view.js"],
+      "untested": "every test that removes a node or saves its image goes through it"
+    },
+    {
+      "area": "apps",
+      "id": "save-local",
+      "title": "Save in the browser",
+      "about": "Save, copy, list and delete; apps saved by 2012 are listed.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/storage/apps.ts", "src/storage/savedApps.ts"],
+      "legacy": ["src/local-app.js", "src/local-app-view.js", "src/iframework.js"]
+    },
+    {
+      "area": "apps",
+      "id": "app-info",
+      "title": "Name, title, description",
+      "about": "Edited in the app panel.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/panels/appParts.tsx", "src/state/commands.ts"],
+      "legacy": ["src/iframework.js"]
+    },
+    {
+      "area": "apps",
+      "id": "insert-app",
+      "title": "Insert a saved app",
+      "about": "As a collapsed group: the \"sub\" link of 2012.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/panels/AppPanel.tsx", "src/model/parts.ts"],
+      "legacy": ["src/local-app-view.js"]
+    },
+    {
+      "area": "apps",
+      "id": "source",
+      "title": "Source panel",
+      "about": "The app’s HTML and the code of its nodes, in CodeMirror; edits apply back.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/panels/SourcePanel.tsx", "src/panels/CodeEditor.tsx", "src/panels/codemirror.ts"],
+      "legacy": ["src/plugins/source.js"]
+    },
+    {
+      "area": "apps",
+      "id": "examples",
+      "title": "Example apps",
+      "about": "All six live examples of 2012, and new ones.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/examples/index.ts", "src/examples/2012"],
+      "legacy": ["src/examples/apps.js"]
+    },
+    {
+      "area": "apps",
+      "id": "router",
+      "title": "Addresses",
+      "about": "#example/, #local/, #gist/ and #new.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/router.ts", "src/address.ts"],
+      "legacy": ["src/router.js"]
+    },
+    {
+      "area": "apps",
+      "id": "gist",
+      "title": "Public apps on GitHub",
+      "about": "Open, publish, update and list gists; GitHub login through auth.meemoo.org.",
+      "status": "partial",
+      "since": "2012",
+      "code": ["src/storage/github.ts", "src/panels/AppPanel.tsx"],
+      "legacy": ["src/plugins/github-api.js", "src/iframework.js"],
+      "todo": [
+        "Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)"
+      ]
+    },
+    {
+      "area": "apps",
+      "id": "unsaved-warning",
+      "title": "Warn before losing changes",
+      "about": "On closing the tab and on changing the address.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/storage/apps.ts", "src/main.tsx"]
+    },
+    {
+      "area": "apps",
+      "id": "collaborate",
+      "title": "Collaborate (TowTruck)",
+      "about": "Dropped: Mozilla TowTruck is gone.",
+      "status": "dropped",
+      "since": "2012",
+      "code": [],
+      "legacy": ["src/plugins/towtruck.js"]
+    },
+    {
+      "area": "apps",
+      "id": "share-social",
+      "title": "Share to Facebook and Twitter",
+      "about": "Dropped: share-link buttons; copy the address instead.",
+      "status": "dropped",
+      "since": "2012",
+      "code": [],
+      "legacy": ["src/iframework.js"]
+    },
+    {
+      "area": "apps",
+      "id": "webapp-install",
+      "title": "Install as a web app",
+      "about": "Dropped: iframework.webapp was for the Firefox OS marketplace, and the appcache line was commented out.",
+      "status": "dropped",
+      "since": "2012",
+      "code": [],
+      "legacy": ["iframework.webapp", "index.html"]
+    },
+    {
+      "area": "apps",
+      "id": "analytics",
+      "title": "Usage analytics",
+      "about": "Dropped: already a commented-out stub in 2012.",
+      "status": "dropped",
+      "since": "2012",
+      "code": [],
+      "legacy": ["src/iframework.js"]
+    },
+    {
+      "area": "apps",
+      "id": "browser-check",
+      "title": "\"You need a modern browser\"",
+      "about": "Dropped: the postMessage clone test with \"Try anyway?\"; only <noscript> remains.",
+      "status": "dropped",
+      "since": "2012",
+      "code": [],
+      "legacy": ["index.html"]
+    },
+    {
+      "area": "images",
+      "id": "images-shelf",
+      "title": "Image shelf",
+      "about": "Keep pictures for this visit; drag them to the canvas or a node.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/panels/ImagesPanel.tsx", "src/storage/images.ts"],
+      "legacy": ["src/plugins/images.js"]
+    },
+    {
+      "area": "images",
+      "id": "images-drag",
+      "title": "Drag a picture out of a node",
+      "about": "Onto the canvas, an image input or the shelf.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/dragImage.ts"],
+      "legacy": ["src/nodes/image.js", "src/iframework-utils.js"]
+    },
+    {
+      "area": "images",
+      "id": "images-imgur",
+      "title": "Public images on Imgur",
+      "about": "Upload goes by way of the shelf.",
+      "status": "partial",
+      "since": "2012",
+      "code": ["src/storage/imgur.ts", "src/panels/ImagesPanel.tsx"],
+      "legacy": ["src/plugins/images.js"],
+      "todo": [
+        "Try upload and delete against the real Imgur API and its old client id (never done on this branch)",
+        "Animated images: add the gifv link of 2012"
+      ]
+    },
+    {
+      "area": "images",
+      "id": "drop-files",
+      "title": "Drop files",
+      "about": "Images, videos, text files and saved apps.",
+      "status": "done",
+      "since": "2012",
+      "code": ["src/view/dropFiles.ts"],
+      "legacy": ["src/graph-view.js"]
+    },
+    {
+      "area": "images",
+      "id": "image-save",
+      "title": "Save a node’s image",
+      "about": "PNG download from the title bar.",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/lib/image.js", "src/view/NodeBox.tsx"],
+      "legacy": ["src/nodes/image.js"]
+    },
+    {
+      "area": "images",
+      "id": "image-popout",
+      "title": "Second window",
+      "about": "Mirrors a node’s image, for a projector.",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/lib/image.js", "src/view/NodeBox.tsx"],
+      "legacy": ["src/nodes/image.js", "src/nodes/view.js", "src/nodes/webgl.js"]
+    },
+    {
+      "area": "themes",
+      "id": "theme-switch",
+      "title": "Change theme",
+      "about": "The choice is remembered.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["themes/index.ts", "src/panels/ViewPanel.tsx"]
+    },
+    {
+      "area": "themes",
+      "id": "theme-meemoo-2012",
+      "title": "Meemoo 2012",
+      "about": "Paper, plugs and fat cables.",
+      "status": "done",
+      "since": "2012",
+      "code": ["themes/meemoo-2012/editor.css", "themes/meemoo-2012/controls.css"],
+      "legacy": ["iframework.css"]
+    },
+    {
+      "area": "themes",
+      "id": "theme-mac-classic",
+      "title": "Mac Classic",
+      "about": "One bit per pixel.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["themes/mac-classic/editor.css", "themes/mac-classic/controls.css"]
+    },
+    {
+      "area": "themes",
+      "id": "theme-windows-me",
+      "title": "Windows Me",
+      "about": "Beveled grey and 3D pipes.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["themes/windows-me/editor.css", "themes/windows-me/controls.css"]
+    },
+    {
+      "area": "themes",
+      "id": "theme-blender",
+      "title": "Blender Nodes",
+      "about": "Dark, compact, colored by type.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["themes/blender/editor.css", "themes/blender/controls.css"]
+    },
+    {
+      "area": "quality",
+      "id": "mobile",
+      "title": "Usable on a phone",
+      "about": "Touch pan and pinch, bottom panel.",
+      "status": "partial",
+      "since": "1.0",
+      "code": ["themes/base/panel.css", "src/view/navigation.ts"],
+      "todo": ["Try on real Android and iOS phones: wiring, scrubbing, panels, camera, motion permission"]
+    },
+    {
+      "area": "quality",
+      "id": "browsers",
+      "title": "Firefox and Safari",
+      "about": "Tests run in desktop Chromium only.",
+      "status": "todo",
+      "since": "1.0",
+      "code": ["playwright.config.ts"],
+      "todo": ["Try the editor and an exported page in real Firefox and Safari, desktop and mobile"]
+    },
+    {
+      "area": "quality",
+      "id": "accessibility",
+      "title": "Accessibility pass",
+      "about": "Ports and buttons are labeled, but wiring needs a pointer.",
+      "status": "todo",
+      "since": "1.0",
+      "code": ["src/view/Ports.tsx", "src/view/Wires.tsx"],
+      "todo": [
+        "Keyboard-only wiring: start a wire from a focused port, pick a target, confirm or cancel",
+        "Check focus order, contrast in each theme and screen reader names"
+      ]
+    },
+    {
+      "area": "quality",
+      "id": "deployment",
+      "title": "Publish the new app",
+      "about": "GitHub Pages served the old app from the repository root; this one needs a build.",
+      "status": "partial",
+      "since": "1.0",
+      "code": [".github/workflows/pages.yml", "index.html"],
+      "todo": [
+        "Decide when to switch: set Pages to GitHub Actions, run the Publish workflow by hand, then let it run on pushes to main"
+      ]
+    },
+    {
+      "id": "ui-smartphone",
+      "area": "nodes",
+      "title": "smartphone",
+      "about": "A phone as gamepad through muzzley.com. The service is gone.",
+      "status": "dropped",
+      "since": "2012",
+      "code": [],
+      "legacy": ["src/nodes/ui-smartphone.js"]
+    },
+    {
+      "id": "widget",
+      "area": "together",
+      "title": "Pi Roam widget",
+      "about": "The whole editor in one file under 2 MiB, working inside a sandboxed frame.",
+      "status": "partial",
+      "since": "1.0",
+      "code": ["widget/main.tsx", "scripts/widget.ts", "src/host.ts"],
+      "todo": [
+        "No camera or microphone: Pi Roam’s frame allows neither. Ask for it, or make a plugin with a view of its own",
+        "No exchange of live values between people: a button pressed or a camera started is only in one’s own copy",
+        "Text in a code file is last-one-wins: merge edits by character"
+      ]
+    },
+    {
+      "id": "collab",
+      "area": "together",
+      "title": "Shared document",
+      "about": "Changes merge field by field; undo takes back only your own.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/collab/share.ts", "src/collab/state.ts", "src/model/patch.ts"]
+    },
+    {
+      "id": "presence",
+      "area": "together",
+      "title": "Pointers and selections of others",
+      "about": "",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/collab/people.ts", "src/view/People.tsx"]
+    },
+    {
+      "id": "ask-agent",
+      "area": "together",
+      "title": "Ask the session’s agent",
+      "about": "A note with the selected nodes, sent as your message.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/panels/SharedAppPanel.tsx"],
+      "untested": "covered by the [widget] test"
+    },
+    {
+      "id": "trust",
+      "area": "apps",
+      "title": "Apps run no code without consent",
+      "about": "Markup, old JSON, own nodes, modules from elsewhere, pages and \"run as page\".",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/model/allowed.ts", "src/runtime/trust.ts", "elements/nodes/mm-iframe.js"]
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+<!-- Generated from features.json by scripts/features.ts. Do not edit. -->
+# Features
+
+This is the map of Meemoo and its to-do list, for people and agents. To change it, edit [features.json](features.json) and run `npm run features` (`npm run check` verifies it against the code and the test titles).
+
+| Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
+| --- | ---: | ---: | ---: | ---: |
+| [Nodes](#nodes) | 54 | 7 | 0 | 1 |
+| [Runtime and export](#runtime-and-export) | 8 | 0 | 0 | 0 |
+| [Wires](#wires) | 7 | 0 | 0 | 0 |
+| [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
+| [Groups](#groups) | 5 | 0 | 0 | 1 |
+| [Layout](#layout) | 2 | 0 | 0 | 0 |
+| [Canvas and editing](#canvas-and-editing) | 13 | 0 | 0 | 0 |
+| [Apps](#apps) | 8 | 1 | 0 | 5 |
+| [Images](#images) | 5 | 1 | 0 | 0 |
+| [Themes](#themes) | 5 | 0 | 0 | 0 |
+| [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
+| [Together](#together) | 3 | 1 | 0 | 0 |
+| **all** | **112** | **13** | **2** | **7** |
+
+## How the parts relate
+
+```mermaid
+flowchart LR
+  storage["Saved apps<br/>local, gist, 2012 JSON"] <--> doc["Document<br/>src/model/doc.ts"]
+  doc <--> html["HTML format<br/>src/model/html.ts"]
+  panels["Panels<br/>src/panels"] --> store
+  canvas["Canvas and wires<br/>src/view"] --> store["Commands and undo<br/>src/state"]
+  store --> doc
+  doc --> canvas
+  layout["ELK layout<br/>src/layout"] --> store
+  themes["Themes<br/>themes/"] --> canvas
+  canvas --> graph["Runtime<br/>mm-graph, mm-wire"]
+  graph <--> nodes["Node elements<br/>elements/nodes"]
+  html --> page["Exported page<br/>src/export"]
+  graph --> page
+  nodes --> page
+  themes --> page
+```
+
+## To do
+
+### Nodes
+
+- [ ] `iframe` Tell modules about wires ({connect} and {disconnect} messages), as 2012 did
+- [ ] `image-in` Offer to show an image from a site without CORS headers anyway (other nodes could not read it)
+- [ ] `image-particles` Decide: sprites are drawn offset by half their size, as in 2012 (x and y are not their center). Fix it, with a way to keep old apps looking the same, or document it on the x and y ports
+- [ ] `image-particles` spawn = N creates N−1
+- [ ] `image-transform` The composite options "normal" and "darker" of 2012 are not canvas modes: choosing them does nothing. Drop them, but keep old apps loading
+- [ ] `ui-leap` Try with a Leap Motion controller and its current service: only a fake socket has been tested
+- [ ] `util-gate` "one", pressed while the gate is open, stays armed and lets a value through after it closes
+- [ ] `variable-animation` Lowering length keeps the oldest frames, while pushing past it keeps the newest: choose one
+
+### Ports and values
+
+- [ ] `port-edit` Color picker: a control for transparency (picking keeps an existing alpha, but only typing rgba(…) sets one)
+
+### Apps
+
+- [ ] `gist` Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)
+
+### Images
+
+- [ ] `images-imgur` Try upload and delete against the real Imgur API and its old client id (never done on this branch)
+- [ ] `images-imgur` Animated images: add the gifv link of 2012
+
+### Quality and release
+
+- [ ] `mobile` Try on real Android and iOS phones: wiring, scrubbing, panels, camera, motion permission
+- [ ] `browsers` Try the editor and an exported page in real Firefox and Safari, desktop and mobile
+- [ ] `accessibility` Keyboard-only wiring: start a wire from a focused port, pick a target, confirm or cancel
+- [ ] `accessibility` Check focus order, contrast in each theme and screen reader names
+- [ ] `deployment` Decide when to switch: set Pages to GitHub Actions, run the Publish workflow by hand, then let it run on pushes to main
+
+### Together
+
+- [ ] `widget` No camera or microphone: Pi Roam’s frame allows neither. Ask for it, or make a plugin with a view of its own
+- [ ] `widget` No exchange of live values between people: a button pressed or a camera started is only in one’s own copy
+- [ ] `widget` Text in a code file is last-one-wins: merge edits by character
+
+Status: ✅ done, 🟡 partial, ⬜ todo, ➖ dropped. *(new)* means since 1.0; the rest was in the 2012 app.
+
+## Nodes
+
+One element per node, grouped as in the library.
+
+### image
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | cam<br>`image-cam` | webcam (HTML5 getUserMedia) | [mm-image-cam.js](elements/nodes/mm-image-cam.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| ✅ | paint<br>`image-paint` | paint on, trace, or cut out an image | [mm-image-paint.js](elements/nodes/mm-image-paint.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| 🟡 | transform<br>`image-transform` | scale, translate, and/or rotate image | [mm-image-transform.js](elements/nodes/mm-image-transform.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | fit<br>`image-fit` | scale and crop an image to fit the given size | [mm-image-fit.js](elements/nodes/mm-image-fit.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | crop<br>`image-crop` | crop an image to x, y, width, height | [mm-image-crop.js](elements/nodes/mm-image-crop.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | rectangle<br>`image-rectangle` | draw a rectangle | [mm-image-rectangle.js](elements/nodes/mm-image-rectangle.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | circle<br>`image-circle` | draw a circle | [mm-image-circle.js](elements/nodes/mm-image-circle.js) | untested: no tagged test of its own; runtime tests draw with it |
+| ✅ | triangle<br>`image-triangle` | draw a triangle | [mm-image-triangle.js](elements/nodes/mm-image-triangle.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | text<br>`image-text` | draw text to a canvas | [mm-image-text.js](elements/nodes/mm-image-text.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | video<br>`video-player` | HTML5 video player | [mm-video-player.js](elements/nodes/mm-video-player.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| 🟡 | image<br>`image-in` | hold a canvas or get image from url | [mm-image-in.js](elements/nodes/mm-image-in.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| ✅ | mapper<br>`image-mapper` | projection mapping: warp images by their corners | [mm-image-mapper.js](elements/nodes/mm-image-mapper.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| 🟡 | animation<br>`variable-animation` | holds a stack of canvases to use as an animation | [mm-variable-animation.js](elements/nodes/mm-variable-animation.js) [gif.js](elements/vendor/gif.js) | [look.spec.ts](tests/editor/look.spec.ts) [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | view layers<br>`view-layers` | Stacks the canvases of other nodes. Deprecated since 2012 in favour of image-layers. | [mm-view-layers.js](elements/nodes/mm-view-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+
+### effects
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | chromakey<br>`image-chromakey` | alpha key based on hue | [mm-image-chromakey.js](elements/nodes/mm-image-chromakey.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | lumakey<br>`image-lumakey` | alpha key based on luma | [mm-image-lumakey.js](elements/nodes/mm-image-lumakey.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | grid<br>`image-grid` | grid of images | [mm-image-grid.js](elements/nodes/mm-image-grid.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | interlace<br>`image-interlace` | interlace images together | [mm-image-interlace.js](elements/nodes/mm-image-interlace.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | slitscan<br>`image-slitscan` | slitscan in different directions | [mm-image-slitscan.js](elements/nodes/mm-image-slitscan.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | tile<br>`image-tile` | tile to fill canvas, reflect mirror tile for seamless | [mm-image-tile.js](elements/nodes/mm-image-tile.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| 🟡 | particles<br>`image-particles` | make a stream of particles from an image or spritesheet | [mm-image-particles.js](elements/nodes/mm-image-particles.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | trails<br>`image-trails` | draws image without clearing, leaving motion trails | [mm-image-trails.js](elements/nodes/mm-image-trails.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | monochrome<br>`image-monochrome` | monochrome by atkinson, bayer, floydsteinberg, or no dither | [mm-image-monochrome.js](elements/nodes/mm-image-monochrome.js) [worker.js](elements/lib/worker.js) | [look.spec.ts](tests/editor/look.spec.ts) [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | ascii<br>`image-ascii` | ascii text or emoji art | [mm-image-ascii.js](elements/nodes/mm-image-ascii.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | exposure<br>`seriously-exposure` | image exposure (WebGL) | [mm-seriously-exposure.js](elements/nodes/mm-seriously-exposure.js) [shader.js](elements/lib/shader.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | noise<br>`seriously-noise` | image noise (WebGL) | [mm-seriously-noise.js](elements/nodes/mm-seriously-noise.js) [shader.js](elements/lib/shader.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | vignette<br>`seriously-vignette` | darken the corners of an image (WebGL) | [mm-seriously-vignette.js](elements/nodes/mm-seriously-vignette.js) [shader.js](elements/lib/shader.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | sphere<br>`webgl-sphere` | an image wrapped around a sphere; drag to turn it | [mm-webgl-sphere.js](elements/nodes/mm-webgl-sphere.js) | [effects.spec.ts](tests/elements/effects.spec.ts) |
+
+### util
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | stats.js<br>`util-stats` | fps stats graph | [mm-util-stats.js](elements/nodes/mm-util-stats.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | palette<br>`image-palette` | get color palette from image color quantize | [mm-image-palette.js](elements/nodes/mm-image-palette.js) [quantize.js](elements/vendor/quantize.js) [worker.js](elements/lib/worker.js) | [look.spec.ts](tests/editor/look.spec.ts) [effects.spec.ts](tests/elements/effects.spec.ts) |
+| ✅ | color-hsla<br>`util-color-hsla` | make hsla() css color (hue, saturation, lightness, alpha) | [mm-util-color-hsla.js](elements/nodes/mm-util-color-hsla.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | math<br>`util-math` | math equation evaluator | [mm-util-math.js](elements/nodes/mm-util-math.js) [expression.js](elements/lib/expression.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | logic<br>`util-logic` | greater than (>) less than (&lt;) equal (==) not equal (!=) logic | [mm-util-logic.js](elements/nodes/mm-util-logic.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | webm<br>`file-webm` | encode canvas stream to WebM video | [mm-file-webm.js](elements/nodes/mm-file-webm.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | markov<br>`string-markov` | makes a markov chain based on seed text, useful for gibberish, a kind of cutup method. | [mm-string-markov.js](elements/nodes/mm-string-markov.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | lottie<br>`file-lottie` | encode animation to lottie.json file | [mm-file-lottie.js](elements/nodes/mm-file-lottie.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+
+### flow
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| 🟡 | gate<br>`util-gate` | stop the data flow and let one through | [mm-util-gate.js](elements/nodes/mm-util-gate.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | throttle<br>`time-throttle` | too many fps? use throttle to limit data rate passing through flow. | [mm-time-throttle.js](elements/nodes/mm-time-throttle.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | delay<br>`time-delay` | holds x values until the next one comes | [mm-time-delay.js](elements/nodes/mm-time-delay.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | count<br>`util-count` | count the times that the data input is hit | [mm-util-count.js](elements/nodes/mm-util-count.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | relay<br>`util-relay` *(new)* | passes data on: a joint for wires, and a named port for a group | [mm-util-relay.js](elements/nodes/mm-util-relay.js) | untested: no test of its own yet; the importer of 2012 subgraphs turns their input and output nodes into relays |
+
+### time
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | tween<br>`time-tween` | interpolate between two values over time | [mm-time-tween.js](elements/nodes/mm-time-tween.js) [easing.js](elements/lib/easing.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | countdown<br>`time-countdown` | countdown to bang | [mm-time-countdown.js](elements/nodes/mm-time-countdown.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | metronome<br>`time-metronome` | metronome tick tock | [mm-time-metronome.js](elements/nodes/mm-time-metronome.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | smooth<br>`time-smooth` | smooth changes in numbers | [mm-time-smooth.js](elements/nodes/mm-time-smooth.js) | [time.spec.ts](tests/elements/time.spec.ts) |
+
+### ui
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | button<br>`ui-button` | a button sends a bang, and you can attach a keyboard key | [mm-ui-button.js](elements/nodes/mm-ui-button.js) [keys.js](elements/lib/keys.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
+| ✅ | hslider<br>`ui-hslider` | horizontal slider | [mm-ui-hslider.js](elements/nodes/mm-ui-hslider.js) | untested: no tagged test of its own; runtime tests use it |
+| ✅ | vslider<br>`ui-vslider` | vertical slider | [mm-ui-vslider.js](elements/nodes/mm-ui-vslider.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | number<br>`ui-number` | a number box to save and send int/float | [mm-ui-number.js](elements/nodes/mm-ui-number.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | text<br>`ui-text` | a text box to save and send text | [mm-ui-text.js](elements/nodes/mm-ui-text.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | textarea<br>`ui-textarea` | a multiline text box to save and send text | [mm-ui-textarea.js](elements/nodes/mm-ui-textarea.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | checkbox<br>`ui-checkbox` | a checkbox to send boolean on/off | [mm-ui-checkbox.js](elements/nodes/mm-ui-checkbox.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | xy pad<br>`ui-xy` | sends coordinates as percentage | [mm-ui-xy.js](elements/nodes/mm-ui-xy.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | mouse<br>`ui-mouse` | sends mouse coordinates as percentage | [mm-ui-mouse.js](elements/nodes/mm-ui-mouse.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | motion<br>`ui-motion` | sends device motion (accelerometer) data as percentage | [mm-ui-motion.js](elements/nodes/mm-ui-motion.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| 🟡 | leap<br>`ui-leap` | leap motion hand tracker | [mm-ui-leap.js](elements/nodes/mm-ui-leap.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | facetracker<br>`ui-facetracker` | checks image for face, sends coordinates | [mm-ui-facetracker.js](elements/nodes/mm-ui-facetracker.js) [headtrackr.js](elements/vendor/headtrackr.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | makeymakey<br>`ui-makeymakey` | MaKey MaKey board: keys and clicks become bangs. Drawn with buttons instead of the 2012 photo. | [mm-ui-makeymakey.js](elements/nodes/mm-ui-makeymakey.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | mic<br>`audio-mic` | microphone to web audio | [mm-audio-mic.js](elements/nodes/mm-audio-mic.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+
+### pages
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| 🟡 | iframe (pages)<br>`iframe` | Runs a 2012 iframe module, a web page that declares ports and talks with postMessage. | [mm-iframe.js](elements/nodes/mm-iframe.js) | [trust.spec.ts](tests/editor/trust.spec.ts) [ui.spec.ts](tests/elements/ui.spec.ts) |
+
+### not in the library
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ➖ | smartphone<br>`ui-smartphone` | A phone as gamepad through muzzley.com. The service is gone. |  |  |
+
+## Runtime and export
+
+Elements, the graph runtime, and pages that run without the editor.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Elements with typed ports<br>`element-ports` *(new)* | Every node is a custom element: attributes, properties, events, one script tag to use it anywhere. | [mm-element.js](elements/mm-element.js) [ports.js](elements/lib/ports.js) [elements.md](docs/elements.md) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
+| ✅ | Equations on number inputs<br>`equation` | "=x*100" changes incoming values; without x it is just a value. | [mm-element.js](elements/mm-element.js) [expression.js](elements/lib/expression.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
+| ✅ | Wire runtime<br>`wire-runtime` *(new)* | &lt;mm-wire> connects ports, breaks feedback loops and reports its status. | [mm-graph.js](elements/mm-graph.js) [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
+| ✅ | Wiring plain HTML and foreign elements<br>`wire-html` *(new)* | Buttons, inputs, selects and elements with an mmManifest() have ports too. | [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
+| ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself; "run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+
+## Wires
+
+Connecting, moving and reading wires.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Drag to connect<br>`wire-connect` | From either end; dropping on a node picks the best port. | [wiring.ts](src/view/wiring.ts) [Ports.tsx](src/view/Ports.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Only fitting ports accept<br>`wire-types` | Others fade while dragging. | [elements.ts](src/runtime/elements.ts) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Loose ends<br>`wire-loose` *(new)* | A wire dropped on the canvas stays there and can be plugged in later. | [LooseEnds.tsx](src/view/LooseEnds.tsx) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) [kernel.spec.ts](tests/elements/kernel.spec.ts) |
+| ✅ | Loose end as probe<br>`wire-probe` *(new)* | A loose end shows the values that arrive. | [LooseEnds.tsx](src/view/LooseEnds.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Add a node from a loose end<br>`wire-quick-add` *(new)* | Click the plug; only nodes that fit are offered. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Wires.tsx](src/view/Wires.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Pull a plug<br>`wire-unplug` | Move the wire elsewhere, or leave it loose (2012 removed it). | [Ports.tsx](src/view/Ports.tsx) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Remove a wire<br>`wire-remove` | Double-click, Delete, or the scissors in the port popover. Clicking a wire selects it and brings it to the front. | [Wires.tsx](src/view/Wires.tsx) [Popover.tsx](src/view/Popover.tsx) [keys.ts](src/keys.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+
+## Ports and values
+
+Seeing and editing what goes into a node.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Every value in view<br>`port-values` *(new)* | Inputs show their current value, live. | [PortValue.tsx](src/view/PortValue.tsx) [elements.ts](src/runtime/elements.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| 🟡 | Edit values in place<br>`port-edit` | Text, scrubbing numbers, colors, choices, checkboxes and bangs. | [PortValue.tsx](src/view/PortValue.tsx) [TextField.tsx](src/view/TextField.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Port popover<br>`port-popover` | Name, type, description, value and wires of one port. | [Popover.tsx](src/view/Popover.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+
+## Groups
+
+Nesting nodes; the subgraphs of 2012.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Collapse a group<br>`group-collapse` | A box with the ports that matter; the nodes keep running. | [Groups.tsx](src/view/Groups.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Publish a port<br>`group-publish` | Show a port on the collapsed group without a wire: the input and output nodes of 2012. | [Popover.tsx](src/view/Popover.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Name a group<br>`group-label` | Edited on the frame of the open group. | [Groups.tsx](src/view/Groups.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Subgraphs of 2012<br>`group-import` | They become collapsed groups. A wire into a subgraph’s "label" input is not carried over. | [json.ts](src/model/json.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ➖ | View subgraph / back to parent<br>`subgraph-navigation` | Dropped: groups open in place, so there is one canvas. The subgraph, input and output library nodes are replaced by grouping and published ports. |  |  |
+
+## Layout
+
+Arranging the graph automatically.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Tidy<br>`layout-once` *(new)* | ELK layout with real port positions, as one undoable step (L). | [tidy.ts](src/layout/tidy.ts) [elk.ts](src/layout/elk.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Keep tidy<br>`layout-continuous` *(new)* | Lays out again after every change of structure. | [tidy.ts](src/layout/tidy.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+
+## Canvas and editing
+
+Adding, moving, selecting and undoing.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Add from the library<br>`node-add` | By click, drag, search or address. | [LibraryPanel.tsx](src/panels/LibraryPanel.tsx) [library.ts](src/runtime/library.ts) [library.data.ts](src/runtime/library.data.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Double-click to add<br>`node-quick-add` *(new)* | A search box where you double-click. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Canvas.tsx](src/view/Canvas.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Move nodes<br>`node-move` | Drag one or several; arrows move by 1, with Shift by 10. | [moving.ts](src/view/moving.ts) [commands.ts](src/state/commands.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Resize a node<br>`node-resize` | Corner handle. | [NodeBox.tsx](src/view/NodeBox.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Remove nodes<br>`node-remove` | Trash button or Delete; their wires go too. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Select<br>`node-select` | Click, shift-click, marquee, select all. | [moving.ts](src/view/moving.ts) [navigation.ts](src/view/navigation.ts) [view.ts](src/state/view.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Pan and zoom<br>`canvas-pan-zoom` *(new)* | Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled. | [navigation.ts](src/view/navigation.ts) [camera.ts](src/view/camera.ts) | [look.spec.ts](tests/editor/look.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app; waits for consent when it came from someone else. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [trust.ts](src/runtime/trust.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
+
+## Apps
+
+Saving, opening and sharing.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Save in the browser<br>`save-local` | Save, copy, list and delete; apps saved by 2012 are listed. | [apps.ts](src/storage/apps.ts) [savedApps.ts](src/storage/savedApps.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Name, title, description<br>`app-info` | Edited in the app panel. | [appParts.tsx](src/panels/appParts.tsx) [commands.ts](src/state/commands.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Addresses<br>`router` | #example/, #local/, #gist/ and #new. | [router.ts](src/router.ts) [address.ts](src/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/storage/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/main.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ➖ | Collaborate (TowTruck)<br>`collaborate` | Dropped: Mozilla TowTruck is gone. |  |  |
+| ➖ | Share to Facebook and Twitter<br>`share-social` | Dropped: share-link buttons; copy the address instead. |  |  |
+| ➖ | Install as a web app<br>`webapp-install` | Dropped: iframework.webapp was for the Firefox OS marketplace, and the appcache line was commented out. |  |  |
+| ➖ | Usage analytics<br>`analytics` | Dropped: already a commented-out stub in 2012. |  |  |
+| ➖ | "You need a modern browser"<br>`browser-check` | Dropped: the postMessage clone test with "Try anyway?"; only &lt;noscript> remains. |  |  |
+| ✅ | Apps run no code without consent<br>`trust` *(new)* | Markup, old JSON, own nodes, modules from elsewhere, pages and "run as page". | [allowed.ts](src/model/allowed.ts) [trust.ts](src/runtime/trust.ts) [mm-iframe.js](elements/nodes/mm-iframe.js) | [trust.spec.ts](tests/editor/trust.spec.ts) |
+
+## Images
+
+Getting pictures in, around and out.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Image shelf<br>`images-shelf` | Keep pictures for this visit; drag them to the canvas or a node. | [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) [images.ts](src/storage/images.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Drag a picture out of a node<br>`images-drag` | Onto the canvas, an image input or the shelf. | [dragImage.ts](src/view/dragImage.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
+| 🟡 | Public images on Imgur<br>`images-imgur` | Upload goes by way of the shelf. | [imgur.ts](src/storage/imgur.ts) [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Drop files<br>`drop-files` | Images, videos, text files and saved apps. | [dropFiles.ts](src/view/dropFiles.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Save a node’s image<br>`image-save` | PNG download from the title bar. | [image.js](elements/lib/image.js) [NodeBox.tsx](src/view/NodeBox.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Second window<br>`image-popout` | Mirrors a node’s image, for a projector. | [image.js](elements/lib/image.js) [NodeBox.tsx](src/view/NodeBox.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
+
+## Themes
+
+Looks of the editor and of controls.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | Change theme<br>`theme-switch` *(new)* | The choice is remembered. | [index.ts](themes/index.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Meemoo 2012<br>`theme-meemoo-2012` | Paper, plugs and fat cables. | [editor.css](themes/meemoo-2012/editor.css) [controls.css](themes/meemoo-2012/controls.css) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Mac Classic<br>`theme-mac-classic` *(new)* | One bit per pixel. | [editor.css](themes/mac-classic/editor.css) [controls.css](themes/mac-classic/controls.css) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Windows Me<br>`theme-windows-me` *(new)* | Beveled grey and 3D pipes. | [editor.css](themes/windows-me/editor.css) [controls.css](themes/windows-me/controls.css) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Blender Nodes<br>`theme-blender` *(new)* | Dark, compact, colored by type. | [editor.css](themes/blender/editor.css) [controls.css](themes/blender/controls.css) | [look.spec.ts](tests/editor/look.spec.ts) |
+
+## Quality and release
+
+What must be true before people rely on it.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| 🟡 | Usable on a phone<br>`mobile` *(new)* | Touch pan and pinch, bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ⬜ | Firefox and Safari<br>`browsers` *(new)* | Tests run in desktop Chromium only. | [playwright.config.ts](playwright.config.ts) |  |
+| ⬜ | Accessibility pass<br>`accessibility` *(new)* | Ports and buttons are labeled, but wiring needs a pointer. | [Ports.tsx](src/view/Ports.tsx) [Wires.tsx](src/view/Wires.tsx) |  |
+| 🟡 | Publish the new app<br>`deployment` *(new)* | GitHub Pages served the old app from the repository root; this one needs a build. | [pages.yml](.github/workflows/pages.yml) [index.html](index.html) |  |
+
+## Together
+
+One app, edited by several people and agents, as a Pi Roam widget.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| 🟡 | Pi Roam widget<br>`widget` *(new)* | The whole editor in one file under 2 MiB, working inside a sandboxed frame. | [main.tsx](widget/main.tsx) [widget.ts](scripts/widget.ts) [host.ts](src/host.ts) | [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Shared document<br>`collab` *(new)* | Changes merge field by field; undo takes back only your own. | [share.ts](src/collab/share.ts) [state.ts](src/collab/state.ts) [patch.ts](src/model/patch.ts) | [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Pointers and selections of others<br>`presence` *(new)* |  | [people.ts](src/collab/people.ts) [People.tsx](src/view/People.tsx) | [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Ask the session’s agent<br>`ask-agent` *(new)* | A note with the selected nodes, sent as your message. | [SharedAppPanel.tsx](src/panels/SharedAppPanel.tsx) | untested: covered by the [widget] test |

@@ -1,0 +1,1863 @@
+<!doctype html>
+<html lang="en" data-theme="meemoo-2012">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lissajous</title>
+<meta name="description" content="One clock, two sines, one curve. Press draw, then change the ratios.">
+<meta name="author" content="meemoo">
+<meta name="generator" content="Meemoo https://meemoo.org/">
+<!--
+  Thanks for viewing source! This page is a Meemoo app. The nodes and wires are
+  right below; the code that runs them follows. Open this file in the editor at
+  https://app.meemoo.org/ to change it (drop it on the canvas).
+-->
+<style>
+html, body { margin: 0; min-height: 100%; }
+body { font: 12px Verdana, "DejaVu Sans", sans-serif; }
+* { box-sizing: border-box; }
+mm-graph { min-width: 1342px; min-height: 781px; }
+/* Buttons and fields as in Meemoo 2012; also part of exported pages */
+[data-theme='meemoo-2012'] {
+  background: #eee;
+  font:
+    12px Verdana,
+    'DejaVu Sans',
+    sans-serif;
+
+  :is(button, .button):not(.plain) {
+    padding: 1px 3px;
+    margin: 0 1px;
+    color: #555;
+    background: #e6e6e6;
+    border: 1px solid #d3d3d3;
+    border-radius: 3px;
+    font:
+      14px Verdana,
+      'DejaVu Sans',
+      sans-serif;
+  }
+  :is(button, .button):not(.plain):is(:hover, :focus-visible) {
+    color: #212121;
+    background: #dadada;
+    border-color: #999;
+  }
+  :is(button, .button):not(.plain):is(:active, .active) {
+    color: #212121;
+    background: #fff;
+    border-color: #aaa;
+  }
+  button:disabled {
+    opacity: 0.35;
+  }
+}
+</style>
+</head>
+<body>
+
+<mm-graph layout="canvas" data-title="Lissajous" data-description="One clock, two sines, one curve. Press draw, then change the ratios." data-author="meemoo" data-url="lissajous" data-theme="meemoo-2012">
+  <mm-ui-button id="draw" label="draw" key="d" style="left:20px;top:20px;width:140px;height:60px"></mm-ui-button>
+  <mm-ui-hslider id="ratio-x" value="3" min="1" max="9" step="1" style="left:20px;top:100px;width:200px;height:50px"></mm-ui-hslider>
+  <mm-ui-hslider id="ratio-y" value="4" min="1" max="9" step="1" style="left:20px;top:160px;width:200px;height:50px"></mm-ui-hslider>
+  <mm-image-trails id="curve" style="left:240px;top:20px;width:400px;height:400px"></mm-image-trails>
+  <mm-group id="sines" label="two sines" collapsed data-ports="in:across:x:time in:across:y:x%20ratio in:down:x:time%20too in:down:y:y%20ratio out:across:equals:x out:down:equals:y">
+    <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop style="left:352px;top:285px;width:240px;height:200px"></mm-time-tween>
+    <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" style="left:702px;top:441px;width:160px;height:110px"></mm-image-circle>
+    <mm-image-transform id="paper" width="400" height="400" style="left:982px;top:522px;width:220px;height:220px"></mm-image-transform>
+    <mm-util-math id="across" equation="180*sin(x*y)" style="left:702px;top:721px;width:200px;height:40px"></mm-util-math>
+    <mm-util-math id="down" equation="180*cos(x*y)" style="left:1122px;top:721px;width:200px;height:40px"></mm-util-math>
+  </mm-group>
+  <mm-wire from="draw" out="bang" to="clock" in="start" color="#FF9292"></mm-wire>
+  <mm-wire from="draw" out="bang" to="curve" in="clear" color="#00C2EE"></mm-wire>
+  <mm-wire from="ratio-x" out="value" to="across" in="y" color="#DCA761"></mm-wire>
+  <mm-wire from="ratio-y" out="value" to="down" in="y" color="#8BB0FF"></mm-wire>
+  <mm-wire from="clock" out="value" to="across" in="x" color="#96BD6D"></mm-wire>
+  <mm-wire from="clock" out="value" to="down" in="x" color="#E797D7"></mm-wire>
+  <mm-wire from="pen" out="image" to="paper" in="image" color="#29C6AD"></mm-wire>
+  <mm-wire from="across" out="equals" to="paper" in="translateX" color="#FF9292"></mm-wire>
+  <mm-wire from="down" out="equals" to="paper" in="translateY" color="#00C2EE"></mm-wire>
+  <mm-wire from="paper" out="image" to="curve" in="image" color="#DCA761"></mm-wire>
+</mm-graph>
+
+<script type="module">
+// --- elements/lib/expression.js
+const $expression = (() => {
+// A small, safe expression parser: "x * 2 + sin(y)". Never uses eval.
+const functions = {
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  atan2: Math.atan2,
+  sqrt: Math.sqrt,
+  log: Math.log,
+  ln: Math.log,
+  exp: Math.exp,
+  abs: Math.abs,
+  ceil: Math.ceil,
+  floor: Math.floor,
+  round: Math.round,
+  sign: Math.sign,
+  min: Math.min,
+  max: Math.max,
+  pow: Math.pow,
+  hypot: Math.hypot,
+  pyt: Math.hypot,
+  random: (max = 1) => Math.random() * max,
+  fac: (n) => {
+    let result = 1;
+    for (let i = 2; i <= n; i++) result *= i;
+    return result;
+  },
+};
+const constants = {PI: Math.PI, pi: Math.PI, E: Math.E};
+
+const binary = [
+  {'||': (a, b) => (a || b ? 1 : 0), or: (a, b) => (a || b ? 1 : 0)},
+  {'&&': (a, b) => (a && b ? 1 : 0), and: (a, b) => (a && b ? 1 : 0)},
+  {
+    '==': (a, b) => (a === b ? 1 : 0),
+    '!=': (a, b) => (a !== b ? 1 : 0),
+    '<=': (a, b) => (a <= b ? 1 : 0),
+    '>=': (a, b) => (a >= b ? 1 : 0),
+    '<': (a, b) => (a < b ? 1 : 0),
+    '>': (a, b) => (a > b ? 1 : 0),
+  },
+  {'+': (a, b) => a + b, '-': (a, b) => a - b},
+  {'*': (a, b) => a * b, '/': (a, b) => a / b, '%': (a, b) => a % b},
+];
+
+function parseExpression(source) {
+  const pattern =
+    /\s*(?:(\d+\.?\d*(?:e[-+]?\d+)?|\.\d+)|([A-Za-z_]\w*)|(\|\||&&|==|!=|<=|>=|[-+*/%^()<>,?:]))/giy;
+  const tokens = [];
+  const text = String(source).trimEnd();
+  while (pattern.lastIndex < text.length) {
+    const start = pattern.lastIndex;
+    const match = pattern.exec(text);
+    if (!match) throw new Error(`Unexpected "${text.slice(start).trim()[0]}"`);
+    const [, number, name, symbol] = match;
+    tokens.push(number !== undefined ? {number: Number(number)} : name ? {name} : {symbol});
+  }
+
+  const variables = new Set();
+  let at = 0;
+  const peek = () => tokens[at]?.symbol ?? tokens[at]?.name;
+  const take = (symbol) => {
+    if (tokens[at]?.symbol !== symbol) return false;
+    at++;
+    return true;
+  };
+  const expect = (symbol) => {
+    if (!take(symbol)) throw new Error(`Expected "${symbol}"`);
+  };
+
+  const ternary = () => {
+    const test = level(0);
+    if (!take('?')) return test;
+    const yes = ternary();
+    expect(':');
+    const no = ternary();
+    return (vars) => (test(vars) ? yes(vars) : no(vars));
+  };
+  const level = (index) => {
+    if (index === binary.length) return unary();
+    let left = level(index + 1);
+    while (Object.hasOwn(binary[index], peek() ?? '')) {
+      const operate = binary[index][peek()];
+      at++;
+      const before = left;
+      const right = level(index + 1);
+      left = (vars) => operate(before(vars), right(vars));
+    }
+    return left;
+  };
+  const unary = () => {
+    if (take('-')) {
+      const value = unary();
+      return (vars) => -value(vars);
+    }
+    if (take('+')) return unary();
+    return power();
+  };
+  const power = () => {
+    const base = primary();
+    if (!take('^')) return base;
+    const exponent = unary();
+    return (vars) => Math.pow(base(vars), exponent(vars));
+  };
+  const primary = () => {
+    const token = tokens[at++];
+    if (!token) throw new Error('Unexpected end');
+    if (token.number !== undefined) return () => token.number;
+    if (token.symbol === '(') {
+      const inner = ternary();
+      expect(')');
+      return inner;
+    }
+    if (!token.name) throw new Error(`Unexpected "${token.symbol}"`);
+    const {name} = token;
+    if (take('(')) {
+      if (!Object.hasOwn(functions, name)) throw new Error(`Unknown function "${name}"`);
+      const args = [];
+      if (!take(')')) {
+        do args.push(ternary());
+        while (take(','));
+        expect(')');
+      }
+      return (vars) => functions[name](...args.map((arg) => arg(vars)));
+    }
+    if (Object.hasOwn(constants, name)) return () => constants[name];
+    variables.add(name);
+    return (vars) => {
+      if (!Object.hasOwn(vars, name)) throw new Error(`Unknown variable "${name}"`);
+      return Number(vars[name]);
+    };
+  };
+
+  const evaluate = ternary();
+  if (at < tokens.length) throw new Error('Unexpected input after the expression');
+  return {evaluate, variables: [...variables]};
+}
+return {parseExpression};
+})();
+
+// --- elements/lib/types.js
+const $types = (() => {
+// The types of ports: "int float number string color boolean bang image
+// animation audio array json all", with an optional suffix that only informs,
+// as in "array:f4" or "data:image/gif".
+
+const kebab = (name) => name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+
+const isNumeric = (type) => type === 'int' || type === 'float' || type === 'number';
+
+// "array:f4" is an array, "color:hsla" is a color, "data:image/gif" is data
+const baseType = (type = 'all') => type.split(':')[0] || 'all';
+
+// Returns undefined for a value that makes no sense for the type.
+function coerce(type, value) {
+  if (value === undefined || value === null) return undefined;
+  switch (baseType(type)) {
+    case 'int':
+    case 'float':
+    case 'number': {
+      if (value === '' || typeof value === 'object') return undefined;
+      const number = Number(value);
+      if (Number.isNaN(number)) return undefined;
+      return type === 'int' ? Math.round(number) : number;
+    }
+    case 'boolean':
+      return value === '' ? true : Boolean(value) && value !== 'false';
+    case 'string':
+    case 'color':
+      return typeof value === 'object' ? undefined : String(value);
+    case 'array':
+    case 'json':
+      if (typeof value !== 'string') return value;
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value.split(',').map((item) => {
+          const text = item.trim();
+          return text !== '' && !Number.isNaN(Number(text)) ? Number(text) : text;
+        });
+      }
+    default:
+      return value;
+  }
+}
+
+// The attribute text that coerce() reads back as the same value.
+function serialize(type, value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'object') {
+    if (baseType(type) === 'array' && value.every?.((v) => typeof v === 'number')) {
+      return value.join(', ');
+    }
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+return {kebab, isNumeric, baseType, coerce, serialize};
+})();
+
+// --- elements/mm-element.js
+const $mm_element = (() => {
+const {parseExpression} = $expression;
+const {baseType, coerce, isNumeric, kebab, serialize} = $types;
+// The base class of every <mm-*> node. No dependencies, no build step.
+//
+// A node declares its ports as data; this class turns them into attributes
+// (kebab-case strings), properties (camelCase, typed) and CustomEvents:
+//
+//   class MmThing extends MmElement {
+//     static info = {title: 'thing', description: '…'};
+//     static inputs = {
+//       size: {type: 'int', default: 10, min: 0, max: 100},
+//       send: {type: 'bang'},
+//     };
+//     static outputs = {image: {type: 'image', retain: true}};
+//     setup() {}          // once, before the first value arrives
+//     onSize(value, wire) {} // optional: handle an input as it arrives
+//     onSend() {}         // bangs always need a handler
+//     update(time) {}     // next frame after an input without a handler changed
+//     tick(time) {}       // optional: every frame while connected
+//     connected() {}      // every time it enters the page
+//     disconnected() {}   // every time it leaves: stop timers, cameras, sound
+//     unplugged(name) {}  // the last wire into an input was removed
+//     wireRemoved(name, wire) {} // any wire into an input was removed
+//   }
+//   MmThing.define('mm-thing');
+//
+// Rules a node can rely on, and must keep:
+// - Images arrive as live canvases, videos or images. They are borrowed: copy
+//   before you change or keep one.
+// - emit() delivers synchronously; <mm-wire> breaks feedback loops.
+// - Rendering goes into light DOM (this.append…), so pages can style it.
+
+
+
+// One animation loop for the whole page, running only while it has work.
+const ticker = {
+  pending: new Set(),
+  ticking: new Set(),
+  frame: 0,
+  request() {
+    this.frame ||= requestAnimationFrame((time) => this.run(time));
+  },
+  run(time) {
+    this.frame = 0;
+    const pending = [...this.pending];
+    this.pending.clear();
+    for (const element of pending) {
+      if (element.isConnected) guard(element, () => element.update(time));
+    }
+    for (const element of [...this.ticking]) {
+      guard(element, () => element.tick(time));
+    }
+    if (this.pending.size || this.ticking.size) this.request();
+  },
+};
+
+// One broken node must not stop the others.
+function guard(element, run) {
+  try {
+    run();
+  } catch (error) {
+    console.error(`<${element.localName} id="${element.id}">`, error);
+    element.dispatchEvent(new CustomEvent('mm-error', {detail: error}));
+  }
+}
+
+const styled = new Set();
+/** Adds CSS once, in a layer: whatever else a page or theme says wins over it. */
+function addStyles(css) {
+  if (!css || styled.has(css)) return;
+  styled.add(css);
+  const style = document.createElement('style');
+  style.textContent = `@layer mm {${css}}`;
+  document.head.prepend(style);
+}
+
+const handlerOf = (name) => 'on' + name[0].toUpperCase() + name.slice(1);
+
+class MmElement extends HTMLElement {
+  static info = {title: 'node', description: ''};
+  static inputs = {};
+  static outputs = {};
+  // Saved like inputs, but without a port: {layers: {type: 'json'}}
+  static state = {};
+  static css = '';
+
+  static define(tag) {
+    for (const [name, port] of Object.entries(this.inputs)) {
+      if (Object.hasOwn(this.prototype, name)) continue;
+      Object.defineProperty(
+        this.prototype,
+        name,
+        baseType(port.type) === 'bang'
+          ? {
+              configurable: true,
+              value() {
+                this.receive(name);
+              },
+            }
+          : {
+              configurable: true,
+              get() {
+                return this.values[name];
+              },
+              set(value) {
+                this.receive(name, value);
+              },
+            }
+      );
+    }
+    for (const name of Object.keys(this.state)) {
+      Object.defineProperty(this.prototype, name, {
+        configurable: true,
+        get() {
+          return this.values[name];
+        },
+        set(value) {
+          this.receive(name, value);
+        },
+      });
+    }
+    if (!customElements.get(tag)) customElements.define(tag, this);
+  }
+
+  static get observedAttributes() {
+    this._byAttribute = {};
+    for (const [name, port] of Object.entries({...this.inputs, ...this.state})) {
+      if (baseType(port.type) !== 'bang') this._byAttribute[kebab(name)] = name;
+    }
+    return Object.keys(this._byAttribute);
+  }
+
+  // Custom Elements Manifest shape, shared with meemoo-elements.
+  static mmManifest() {
+    const members = Object.entries(this.inputs).map(([name, port]) =>
+      baseType(port.type) === 'bang'
+        ? {kind: 'method', name, description: port.description}
+        : {
+            kind: 'field',
+            name,
+            description: port.description,
+            default: port.default === undefined ? undefined : String(port.default),
+            type: {text: port.type},
+            mm: port,
+          }
+    );
+    const events = Object.entries(this.outputs).map(([name, port]) => ({
+      name,
+      description: port.description,
+      type: {text: `CustomEvent<${port.type}>`},
+      mm: {...port, kind: baseType(port.type) === 'bang' ? 'signal' : 'message'},
+    }));
+    return {kind: 'class', customElement: true, name: this.name, members, events};
+  }
+
+  constructor() {
+    super();
+    this.values = {};
+    this._equations = {};
+    this._retained = {};
+    this._isSetUp = false;
+  }
+
+  // Nodes with ports that are only known at run time replace these.
+  get inputs() {
+    return this._inputs || this.constructor.inputs;
+  }
+  get outputs() {
+    return this._outputs || this.constructor.outputs;
+  }
+
+  setPorts({inputs, outputs}) {
+    this._inputs = {...this.inputs, ...inputs};
+    this._outputs = {...this.outputs, ...outputs};
+    this.dispatchEvent(new CustomEvent('mm-ports', {bubbles: true}));
+  }
+
+  // --- life cycle
+
+  setup() {}
+  connected() {}
+  disconnected() {}
+  update() {}
+
+  // Every wire that leaves an input, for nodes that treat wires separately.
+  wireRemoved() {}
+
+  // The last wire left. An image goes away with it; other values stay.
+  unplugged(name) {
+    if (baseType(this.inputs[name]?.type) !== 'image') return;
+    delete this.values[name];
+    this.requestUpdate();
+  }
+
+  connectedCallback() {
+    if (!this._isSetUp) {
+      this._isSetUp = true;
+      for (let c = this.constructor; c && c !== MmElement; c = Object.getPrototypeOf(c)) {
+        if (Object.hasOwn(c, 'css')) addStyles(c.css);
+      }
+      guard(this, () => this.setup());
+      this._applyInitialValues();
+    }
+    guard(this, () => this.connected());
+    if (this.tick) {
+      ticker.ticking.add(this);
+      ticker.request();
+    }
+    this.requestUpdate();
+    this.dispatchEvent(new CustomEvent('mm-ready', {bubbles: true}));
+  }
+
+  disconnectedCallback() {
+    ticker.ticking.delete(this);
+    ticker.pending.delete(this);
+    guard(this, () => this.disconnected());
+  }
+
+  requestUpdate() {
+    ticker.pending.add(this);
+    ticker.request();
+  }
+
+  _applyInitialValues() {
+    const {inputs, state} = this.constructor;
+    const early = this._early || [];
+    this._early = null;
+    for (const [name, port] of Object.entries({...state, ...inputs})) {
+      if (baseType(port.type) === 'bang') continue;
+      const attribute = this.getAttribute(kebab(name));
+      if (attribute !== null) this._receiveAttribute(name, attribute);
+      else if (port.default !== undefined && !early.some((item) => item.name === name)) {
+        this.receive(name, port.default);
+      }
+    }
+    // Values that arrived before the element was ready are the newest
+    for (const {name, value, wire} of early) this.receive(name, value, wire);
+  }
+
+  // --- values in
+
+  attributeChangedCallback(attribute, before, after) {
+    if (!this._isSetUp || this._reflecting) return;
+    const name = this.constructor._byAttribute[attribute];
+    if (after !== null) this._receiveAttribute(name, after);
+    else {
+      delete this._equations[name];
+      const port = this.inputs[name] || this.constructor.state[name];
+      if (port.default !== undefined) this.receive(name, port.default);
+      else {
+        delete this.values[name];
+        this.requestUpdate();
+      }
+    }
+  }
+
+  // "=x*100" changes every value that arrives; "=2*21" is just a value
+  _receiveAttribute(name, text) {
+    const port = this.inputs[name] || this.constructor.state[name];
+    delete this._equations[name];
+    if (isNumeric(port.type) && text.trim().startsWith('=')) {
+      try {
+        const equation = parseExpression(text.trim().slice(1));
+        if (equation.variables.includes('x')) this._equations[name] = equation;
+        else this.receive(name, equation.evaluate({}));
+      } catch (error) {
+        console.warn(`<${this.localName} id="${this.id}"> ${name}: ${error.message}`);
+      }
+      return;
+    }
+    this.receive(name, text);
+  }
+
+  // Every value comes through here: wires, attributes, properties, methods.
+  // `wire` is the <mm-wire> that brought it, if one did.
+  receive(name, value, wire) {
+    const port = this.inputs[name] || this.constructor.state[name];
+    if (!port) return;
+    const handler = handlerOf(name);
+    if (baseType(port.type) === 'bang') {
+      if (!this._isSetUp) return;
+      this._notify(name, true);
+      guard(this, () => this[handler]?.(undefined, wire));
+      return;
+    }
+    if (!this._isSetUp) {
+      // Keep the last value of each source
+      this._early = (this._early || []).filter((item) => item.name !== name || item.wire !== wire);
+      this._early.push({name, value, wire});
+      return;
+    }
+    let next = coerce(port.type, value);
+    if (next === undefined) return;
+    if (this._equations[name]) next = this._equations[name].evaluate({x: next});
+    this.values[name] = next;
+    this._notify(name, next);
+    if (this[handler]) guard(this, () => this[handler](next, wire));
+    else this.requestUpdate();
+  }
+
+  // Lets an inspector or editor show the values that arrive.
+  _notify(name, value) {
+    this.dispatchEvent(new CustomEvent('mm-receive', {detail: {name, value}}));
+  }
+
+  // --- values out
+
+  emit(name, value) {
+    if (this.outputs[name]?.retain) this._retained[name] = value;
+    this.dispatchEvent(new CustomEvent(name, {detail: value}));
+  }
+
+  // An output declared with `retain: true` greets a new wire with its value.
+  retained(name) {
+    return this._retained[name];
+  }
+
+  // Keep a value the person set inside the node (a moved slider, a ticked
+  // box), so that it is saved with the app.
+  persist(name, value) {
+    const port = this.inputs[name] || this.constructor.state[name];
+    this.values[name] = value;
+    const text = serialize(port?.type, value);
+    this._reflecting = true;
+    if (text === null) this.removeAttribute(kebab(name));
+    else this.setAttribute(kebab(name), text);
+    this._reflecting = false;
+    this.dispatchEvent(new CustomEvent('mm-persist', {detail: {name, attribute: kebab(name), text}}));
+  }
+
+  // --- helpers
+
+  // Fill the node with markup and return the parts marked with data-ref.
+  render(html) {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const refs = {};
+    for (const element of template.content.querySelectorAll('[data-ref]')) {
+      refs[element.dataset.ref] = element;
+    }
+    this.append(template.content);
+    return refs;
+  }
+
+  // Pointer position in the element's own pixels, however it is scaled.
+  pointerPosition(event, element = this) {
+    const box = element.getBoundingClientRect();
+    const width = element.width || element.offsetWidth;
+    const height = element.height || element.offsetHeight;
+    return {
+      x: ((event.clientX - box.left) / box.width) * width,
+      y: ((event.clientY - box.top) / box.height) * height,
+    };
+  }
+}
+return {addStyles, MmElement};
+})();
+
+// --- elements/lib/ports.js
+const $ports = (() => {
+// The ports of any element: ours, a custom element with an mmManifest() (such
+// as meemoo-elements), or a plain HTML control.
+//
+// A port is {name, type, kind, …}. Input kinds: "bang" (called without a
+// value), "method" (called with it), "field" (assigned). Output kinds are
+// those of meemoo-elements: "signal", "message" and "state".
+const text = (name, type = 'string') => [name, {name, type, kind: 'field'}];
+const control = (...inputs) => ({
+  inputs: Object.fromEntries(inputs),
+  outputs: Object.fromEntries(
+    ['input', 'change'].map((name) => [name, {name, type: 'all', kind: 'message', native: true}])
+  ),
+});
+
+const htmlPorts = {
+  button: {
+    inputs: Object.fromEntries([
+      ['click', {name: 'click', type: 'bang', kind: 'bang'}],
+      text('disabled', 'boolean'),
+    ]),
+    outputs: {click: {name: 'click', type: 'bang', kind: 'signal', native: true}},
+  },
+  input: control(text('value'), text('checked', 'boolean'), text('disabled', 'boolean')),
+  select: control(text('value'), text('disabled', 'boolean')),
+  textarea: control(text('value'), text('disabled', 'boolean')),
+};
+
+function ourPorts(ports, isInput) {
+  return Object.fromEntries(
+    Object.entries(ports).map(([name, port]) => {
+      const bang = port.type.split(':')[0] === 'bang';
+      const kind = isInput ? (bang ? 'bang' : 'field') : bang ? 'signal' : 'message';
+      return [name, {...port, name, kind}];
+    })
+  );
+}
+
+function manifestPorts(manifest) {
+  const inputs = {};
+  const outputs = {};
+  for (const member of manifest?.members || []) {
+    if (member.readonly || member.privacy === 'private') continue;
+    const {name, description} = member;
+    if (member.kind === 'field') {
+      inputs[name] = {
+        ...member.mm,
+        name,
+        description,
+        kind: 'field',
+        type: member.mm?.type || simpleType(member.type?.text),
+        default: member.default,
+      };
+    } else if (member.kind === 'method' && (member.parameters || []).length < 2) {
+      const parameter = member.parameters?.[0];
+      const bang = !parameter || parameter.optional;
+      inputs[name] = {
+        ...parameter?.mm,
+        name,
+        description,
+        kind: bang ? 'bang' : 'method',
+        type: bang ? 'bang' : parameter.mm?.type || simpleType(parameter.type?.text),
+      };
+    }
+  }
+  for (const {name, description, type, mm = {}} of manifest?.events || []) {
+    const kind = mm.kind || 'message';
+    const inner = type?.text?.match(/^CustomEvent<(.+)>$/)?.[1];
+    outputs[name] = {
+      ...mm,
+      name,
+      description,
+      kind,
+      type: kind === 'signal' ? 'bang' : mm.type || simpleType(inner),
+    };
+  }
+  return {inputs, outputs};
+}
+
+function simpleType(text = '') {
+  if (/CanvasImageSource|HTML(Canvas|Video|Image)Element/.test(text)) return 'image';
+  if (/^(number|boolean|string)$/.test(text)) return text;
+  if (/\[\]$|^Array/.test(text)) return 'array';
+  return 'all';
+}
+
+// Resolves at once for our own elements, so that wiring order stays simple.
+function portsOf(element) {
+  if (typeof element.receive === 'function' && element.inputs) {
+    return {
+      inputs: ourPorts(element.inputs, true),
+      outputs: ourPorts(element.outputs, false),
+    };
+  }
+  if (htmlPorts[element.localName]) return htmlPorts[element.localName];
+  const manifest = element.constructor.mmManifest?.();
+  return manifest?.then ? manifest.then(manifestPorts) : manifestPorts(manifest);
+}
+
+function outputValue(element, port, event) {
+  if (port.kind === 'signal') return true;
+  if (port.kind === 'state') return element[port.property];
+  if (port.native) {
+    if (element.type === 'checkbox' || element.type === 'radio') return element.checked;
+    if (element.type === 'number' || element.type === 'range') return element.valueAsNumber;
+    return element.value;
+  }
+  return event.detail;
+}
+
+function deliver(element, port, value, wire) {
+  if (typeof element.receive === 'function') return element.receive(port.name, value, wire);
+  if (port.kind === 'bang') return element[port.name]();
+  if (port.kind === 'method') return element[port.name](value);
+  element[port.name] = value;
+  return undefined;
+}
+return {portsOf, outputValue, deliver};
+})();
+
+// --- elements/mm-graph.js
+const $mm_graph = (() => {
+const {addStyles} = $mm_element;
+const {portsOf, outputValue, deliver} = $ports;
+// <mm-graph>, <mm-group> and <mm-wire>: the wiring runtime. The editor and
+// every exported page run this same file.
+//
+//   <mm-graph>
+//     <mm-ui-hslider id="size" value="40"></mm-ui-hslider>
+//     <mm-image-circle id="dot"></mm-image-circle>
+//     <mm-wire from="size" out="value" to="dot" in="r"></mm-wire>
+//   </mm-graph>
+//
+// A wire finds its ends by id inside its own graph. With an end missing it
+// waits ("pending"); it connects by itself once that element is ready.
+
+
+
+const css = `
+mm-graph { display: block; position: relative; }
+mm-wire { display: none; }
+mm-group { display: contents; }
+mm-group[collapsed] { display: none; }
+mm-graph[layout="canvas"] > *, mm-graph[layout="canvas"] mm-group > * {
+  position: absolute; box-sizing: border-box; overflow: auto;
+}
+mm-graph[layout="canvas"] mm-group { position: static; }
+`;
+
+class MmGraph extends HTMLElement {
+  constructor() {
+    super();
+    const wake = (event) => {
+      for (const wire of this.querySelectorAll('mm-wire')) {
+        if (wire.graph === this) wire.wake(event.target);
+      }
+    };
+    this.addEventListener('mm-ready', wake);
+    this.addEventListener('mm-ports', wake);
+  }
+
+  connectedCallback() {
+    addStyles(css);
+  }
+
+  // The element with this id, ignoring graphs nested inside this one.
+  node(id) {
+    for (const element of this.querySelectorAll('#' + CSS.escape(id))) {
+      if (element.closest('mm-graph') === this) return element;
+    }
+    return null;
+  }
+}
+
+// Only holds elements together. Collapsed, its nodes are hidden but keep
+// running, so a page can show its controls and hide its machinery.
+class MmGroup extends HTMLElement {
+  get collapsed() {
+    return this.hasAttribute('collapsed');
+  }
+  set collapsed(value) {
+    this.toggleAttribute('collapsed', Boolean(value));
+  }
+}
+
+const ends = ['from', 'out', 'to', 'in'];
+
+class MmWire extends HTMLElement {
+  static observedAttributes = [...ends, 'disabled'];
+
+  constructor() {
+    super();
+    this.status = 'disconnected'; // pending, connected, disconnected, error
+    this.reason = '';
+    this.error = null;
+    this.source = null;
+    this.target = null;
+    this._input = null;
+    this._abort = null;
+    this._delivering = false;
+  }
+
+  get graph() {
+    return this.closest('mm-graph');
+  }
+
+  connectedCallback() {
+    this.connect();
+  }
+
+  disconnectedCallback() {
+    this._disconnect();
+    this._setStatus('disconnected', 'detached');
+  }
+
+  attributeChangedCallback(name, before, after) {
+    if (this.isConnected && before !== after) this._schedule();
+  }
+
+  // Several attributes often change together: connect once.
+  _schedule() {
+    if (this._scheduled) return;
+    this._scheduled = true;
+    queueMicrotask(() => {
+      this._scheduled = false;
+      if (this.isConnected) this.connect();
+    });
+  }
+
+  // Called by the graph when an element appears or its ports change.
+  wake(element) {
+    const {id} = element;
+    if (id !== this.getAttribute('from') && id !== this.getAttribute('to')) return;
+    const stale =
+      (id === this.getAttribute('from') && this.source !== element) ||
+      (id === this.getAttribute('to') && this.target !== element);
+    if (this.status !== 'connected' || stale) this.connect();
+  }
+
+  _setStatus(status, reason = '', error = null) {
+    if (status === this.status && reason === this.reason && error === this.error) return;
+    Object.assign(this, {status, reason, error});
+    this.dispatchEvent(new CustomEvent('wire-status', {detail: {status, reason, error}}));
+  }
+
+  _disconnect() {
+    this._abort?.abort();
+    this._abort = null;
+    const {target, _input: input} = this;
+    this.source = this.target = this._input = null;
+    if (!target || !input) return;
+    inputCount(target, input, -1);
+    target.wireRemoved?.(input, this);
+    // Tell the node only when nothing feeds this input any more
+    if (!inputCount(target, input, 0)) target.unplugged?.(input);
+  }
+
+  async connect() {
+    this._disconnect();
+    const {signal} = (this._abort = new AbortController());
+    if (this.hasAttribute('disabled')) return this._setStatus('disconnected', 'disabled');
+    const [from, out, to, into] = ends.map((name) => this.getAttribute(name));
+    if (!from || !out || !to || !into) return this._setStatus('pending', 'incomplete');
+
+    const find = (id) =>
+      this.graph ? this.graph.node(id) : this.getRootNode().querySelector('#' + CSS.escape(id));
+    const source = (this.source = find(from));
+    const target = (this.target = find(to));
+    if (!source || !target) return this._setStatus('pending', 'awaiting-endpoint');
+
+    try {
+      for (const element of [source, target]) {
+        const tag = element.localName;
+        if (tag.includes('-') && !customElements.get(tag)) {
+          this._setStatus('pending', 'awaiting-definition');
+          await customElements.whenDefined(tag);
+          if (signal.aborted) return;
+        }
+      }
+      let sourcePorts = portsOf(source);
+      let targetPorts = portsOf(target);
+      if (sourcePorts.then || targetPorts.then) {
+        [sourcePorts, targetPorts] = await Promise.all([sourcePorts, targetPorts]);
+        if (signal.aborted) return;
+      }
+      const output = sourcePorts.outputs[out];
+      const input = targetPorts.inputs[into];
+      if (!output || !input) {
+        const missing = output ? `input "${into}" on #${to}` : `output "${out}" on #${from}`;
+        // Some nodes learn their ports later, and then fire mm-ports
+        const waits = (output ? target : source).hasAttribute('late-ports');
+        if (waits) return this._setStatus('pending', 'awaiting-port');
+        throw new Error(`There is no ${missing}`);
+      }
+
+      const send = (value) => {
+        if (signal.aborted) return;
+        // Coming back to a wire that is still delivering: a feedback loop.
+        // Continue in a later task, so the page stays responsive.
+        if (this._delivering) {
+          setTimeout(() => send(value));
+          return;
+        }
+        this._delivering = true;
+        try {
+          const result = deliver(target, input, value, this);
+          if (result?.catch) result.catch(fail);
+          this.dispatchEvent(new CustomEvent('wire-value', {detail: value}));
+        } catch (error) {
+          fail(error);
+        } finally {
+          this._delivering = false;
+        }
+      };
+      const fail = (error) => {
+        if (signal.aborted) return;
+        this._disconnect();
+        this._setStatus('error', 'delivery-failed', error);
+      };
+      source.addEventListener(
+        out,
+        (event) => {
+          // Clicks and inputs inside a node bubble up through it: not ours
+          if (
+            output.native ||
+            (event.target === source && 'detail' in event && event instanceof CustomEvent)
+          ) {
+            send(outputValue(source, output, event));
+          }
+        },
+        {signal}
+      );
+      this._input = into;
+      inputCount(target, into, 1);
+      this._setStatus('connected');
+      const greeting = output.kind === 'state' ? source[output.property] : source.retained?.(out);
+      if (greeting !== undefined) send(greeting);
+    } catch (error) {
+      if (signal.aborted) return;
+      this._abort.abort();
+      this._setStatus('error', 'invalid-connection', error);
+    }
+  }
+}
+
+const counts = new WeakMap();
+function inputCount(element, input, change) {
+  if (!counts.has(element)) counts.set(element, {});
+  const inputs = counts.get(element);
+  inputs[input] = (inputs[input] || 0) + change;
+  return inputs[input];
+}
+
+for (const name of ends) {
+  Object.defineProperty(MmWire.prototype, name, {
+    get() {
+      return this.getAttribute(name);
+    },
+    set(value) {
+      if (value === null || value === undefined) this.removeAttribute(name);
+      else this.setAttribute(name, value);
+    },
+  });
+}
+
+if (!customElements.get('mm-graph')) {
+  customElements.define('mm-graph', MmGraph);
+  customElements.define('mm-group', MmGroup);
+  customElements.define('mm-wire', MmWire);
+}
+return {MmGraph, MmGroup, MmWire};
+})();
+
+// --- elements/lib/keys.js
+const $keys = (() => {
+// Keyboard shortcuts for nodes: "a", "shift+r", or a sequence "a b c".
+// onKeys(combo, run) returns a function that stops listening.
+const names = {
+  space: ' ',
+  esc: 'escape',
+  return: 'enter',
+  del: 'delete',
+  ins: 'insert',
+  left: 'arrowleft',
+  right: 'arrowright',
+  up: 'arrowup',
+  down: 'arrowdown',
+  option: 'alt',
+  command: 'meta',
+  plus: '+',
+};
+const modifiers = ['shift', 'ctrl', 'alt', 'meta'];
+
+function parseStep(step) {
+  const parts = step
+    .toLowerCase()
+    .split('+')
+    .map((part) => names[part] ?? part);
+  return {key: parts.find((part) => !modifiers.includes(part)), parts};
+}
+
+// The keys are meant for a form field, not for a shortcut
+const isTyping = (event) =>
+  Boolean(event.target.closest?.('input, textarea, select, [contenteditable="true"]'));
+
+function onKeys(combo, run) {
+  const steps = combo.trim().split(/\s+/).filter(Boolean).map(parseStep);
+  if (!steps.length) return () => {};
+  let at = 0;
+  const listener = (event) => {
+    if (event.repeat || isTyping(event)) return;
+    const key = event.key.toLowerCase();
+    if (modifiers.includes(key) || key === 'control') return;
+    const matches = ({key: wanted, parts}) =>
+      wanted === key &&
+      ['ctrl', 'alt', 'meta'].every((m) => event[m + 'Key'] === parts.includes(m)) &&
+      (!parts.includes('shift') || event.shiftKey);
+    at = matches(steps[at]) ? at + 1 : matches(steps[0]) ? 1 : 0;
+    if (at < steps.length) return;
+    at = 0;
+    event.preventDefault();
+    run(event);
+  };
+  // Before the editor's own shortcuts, which leave a handled key alone
+  window.addEventListener('keydown', listener, {capture: true});
+  return () => window.removeEventListener('keydown', listener, {capture: true});
+}
+return {isTyping, onKeys};
+})();
+
+// --- elements/nodes/mm-ui-button.js
+const $mm_ui_button = (() => {
+const {MmElement} = $mm_element;
+const {onKeys} = $keys;
+class MmUiButton extends MmElement {
+  static info = {
+    title: 'button',
+    author: 'meemoo',
+    description: 'a button sends a bang, and you can attach a keyboard key',
+  };
+  static inputs = {
+    bang: {type: 'bang', description: 'press the button'},
+    label: {type: 'string', description: 'text on the button'},
+    color: {type: 'color', description: 'color of the text'},
+    background: {type: 'color', description: 'color of the button'},
+    key: {
+      type: 'string',
+      description: 'keyboard shortcut, like "a", "shift+r", "space", or the sequence "a b c"',
+    },
+  };
+  static outputs = {bang: {type: 'bang'}};
+  static css = `
+    mm-ui-button { display: block; min-height: 2em; }
+    mm-ui-button > button { width: 100%; height: 100%; margin: 0; padding: 0; font-size: 120%; }
+  `;
+
+  setup() {
+    this.button = this.render('<button type="button" data-ref="button"></button>').button;
+    this.button.addEventListener('click', () => this.onBang());
+  }
+
+  connected() {
+    this.listen();
+  }
+
+  disconnected() {
+    this.stopListening?.();
+  }
+
+  onBang() {
+    this.emit('bang', true);
+    this.button.classList.add('active');
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.button.classList.remove('active'), 100);
+  }
+
+  onKey() {
+    this.listen();
+    this.requestUpdate();
+  }
+
+  update() {
+    const {label = '', key, color = '', background = ''} = this.values;
+    this.button.textContent = key ? `${label} (${key})` : label;
+    this.button.style.color = color;
+    this.button.style.background = background;
+  }
+
+  listen() {
+    this.stopListening?.();
+    this.stopListening = onKeys(this.values.key || '', () => this.onBang());
+  }
+}
+MmUiButton.define('mm-ui-button');
+return {MmUiButton};
+})();
+
+// --- elements/lib/slider.js
+const $slider = (() => {
+const {MmElement} = $mm_element;
+// What the horizontal and the vertical slider share.
+
+
+class MmSliderElement extends MmElement {
+  static inputs = {
+    value: {type: 'float', description: 'the value; moving the slider sets it', default: 0},
+    min: {type: 'float', description: 'smallest value', default: 0},
+    max: {type: 'float', description: 'largest value', default: 1},
+    step: {type: 'float', description: 'jump by this amount; 0 is smooth', default: 0},
+  };
+  static outputs = {value: {type: 'float', retain: true}};
+
+  setup() {
+    const {slider, info} = this.render(
+      '<input type="range" data-ref="slider" aria-label="value"><div class="mm-info" data-ref="info"></div>'
+    );
+    this.slider = slider;
+    this.info = info;
+    slider.addEventListener('input', () => {
+      this.persist('value', slider.valueAsNumber);
+      this.show();
+      this.onSend();
+    });
+  }
+
+  onValue() {
+    this.show();
+    this.onSend();
+  }
+
+  onSend() {
+    this.emit('value', this.values.value);
+  }
+
+  // min, max or step changed
+  update() {
+    this.show();
+  }
+
+  show() {
+    const {value, min, max, step} = this.values;
+    this.slider.min = min;
+    this.slider.max = max;
+    this.slider.step = step > 0 ? step : 'any';
+    this.slider.value = value;
+    this.info.textContent = Math.round(value * 1e6) / 1e6;
+  }
+}
+return {MmSliderElement};
+})();
+
+// --- elements/nodes/mm-ui-hslider.js
+const $mm_ui_hslider = (() => {
+const {MmSliderElement} = $slider;
+class MmUiHslider extends MmSliderElement {
+  static info = {title: 'hslider', author: 'meemoo', description: 'horizontal slider'};
+  static inputs = {
+    ...MmSliderElement.inputs,
+    send: {type: 'bang', description: 'send the current value'},
+  };
+  static css = `
+    mm-ui-hslider { display: block; padding: 8px; overflow: hidden; }
+    mm-ui-hslider input { width: 100%; margin: 0; }
+  `;
+}
+MmUiHslider.define('mm-ui-hslider');
+return {MmUiHslider};
+})();
+
+// --- elements/lib/image.js
+const $image = (() => {
+const {MmElement} = $mm_element;
+// Shared by every node that draws. Images on wires may be canvases, videos,
+// <img> or ImageBitmaps.
+
+
+function sizeOf(image) {
+  return {
+    width: image?.videoWidth || image?.naturalWidth || image?.displayWidth || image?.width || 0,
+    height: image?.videoHeight || image?.naturalHeight || image?.displayHeight || image?.height || 0,
+  };
+}
+
+function createCanvas(width = 1, height = 1) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+const isImage = (value) =>
+  value instanceof HTMLCanvasElement ||
+  value instanceof HTMLImageElement ||
+  value instanceof HTMLVideoElement ||
+  value instanceof ImageBitmap;
+
+// Setting a canvas size also clears it, so this only does it on a change.
+// Returns true if it changed (context settings such as fillStyle are then reset).
+function setSize(canvas, width, height) {
+  const w = Math.max(1, Math.round(width) || 1);
+  const h = Math.max(1, Math.round(height) || 1);
+  if (canvas.width === w && canvas.height === h) return false;
+  canvas.width = w;
+  canvas.height = h;
+  return true;
+}
+
+// A copy of an image, to keep or change: a new canvas, or the one given. An
+// image without a size leaves it as it was.
+function copyImage(image, canvas = createCanvas(0, 0)) {
+  const {width, height} = sizeOf(image);
+  if (width && height) {
+    setSize(canvas, width, height);
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+  }
+  return canvas;
+}
+
+// The largest centered part of the source with the target's proportions.
+function coverCrop(source, target) {
+  const scale = Math.min(source.width / target.width, source.height / target.height);
+  const width = target.width * scale;
+  const height = target.height * scale;
+  return {
+    x: (source.width - width) / 2,
+    y: (source.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+function drawCover(context, image, width, height) {
+  const size = sizeOf(image);
+  if (!size.width || !size.height) return;
+  const crop = coverCrop(size, {width, height});
+  context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+}
+
+function download(blob, name) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+// Fills and strokes the current path as the inputs of a shape node say. A matte
+// image is then cut to that shape.
+function paintPath(context, {fill, stroke, strokewidth, matte}) {
+  if (fill) {
+    context.fillStyle = fill;
+    context.fill();
+  }
+  if (stroke && strokewidth > 0) {
+    context.strokeStyle = stroke;
+    context.lineWidth = strokewidth;
+    context.stroke();
+  }
+  if (matte) {
+    context.globalCompositeOperation = 'source-in';
+    context.drawImage(matte, 0, 0);
+    context.globalCompositeOperation = 'source-over';
+  }
+}
+
+const compositeModes = `
+  source-over source-in source-out source-atop destination-over destination-in destination-out
+  destination-atop lighter darker copy xor normal multiply screen overlay darken lighten color-dodge
+  color-burn hard-light soft-light difference exclusion hue saturation color luminosity`;
+
+// The "composite" input of nodes that draw an image over what is already there
+const compositeInput = {
+  type: 'string',
+  description:
+    'how the image mixes with what is under it: source-over (on top), destination-over (behind), lighter, xor, …, or a blend mode such as multiply or screen',
+  options: compositeModes.trim().split(/\s+/),
+  default: 'source-over',
+};
+
+// A checkerboard behind the canvas of this tag, to show what is transparent
+const checkerboard = (tag) => `
+  ${tag} > .mm-canvas {
+    background: repeating-conic-gradient(color-mix(in srgb, currentColor 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  }
+`;
+
+const stamp = () => new Date().toLocaleString('sv').replace(/[: ]/g, '-');
+
+// Base class: this.canvas (shown in the node) and this.context.
+class MmImageElement extends MmElement {
+  static outputs = {image: {type: 'image', description: 'the image', retain: true}};
+  static css = `
+    .mm-canvas { max-width: 100%; display: block; }
+  `;
+
+  constructor() {
+    super();
+    this.canvas = createCanvas(10, 10);
+    this.canvas.className = 'mm-canvas';
+    this.context = this.canvas.getContext('2d', this.constructor.contextOptions);
+  }
+
+  connectedCallback() {
+    if (!this._isSetUp) this.prepend(this.canvas);
+    super.connectedCallback();
+  }
+
+  onSend() {
+    this.emit('image', this.canvas);
+  }
+
+  saveImage() {
+    this.canvas.toBlob((blob) => {
+      const app = this.closest('mm-graph')?.dataset.url;
+      const name = ['meemoo', app, this.id || 'image', stamp()].filter(Boolean).join('-');
+      if (blob) download(blob, `${name}.png`);
+    });
+  }
+
+  // A second window that mirrors the canvas, for a projector or a second
+  // screen. Calling it again closes that window.
+  popout() {
+    if (this._popup && !this._popup.closed) {
+      this._popup.close();
+      this._popup = null;
+      return;
+    }
+    const popup = (this._popup = window.open('', `meemoo-${this.id}`, 'popup,width=800,height=600'));
+    if (!popup) return;
+    popup.document.title = 'meemoo';
+    popup.document.body.style.cssText = 'margin:0;background:black;overflow:hidden';
+    const mirror = popup.document.createElement('canvas');
+    mirror.style.cssText = 'width:100vw;height:100vh;object-fit:contain;display:block';
+    popup.document.body.replaceChildren(mirror);
+    const context = mirror.getContext('2d');
+    const draw = () => {
+      if (popup.closed || this._popup !== popup) return;
+      setSize(mirror, this.canvas.width, this.canvas.height);
+      context.clearRect(0, 0, mirror.width, mirror.height);
+      context.drawImage(this.canvas, 0, 0);
+      popup.requestAnimationFrame(draw);
+    };
+    draw();
+  }
+
+  // See setSize(). Another canvas than the node's own can be given.
+  resizeCanvas(width, height, canvas = this.canvas) {
+    return setSize(canvas, width, height);
+  }
+
+  clearCanvas() {
+    this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+}
+return {sizeOf, createCanvas, isImage, setSize, copyImage, coverCrop, drawCover, download, paintPath, compositeInput, checkerboard, MmImageElement};
+})();
+
+// --- elements/nodes/mm-image-trails.js
+const $mm_image_trails = (() => {
+const {MmImageElement, compositeInput, sizeOf} = $image;
+class MmImageTrails extends MmImageElement {
+  static info = {
+    title: 'trails',
+    author: 'meemoo',
+    description: 'draws image without clearing, leaving motion trails',
+  };
+  static inputs = {
+    image: {type: 'image', description: 'image to stack'},
+    composite: compositeInput,
+    clear: {type: 'bang', description: 'clear the trails'},
+    send: {type: 'bang', description: 'send the image'},
+  };
+  static outputs = {image: {type: 'image', description: 'image with trails', retain: true}};
+
+  setup() {
+    this.message = this.render('<div class="mm-info" data-ref="message"></div>').message;
+  }
+
+  // Applies from the next image on: drawing again now would add to the trail
+  onComposite(mode) {
+    this.context.save();
+    this.context.globalCompositeOperation = mode;
+    const supported = this.context.globalCompositeOperation === mode;
+    this.context.restore();
+    this.message.textContent = supported
+      ? ''
+      : `globalCompositeOperation '${mode}' not supported in this browser`;
+  }
+
+  onClear() {
+    this.clearCanvas();
+  }
+
+  update() {
+    const {image, composite} = this.values;
+    const {width, height} = sizeOf(image);
+    if (!width || !height) return;
+    this.resizeCanvas(width, height);
+    this.context.globalCompositeOperation = composite;
+    this.context.drawImage(image, 0, 0);
+    this.context.globalCompositeOperation = 'source-over';
+    this.emit('image', this.canvas);
+  }
+}
+MmImageTrails.define('mm-image-trails');
+return {MmImageTrails};
+})();
+
+// --- elements/lib/easing.js
+const $easing = (() => {
+// Easing curves by Robert Penner (http://robertpenner.com/easing/), in the form
+// of sole's Tween.js. Each takes and returns a position from 0 to 1; Back and
+// Elastic go beyond that on the way.
+const power = (n) => ({
+  In: (k) => k ** n,
+  Out: (k) => 1 - (1 - k) ** n,
+  InOut: (k) => (k < 0.5 ? (2 * k) ** n / 2 : 1 - (2 - 2 * k) ** n / 2),
+});
+
+const wave = (k) => Math.sin(((k - 0.1) * 2 * Math.PI) / 0.4);
+const edges = (curve) => (k) => (k === 0 || k === 1 ? k : curve(k));
+
+const backIn = (k, s) => k * k * ((s + 1) * k - s);
+const backOut = (k, s) => (k - 1) ** 2 * ((s + 1) * (k - 1) + s) + 1;
+
+function bounceOut(k) {
+  if (k < 1 / 2.75) return 7.5625 * k * k;
+  if (k < 2 / 2.75) return 7.5625 * (k - 1.5 / 2.75) ** 2 + 0.75;
+  if (k < 2.5 / 2.75) return 7.5625 * (k - 2.25 / 2.75) ** 2 + 0.9375;
+  return 7.5625 * (k - 2.625 / 2.75) ** 2 + 0.984375;
+}
+const bounceIn = (k) => 1 - bounceOut(1 - k);
+
+const easing = {
+  Linear: {None: (k) => k},
+  Quadratic: power(2),
+  Cubic: power(3),
+  Quartic: power(4),
+  Quintic: power(5),
+  Sinusoidal: {
+    In: (k) => 1 - Math.cos((k * Math.PI) / 2),
+    Out: (k) => Math.sin((k * Math.PI) / 2),
+    InOut: (k) => (1 - Math.cos(Math.PI * k)) / 2,
+  },
+  Exponential: {
+    In: (k) => (k === 0 ? 0 : 1024 ** (k - 1)),
+    Out: (k) => (k === 1 ? 1 : 1 - 2 ** (-10 * k)),
+    InOut: edges((k) => (k < 0.5 ? 1024 ** (2 * k - 1) / 2 : (2 - 2 ** (-10 * (2 * k - 1))) / 2)),
+  },
+  Circular: {
+    In: (k) => 1 - Math.sqrt(1 - k * k),
+    Out: (k) => Math.sqrt(1 - (k - 1) ** 2),
+    InOut: (k) => (k < 0.5 ? (1 - Math.sqrt(1 - 4 * k * k)) / 2 : (Math.sqrt(1 - (2 * k - 2) ** 2) + 1) / 2),
+  },
+  Elastic: {
+    In: edges((k) => -(2 ** (10 * (k - 1))) * wave(k - 1)),
+    Out: edges((k) => 2 ** (-10 * k) * wave(k) + 1),
+    InOut: edges((k) => {
+      const t = 2 * k - 1;
+      return t < 0 ? -(2 ** (10 * t) * wave(t)) / 2 : (2 ** (-10 * t) * wave(t)) / 2 + 1;
+    }),
+  },
+  Back: {
+    In: (k) => backIn(k, 1.70158),
+    Out: (k) => backOut(k, 1.70158),
+    InOut: (k) => (k < 0.5 ? backIn(2 * k, 2.5949095) / 2 : (backOut(2 * k - 1, 2.5949095) + 1) / 2),
+  },
+  Bounce: {
+    In: bounceIn,
+    Out: bounceOut,
+    InOut: (k) => (k < 0.5 ? bounceIn(2 * k) / 2 : (bounceOut(2 * k - 1) + 1) / 2),
+  },
+};
+return {easing};
+})();
+
+// --- elements/nodes/mm-time-tween.js
+const $mm_time_tween = (() => {
+const {MmElement} = $mm_element;
+const {easing} = $easing;
+const width = 180;
+const height = 100;
+// Where 0..1 lands on the canvas, leaving room for Back and Elastic to overshoot
+const toX = (percent) => (0.02 + percent * 0.96) * width;
+const toY = (value) => (0.8 - value * 0.6) * height;
+
+class MmTimeTween extends MmElement {
+  static info = {title: 'tween', author: 'sole', description: 'interpolate between two values over time'};
+  static inputs = {
+    from: {type: 'float', description: 'start value', default: 0},
+    to: {type: 'float', description: 'end value', default: 1},
+    duration: {type: 'float', description: 'number of seconds', default: 5, min: 0},
+    type: {
+      type: 'string',
+      description: 'the shape of the curve; https://easings.net shows most of them',
+      options: Object.keys(easing),
+      default: 'Sinusoidal',
+    },
+    ease: {
+      type: 'string',
+      description: 'where the curve bends: In (start), Out (end) or InOut; Linear is always None',
+      options: ['None', 'In', 'Out', 'InOut'],
+      default: 'InOut',
+    },
+    loop: {type: 'boolean', description: 'restart the tween on completion'},
+    pingpong: {type: 'boolean', description: 'reverse the tween on completion'},
+    percent: {type: 'float', description: 'skip to a position, 0 to 1', min: 0, max: 1},
+    time: {type: 'float', description: 'skip to a time, in seconds'},
+    start: {type: 'bang', description: 'start tween'},
+    stop: {type: 'bang', description: 'stop tween'},
+  };
+  static outputs = {
+    complete: {type: 'bang'},
+    value: {type: 'float', retain: true},
+  };
+  static css = `
+    mm-time-tween { display: block; padding: 4px; }
+    mm-time-tween canvas { display: block; width: 100%; touch-action: none; cursor: e-resize; }
+    mm-time-tween .mm-range { display: flex; justify-content: space-between; gap: 4px; }
+  `;
+
+  setup() {
+    this.ui = this.render(`
+      <div class="mm-range"><span></span><span data-ref="to" title="tween to"></span></div>
+      <canvas data-ref="canvas" width="${width}" height="${height}" title="drag to move playhead"></canvas>
+      <div class="mm-range"><span data-ref="from" title="tween from"></span><span data-ref="duration" title="duration"></span></div>
+      <button type="button" data-ref="start">start</button>
+      <button type="button" data-ref="stop">stop</button>
+      <div class="mm-info" data-ref="name"></div>
+      <div class="mm-info" data-ref="value"></div>`);
+    this.position = 0;
+    this.playing = false;
+    this.reversing = false;
+    this.ui.start.addEventListener('click', () => this.onStart());
+    this.ui.stop.addEventListener('click', () => this.onStop());
+    this.dragPlayhead(this.ui.canvas);
+  }
+
+  onPingpong(pingpong) {
+    if (!pingpong) this.reversing = false;
+    this.requestUpdate();
+  }
+
+  onPercent(percent) {
+    this.goto(percent > 1 ? percent % 1 : percent);
+  }
+
+  onTime(seconds) {
+    const duration = this.values.duration;
+    let time = seconds;
+    if (time !== duration) time = ((time % duration) + duration) % duration;
+    this.goto(duration > 0 ? time / duration : 1);
+  }
+
+  onStart() {
+    this.play(0);
+  }
+
+  onStop() {
+    this.playing = false;
+    this.reversing = false;
+  }
+
+  update() {
+    if (this.playing) {
+      const passed = (performance.now() - this.startTime) / (this.values.duration * 1000);
+      const percent = this.values.duration > 0 ? Math.min(1, passed) : 1;
+      this.goto(this.reversing ? 1 - percent : percent);
+      if (percent >= 1) this.finish();
+      else this.requestUpdate();
+    } else {
+      this.draw();
+    }
+  }
+
+  // Play from this far into the duration
+  play(elapsed) {
+    this.startTime = performance.now() - elapsed * this.values.duration * 1000;
+    this.playing = true;
+    this.requestUpdate();
+  }
+
+  // Put the playhead at a position from 0 to 1 and send the value there
+  goto(position) {
+    const {from, to} = this.values;
+    this.position = position;
+    this.current = from + (to - from) * this.curve().run(position);
+    this.emit('value', this.current);
+    this.draw();
+  }
+
+  finish() {
+    if (this.values.pingpong) {
+      this.reversing = !this.reversing;
+      this.play(0);
+    } else if (this.values.loop) {
+      this.play(0);
+    } else {
+      this.onStop();
+      this.emit('complete', true);
+    }
+  }
+
+  // The chosen curve, with the combinations that don't exist corrected
+  curve() {
+    const type = easing[this.values.type] ? this.values.type : 'Sinusoidal';
+    let ease = type === 'Linear' ? 'None' : this.values.ease;
+    if (!easing[type][ease]) ease = 'InOut';
+    return {name: `${type}.${ease}`, run: easing[type][ease]};
+  }
+
+  draw() {
+    const {from, to, duration, loop, pingpong} = this.values;
+    const {name, run} = this.curve();
+    const ui = this.ui;
+    ui.from.textContent = from;
+    ui.to.textContent = to;
+    ui.duration.textContent = duration + 's';
+    ui.name.textContent = name + (pingpong ? ' (pingpong)' : loop ? ' (loop)' : '');
+    ui.value.textContent = Math.round((this.current ?? from) * 1e8) / 1e8;
+
+    const context = ui.canvas.getContext('2d');
+    context.clearRect(0, 0, width, height);
+    context.strokeStyle = context.fillStyle = getComputedStyle(this).color;
+    context.globalAlpha = 0.2;
+    context.fillRect(0, toY(0), width, 1);
+    context.fillRect(0, toY(1), width, 1);
+    context.globalAlpha = 1;
+    context.lineWidth = 2;
+    context.beginPath();
+    for (let i = 0; i <= 90; i++) context.lineTo(toX(i / 90), toY(run(i / 90)));
+    context.stroke();
+    // playhead
+    context.fillRect(Math.round(toX(this.position)), toY(1), 1, toY(0) - toY(1));
+  }
+
+  dragPlayhead(canvas) {
+    let drag;
+    canvas.addEventListener('pointerdown', (event) => {
+      canvas.setPointerCapture(event.pointerId);
+      drag = {x: this.pointerPosition(event, canvas).x, position: this.position, playing: this.playing};
+      this.playing = false;
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (!drag) return;
+      const moved = (this.pointerPosition(event, canvas).x - drag.x) / width;
+      this.goto(Math.max(0, Math.min(1, drag.position + moved)));
+    });
+    const release = () => {
+      // Play on from where the playhead was left
+      if (drag?.playing) this.play(this.reversing ? 1 - this.position : this.position);
+      drag = null;
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+  }
+}
+MmTimeTween.define('mm-time-tween');
+return {MmTimeTween};
+})();
+
+// --- elements/nodes/mm-image-circle.js
+const $mm_image_circle = (() => {
+const {MmImageElement, paintPath} = $image;
+class MmImageCircle extends MmImageElement {
+  static info = {title: 'circle', author: 'meemoo', description: 'draw a circle'};
+  static inputs = {
+    matte: {type: 'image', description: 'image to cut out'},
+    x: {type: 'float', description: 'x of center', default: 50},
+    y: {type: 'float', description: 'y of center', default: 50},
+    r: {type: 'float', description: 'circle radius', default: 50, min: 0},
+    fill: {type: 'color', description: 'fill color', default: 'black'},
+    stroke: {type: 'color', description: 'stroke color'},
+    strokewidth: {type: 'float', description: 'stroke width', default: 1, min: 0},
+    send: {type: 'bang', description: 'send the image'},
+  };
+
+  update() {
+    const {x, y, r} = this.values;
+    this.resizeCanvas(2 * x, 2 * y);
+    this.clearCanvas();
+    this.context.beginPath();
+    this.context.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+    paintPath(this.context, this.values);
+    this.emit('image', this.canvas);
+  }
+}
+MmImageCircle.define('mm-image-circle');
+return {MmImageCircle};
+})();
+
+// --- elements/nodes/mm-image-transform.js
+const $mm_image_transform = (() => {
+const {MmImageElement, compositeInput, sizeOf} = $image;
+class MmImageTransform extends MmImageElement {
+  static info = {title: 'transform', author: 'meemoo', description: 'scale, translate, and/or rotate image'};
+  static inputs = {
+    image: {type: 'image', description: 'image to center and transform'},
+    background: {type: 'image', description: 'background image'},
+    width: {type: 'int', description: 'canvas width', min: 1, default: 500},
+    height: {type: 'int', description: 'canvas height', min: 1, default: 500},
+    scale: {type: 'float', description: 'how much to scale: 1 is the original size', default: 1},
+    translateX: {type: 'float', description: 'pixels to move right from the center', default: 0},
+    translateY: {type: 'float', description: 'pixels to move down from the center', default: 0},
+    rotate: {type: 'float', description: 'rotation in turns: 0.25 is a quarter turn', default: 0},
+    composite: compositeInput,
+    smoothing: {
+      type: 'boolean',
+      description: 'true for smooth scaling, false for hard pixels',
+      default: true,
+    },
+    send: {type: 'bang', description: 'send the image'},
+  };
+
+  update() {
+    const {context, canvas} = this;
+    const {image, background, scale, translateX, translateY, rotate, composite, smoothing} = this.values;
+    this.resizeCanvas(this.values.width, this.values.height);
+    this.clearCanvas();
+    context.save();
+    context.imageSmoothingEnabled = smoothing;
+    if (sizeOf(background).width) context.drawImage(background, 0, 0);
+    const size = sizeOf(image);
+    if (size.width && size.height) {
+      const width = size.width * Math.max(0, scale);
+      const height = size.height * Math.max(0, scale);
+      context.globalCompositeOperation = composite;
+      context.translate(canvas.width / 2 + translateX, canvas.height / 2 + translateY);
+      context.rotate(rotate * 2 * Math.PI);
+      context.drawImage(image, -width / 2, -height / 2, width, height);
+    }
+    context.restore();
+    this.emit('image', canvas);
+  }
+}
+MmImageTransform.define('mm-image-transform');
+return {MmImageTransform};
+})();
+
+// --- elements/nodes/mm-util-math.js
+const $mm_util_math = (() => {
+const {MmElement} = $mm_element;
+const {parseExpression} = $expression;
+class MmUtilMath extends MmElement {
+  static info = {title: 'math', author: 'meemoo', description: 'math equation evaluator'};
+  static inputs = {
+    x: {type: 'float', description: 'hot input, will evaluate when changed', default: 0},
+    y: {type: 'float', description: 'cold input, will not evaluate when changed'},
+    z: {type: 'float', description: 'cold input, will not evaluate when changed'},
+    equation: {
+      type: 'string',
+      description:
+        'f(x,y,z) with + - * / % ^, comparisons, && ||, a ? b : c, sin cos tan asin acos atan atan2 sqrt log exp abs ceil floor round random(n) fac(n) min max pyt(a, b) pow(x, y)',
+      default: 'x',
+    },
+    evaluate: {type: 'bang', description: 'evaluates the equation'},
+  };
+  static outputs = {equals: {type: 'float', retain: true}};
+  static css = `mm-util-math { display: block; padding: 4px; }`;
+
+  setup() {
+    const {equation, solution} = this.render(
+      '<span data-ref="equation"></span> <span data-ref="solution"></span>'
+    );
+    this.equationText = equation;
+    this.solution = solution;
+  }
+
+  onX() {
+    this.onEvaluate();
+  }
+
+  // y and z have no handler, so they wait for x. A new equation is evaluated on
+  // the next frame, when all three have arrived.
+  onEquation(source) {
+    try {
+      this.expression = parseExpression(source);
+      this.equationText.textContent = `${source} =`;
+      this.changed = true;
+      this.requestUpdate();
+    } catch {
+      this.expression = null;
+      this.equationText.textContent = 'error parsing equation';
+      this.solution.textContent = '';
+    }
+  }
+
+  onEvaluate() {
+    if (!this.expression) return;
+    const {x, y, z} = this.values;
+    const variables = Object.fromEntries(
+      Object.entries({x, y, z}).filter(([, value]) => value !== undefined)
+    );
+    try {
+      const result = this.expression.evaluate(variables);
+      this.solution.textContent = result;
+      if (!Number.isNaN(result)) this.emit('equals', result);
+    } catch {
+      this.solution.textContent = 'error evaluating; got variables?';
+    }
+  }
+
+  update() {
+    if (!this.changed) return;
+    this.changed = false;
+    this.onEvaluate();
+  }
+}
+MmUtilMath.define('mm-util-math');
+return {MmUtilMath};
+})();
+</script>
+</body>
+</html>

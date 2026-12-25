@@ -1,0 +1,25 @@
+# For agents (and people in a hurry)
+
+- **What exists and what is left:** `features.json` is the map and the to-do
+  list. Look up a feature there to find its code and tests. When you add or
+  change one, edit it and run `npm run features`.
+- **How it fits together:** `docs/architecture.md`. **Nodes:** `docs/elements.md`.
+- **Before you finish:** `npm run check && npm test`; after touching a worker, or how
+  files are built, `npm run test:build` too. Test titles end with the
+  ids of the features they cover: `test('… [wire-loose]', …)`.
+
+Rules that keep the design intact:
+
+1. `elements/` never imports from `src/`, and has no dependencies. Exported
+   pages contain these files as they are.
+2. The document (`src/model/doc.ts`) is plain immutable data. Change it with
+   `edit()`, or `beginGesture()` for drags. Nothing derived goes in it.
+   `src/model/` stays pure; signals live in `src/state/`.
+3. Positions come from `src/view/geometry.ts`, never from measuring the page.
+4. Don't move live elements in the DOM: a camera or iframe would restart. Order
+   on the canvas is `z-index`; groups are drawn, not nested.
+5. A theme is CSS plus the metrics in `themes/index.ts`. No theme checks in views,
+   except through `metrics`. Layers decide which rule wins, never specificity.
+6. An app can come from anyone. Its markup must not run code without consent
+   (`src/model/allowed.ts`, `src/runtime/trust.ts`). `tests/editor/trust.spec.ts` attacks
+   both; add to it when you add a way in.

@@ -1,0 +1,405 @@
+import {readdirSync, writeFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import type {Browser, Page} from '@playwright/test';
+import {app, expect, node, pair, test, wire, codeText, writeCode} from './editor.ts';
+
+const wired = app(...pair, wire('hslider', 'value', 'circle', 'r'));
+const examples = readdirSync('src/examples', {
+  recursive: true,
+  encoding: 'utf8',
+})
+  .filter((file) => /\.(html|json)$/.test(file))
+  .map((file) => file.replace(/^.*\/|\.\w+$/g, ''));
+
+/** The iframe modules of the 2012 introduction live elsewhere: stand in for them. */
+const mockModules = (page: Page) =>
+  page.route('https://forresto.github.io/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><title>module</title>',
+    })
+  );
+
+for (const key of examples) {
+  test(`the example "${key}" opens [examples]`, async ({editor}) => {
+    await mockModules(editor.page);
+    await editor.open();
+    const panel = await editor.openPanel('app');
+    await panel.getByRole('link', {name: key, exact: true}).click();
+    await expect(editor.page).toHaveURL(new RegExp(`#example/${key}$`));
+    await expect(editor.nodes().first()).toBeAttached();
+    // The introduction of 2012 has modules only, no wires
+    if (key !== 'intro') await expect(editor.wires().first()).toBeAttached();
+    // Iframe modules declare their ports by message, which a stand-in doesn't
+    await expect
+      .poll(() =>
+        editor.page.locator('mm-wire').evaluateAll((wires: any[]) =>
+          wires
+            .filter(
+              (w) => w.source && w.target && ![w.source, w.target].some((e) => e.localName === 'mm-iframe')
+            )
+            .filter((w) => w.status !== 'connected')
+            .map((w) => `${w.from}.${w.out}>${w.to}.${w.in}: ${w.status} ${w.error?.message ?? w.reason}`)
+        )
+      )
+      .toEqual([]);
+  });
+
+  test(`the example "${key}" exports to a page that runs without a network [export-html]`, async ({
+    editor,
+    browser,
+  }) => {
+    await mockModules(editor.page);
+    await editor.open(`#example/${key}`);
+    await expect(editor.nodes().first()).toBeAttached();
+    const panel = await editor.openPanel('app');
+    const file = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+    await runAlone(browser, file.data.toString(), test.info().outputPath('app.html'));
+  });
+}
+
+/** Opens the exported file from disk, with every http request refused. */
+async function runAlone(browser: Browser, html: string, path: string) {
+  writeFileSync(path, html);
+  const context = await browser.newContext({
+    permissions: ['camera', 'microphone'],
+  });
+  const page = await context.newPage();
+  await page.route(/^https?:/, (route) => route.abort());
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    // Refused requests are expected: that is the point
+    if (message.type() === 'error' && !message.text().includes('net::ERR_FAILED'))
+      errors.push(message.text());
+  });
+  await page.goto(pathToFileURL(path).href);
+  await expect(page.locator('mm-graph')).toBeAttached();
+  // Counted by attributes, which are there even if no code runs
+  const plugged = page.locator('mm-wire[from][to]');
+  const problems = () =>
+    plugged.evaluateAll((wires: any[]) =>
+      wires
+        // A page module's ports come over the network, which is off
+        .filter((wire) =>
+          ['from', 'to'].every((end) => {
+            const node = document.getElementById(wire.getAttribute(end));
+            return node?.localName !== 'mm-iframe';
+          })
+        )
+        .filter((wire) => wire.status !== 'connected')
+        .map((wire) => `${wire.outerHTML}: ${wire.status} ${wire.error?.message ?? wire.reason}`)
+    );
+  await expect.poll(problems).toEqual([]);
+  expect(await page.evaluate(() => Boolean(customElements.get('mm-graph')))).toBe(true);
+  expect(errors).toEqual([]);
+  await context.close();
+}
+
+test('a saved page runs by itself and opens in the editor again [export-html] [export-reopen]', async ({
+  editor,
+  browser,
+}) => {
+  await editor.load(wired);
+  const panel = await editor.openPanel('app');
+  const file = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+  expect(file.name).toBe('Test.html');
+  await runAlone(browser, file.data.toString(), test.info().outputPath('app.html'));
+  await panel.getByRole('button', {name: 'new'}).click();
+  await expect(editor.nodes()).toHaveCount(0);
+  await editor.load(file.data.toString());
+  await expect(editor.nodes()).toHaveCount(2);
+  await expect.poll(() => editor.links()).toEqual(['hslider.value>circle.r']);
+  await expect(editor.value('circle', 'r')).toHaveValue('40');
+});
+
+test('a JSON app of 2012 opens [import-json]', async ({editor}) => {
+  await editor.load(
+    JSON.stringify({
+      info: {title: 'From 2012', url: 'from%202012'},
+      nodes: [
+        {
+          id: 1,
+          src: 'meemoo:ui/number',
+          x: 0,
+          y: 0,
+          w: 140,
+          h: 60,
+          state: {value: 7},
+        },
+        {id: 2, src: 'meemoo:image/circle', x: 400, y: 0},
+      ],
+      edges: [{source: [1, 'number'], target: [2, 'r']}],
+    }),
+    'old.json'
+  );
+  await expect(editor.page).toHaveTitle('Meemoo: From 2012');
+  await expect(editor.value('circle', 'r')).toHaveValue('7');
+  await expect.poll(() => editor.statuses()).toEqual(['connected']);
+});
+
+test('apps are saved in the browser, copied and deleted; old ones are listed [save-local]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  await page.addInitScript(() => {
+    if (localStorage.getItem('LocalApps') !== null) return;
+    // As Backbone.localStorage kept them
+    localStorage.setItem('LocalApps', 'abc');
+    localStorage.setItem(
+      'LocalApps-abc',
+      JSON.stringify({
+        id: 'abc',
+        graph: {
+          info: {title: 'Old friend', url: 'old-friend'},
+          nodes: [
+            {
+              id: 1,
+              src: 'meemoo:ui/button',
+              x: 0,
+              y: 0,
+              state: {label: 'from back then'},
+            },
+          ],
+          edges: [],
+        },
+      })
+    );
+  });
+  const answers: string[] = [];
+  page.on('dialog', (dialog) => dialog.accept(dialog.type() === 'prompt' ? answers.shift() : undefined));
+  await editor.load(wired);
+  const panel = await editor.openPanel('app');
+  answers.push('My App');
+  await panel.getByRole('button', {name: /^save local/}).click();
+  await expect(page).toHaveURL(/#local\/my-app$/);
+  await expect(panel.getByRole('link', {name: 'my-app', exact: true})).toBeVisible();
+  answers.push('second');
+  await panel.getByRole('button', {name: 'copy', exact: true}).click();
+  await expect(page).toHaveURL(/#local\/second$/);
+  await expect(panel.getByRole('link', {name: 'second', exact: true})).toBeVisible();
+
+  await panel.getByRole('link', {name: 'old-friend'}).click();
+  await expect(editor.box('button').getByRole('button', {name: 'from back then'})).toBeVisible();
+  await page.reload();
+  await editor.open('#local/my-app');
+  await expect(editor.nodes()).toHaveCount(2);
+  await expect.poll(() => editor.statuses()).toEqual(['connected']);
+
+  await editor.openPanel('app');
+  await panel.getByRole('button', {name: 'delete second'}).click();
+  await panel.getByRole('button', {name: 'delete old-friend'}).click();
+  await expect(panel.getByRole('link', {name: /^(second|old-friend)$/})).toHaveCount(0);
+  await page.reload();
+  await editor.openPanel('app');
+  await expect(panel.getByRole('link', {name: 'my-app'})).toBeVisible();
+  await expect(panel.getByRole('link', {name: /^(second|old-friend)$/})).toHaveCount(0);
+});
+
+test('Ctrl+S saves in the browser [save-local]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(app(...pair).replace('data-title="Test"', 'data-url="keys"'));
+  await page.keyboard.press('Control+s');
+  await expect(page.getByRole('status')).toContainText('Saved “keys”');
+  await expect(page).toHaveURL(/#local\/keys$/);
+});
+
+test('name, title and description belong to the app [app-info]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(wired);
+  const panel = await editor.openPanel('app');
+  for (const [field, text] of [
+    ['name', 'Dot Maker'],
+    ['title', 'The dot maker'],
+    ['description', 'Makes a dot'],
+  ]) {
+    await panel.getByRole('textbox', {name: field, exact: true}).fill(text);
+    await panel.getByRole('textbox', {name: field, exact: true}).press('Enter');
+  }
+  await expect(panel.getByRole('textbox', {name: 'name', exact: true})).toHaveValue('dot-maker');
+  await expect(page).toHaveTitle('Meemoo: The dot maker');
+  await editor.openPanel('source');
+  await expect
+    .poll(() => codeText(page))
+    .toMatch(/data-title="The dot maker" data-description="Makes a dot" data-url="dot-maker"/);
+});
+
+test('a saved app is inserted as a group [insert-app]', async ({editor}) => {
+  const {page} = editor;
+  await page.addInitScript((html) => localStorage.setItem('meemoo.app.dots', html), wired);
+  await editor.load(app(node('mm-ui-button', 'a', 0, 400, '', 160, 50)));
+  const panel = await editor.openPanel('app');
+  await panel.getByRole('button', {name: 'insert'}).click();
+  await expect(page.locator('.group-box .node-name')).toHaveText('Test');
+  await page.getByRole('button', {name: 'open 2 nodes'}).click();
+  await expect(editor.nodes()).toHaveCount(3);
+  await expect.poll(() => editor.statuses()).toEqual(['connected']);
+});
+
+test("the app's HTML follows the graph, and edits apply back [source]", async ({editor}) => {
+  await editor.load(wired);
+  const panel = await editor.openPanel('source');
+  const {page} = editor;
+  const source = expect.poll(() => codeText(page));
+  await source.toMatch(/<mm-ui-hslider id="hslider"[\s\S]*<mm-wire from="hslider"/);
+  await editor.box('hslider').getByRole('slider').fill('66');
+  await expect.poll(() => codeText(page)).toMatch(/value="66"/);
+  await writeCode(page, (text) => text.replace('value="66"', 'value="12"'));
+  await panel.getByRole('button', {name: 'apply changes'}).click();
+  await expect(editor.value('circle', 'r')).toHaveValue('12');
+  await writeCode(page, () => 'nonsense');
+  await panel.getByRole('button', {name: 'apply changes'}).click();
+  await expect(panel.locator('.code-problem')).toContainText('No <mm-graph> found');
+  await expect(editor.nodes()).toHaveCount(2);
+  await panel.getByRole('button', {name: 'revert'}).click();
+  await expect.poll(() => codeText(page)).toMatch(/value="12"/);
+});
+
+test('addresses open examples, saved apps and new ones, and Back works [router]', async ({editor}) => {
+  const {page} = editor;
+  await page.addInitScript((html) => localStorage.setItem('meemoo.app.dots', html), wired);
+  await editor.open('#local/dots');
+  await expect(editor.nodes()).toHaveCount(2);
+  await page.goto(`/#example/cam2gif`);
+  await expect(editor.box('cam')).toBeVisible();
+  await page.goBack();
+  await expect(editor.box('circle')).toBeVisible();
+  await expect(editor.nodes()).toHaveCount(2);
+  await page.goto('/#new');
+  await expect(editor.nodes()).toHaveCount(0);
+  await page.goto('/#local/nothing');
+  await expect(page.getByRole('status')).toContainText('not saved in this browser');
+});
+
+test.describe('gist', () => {
+  const gist = (id: string, owner: string, content: string) => ({
+    id,
+    html_url: `https://gist.github.com/${id}`,
+    description: `Shared dots – https://app.meemoo.org/#gist/${id}`,
+    updated_at: '2012-01-01T00:00:00Z',
+    owner: {login: owner},
+    files: {'dots.meemoo.html': {content}},
+  });
+
+  test('a public app opens from its address or a pasted URL [gist] [router]', async ({editor}) => {
+    const {page} = editor;
+    await page.route('https://api.github.com/gists/*', (route) =>
+      route.fulfill({json: gist('abc123', 'someone', wired)})
+    );
+    await editor.open('#gist/abc123');
+    await expect(editor.nodes()).toHaveCount(2);
+    await editor.open('#new');
+    const panel = await editor.openPanel('app');
+    await panel.getByRole('textbox', {name: 'gist url'}).fill('https://gist.github.com/someone/abc123');
+    await panel.getByRole('button', {name: 'load'}).click();
+    await expect(editor.nodes()).toHaveCount(2);
+    await expect(page).toHaveURL(/#gist\/abc123$/);
+    await expect(panel.getByRole('link', {name: 'link to this app'})).toHaveAttribute(
+      'href',
+      /#gist\/abc123$/
+    );
+    await expect(panel.getByRole('link', {name: 'the gist'})).toHaveAttribute(
+      'href',
+      'https://gist.github.com/abc123'
+    );
+    await editor.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await panel.getByRole('button', {name: 'copy the link'}).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toMatch(/localhost:\d+\/#gist\/abc123$/);
+  });
+
+  test('log in, publish, update and list public apps [gist]', async ({editor}) => {
+    const {page} = editor;
+    const sent: {method: string; body: any; auth: string | null}[] = [];
+    const mine: ReturnType<typeof gist>[] = [];
+    await page.route('https://auth.meemoo.org/**', (route) => {
+      const back = new URL(new URL(route.request().url()).searchParams.get('redirect')!);
+      back.searchParams.set('token', 'secret');
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace(${JSON.stringify(back.href)})</script>`,
+      });
+    });
+    await page.route('https://api.github.com/**', async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === '/user') return route.fulfill({json: {login: 'me'}});
+      if (request.method() === 'GET') return route.fulfill({json: mine});
+      const body = request.postDataJSON();
+      sent.push({
+        method: request.method(),
+        body,
+        auth: request.headers().authorization ?? null,
+      });
+      const [name, file] = Object.entries<any>(body.files).find(([, file]) => file)!;
+      mine[0] = {...gist('f00d', 'me', ''), files: {[name]: file} as any};
+      return route.fulfill({json: mine[0]});
+    });
+    await editor.open('#new');
+    let panel = await editor.openPanel('app');
+    await panel.getByRole('button', {name: 'login'}).click();
+    await expect(panel.getByRole('button', {name: 'logout'})).toBeVisible();
+    await expect(page).not.toHaveURL(/token/);
+    await expect(panel.getByText('none yet').last()).toBeVisible();
+    await editor.load(wired);
+    panel = await editor.openPanel('app');
+    await panel.getByRole('button', {name: 'make public'}).click();
+    await expect(page).toHaveURL(/#gist\/f00d$/);
+    await expect(panel.getByRole('link', {name: 'untitled', exact: true})).toBeVisible();
+    await expect(panel.getByRole('button', {name: 'update public'})).toBeVisible();
+    // A new name takes the old file's place
+    await panel.getByRole('textbox', {name: 'name', exact: true}).fill('dots');
+    await panel.getByRole('textbox', {name: 'name', exact: true}).press('Enter');
+    await panel.getByRole('button', {name: 'update public'}).click();
+    await expect.poll(() => sent.map((s) => s.method)).toEqual(['POST', 'PATCH']);
+    expect(sent[1].body.files['untitled.meemoo.html']).toBeNull();
+    expect(sent[1].body.files['dots.meemoo.html']?.content).toContain('data-url="dots"');
+    expect(sent[0].auth).toBe('token secret');
+    expect(sent[0].body.public).toBe(true);
+    expect(sent[0].body.files['untitled.meemoo.html'].content).toContain('<mm-wire from="hslider"');
+    await panel.getByRole('button', {name: 'logout'}).click();
+    await expect(panel.getByRole('button', {name: 'login'})).toBeVisible();
+  });
+});
+
+test('unsaved work is not replaced without asking [unsaved-warning]', async ({editor}) => {
+  const {page} = editor;
+  await page.route('https://api.github.com/**', (route) => route.abort());
+  await editor.load(app(...pair));
+  await editor.select('circle');
+  await page.keyboard.press('ArrowRight');
+  const questions: string[] = [];
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.type());
+    dialog.dismiss();
+  });
+  const panel = await editor.openPanel('app');
+  await panel.getByRole('button', {name: 'new'}).click();
+  await panel.locator('input[type=file]').setInputFiles({
+    name: 'b.html',
+    mimeType: 'text/html',
+    buffer: Buffer.from(app()),
+  });
+  await panel.getByRole('textbox', {name: 'gist url'}).fill('abc123');
+  await panel.getByRole('button', {name: 'load'}).click();
+  await panel.getByRole('link', {name: 'cam2gif', exact: true}).click();
+  await expect.poll(() => questions).toEqual(['confirm', 'confirm', 'confirm', 'confirm']);
+  await expect(editor.nodes()).toHaveCount(2);
+  page.removeAllListeners('dialog');
+  page.on('dialog', (dialog) => dialog.accept());
+  await panel.getByRole('button', {name: 'new'}).click();
+  await expect(editor.nodes()).toHaveCount(0);
+  await expect(page.locator('.menu-library')).toBeVisible();
+});
+
+test('a copy that is not saved leaves the name alone [save-local]', async ({editor}) => {
+  const {page} = editor;
+  await page.addInitScript(() => localStorage.setItem('meemoo.app.taken', '<mm-graph></mm-graph>'));
+  await editor.load(app(...pair).replace('data-title="Test"', 'data-url="mine"'));
+  page.on('dialog', (dialog) => (dialog.type() === 'prompt' ? dialog.accept('taken') : dialog.dismiss()));
+  const panel = await editor.openPanel('app');
+  await panel.getByRole('button', {name: 'copy', exact: true}).click();
+  await expect(panel.getByRole('textbox', {name: 'name', exact: true})).toHaveValue('mine');
+  await expect(panel.getByRole('link', {name: 'mine', exact: true})).toHaveCount(0);
+});
