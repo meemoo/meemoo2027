@@ -1,6 +1,8 @@
-src/examples/module-library.js
-build/
-libs/
-node_modules/
+dist/
+dist-widget/
+elements/vendor/
+public/
+docs/presentation/live/
 package-lock.json
+FEATURES.md
 *.html

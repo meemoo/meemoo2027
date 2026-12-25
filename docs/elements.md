@@ -1,0 +1,99 @@
+# Writing a node
+
+A node is one file, `elements/nodes/mm-<group>-<name>.js`, that defines one custom
+element. It works in the editor, in an exported page, and in any other page with a
+single script tag. This is a whole one:
+
+```js
+import {MmImageElement} from '../lib/image.js';
+
+export class MmImageDot extends MmImageElement {
+  static info = {title: 'dot', author: 'you', description: 'draw a dot'};
+  static inputs = {
+    size: {type: 'int', description: 'width and height', default: 100, min: 1},
+    color: {type: 'color', description: 'fill color', default: 'black'},
+    send: {type: 'bang', description: 'send the image'}, // MmImageElement handles it
+  };
+
+  // Runs on the next frame after an input changed
+  update() {
+    const {size, color} = this.values;
+    this.resizeCanvas(size, size);
+    this.clearCanvas();
+    this.context.fillStyle = color;
+    this.context.beginPath();
+    this.context.arc(size / 2, size / 2, size / 2, 0, 2 * Math.PI);
+    this.context.fill();
+    this.emit('image', this.canvas); // the output of every MmImageElement
+  }
+}
+MmImageDot.define('mm-image-dot');
+```
+
+The header of `elements/mm-element.js` is the reference for the life cycle. Then copy
+the nearest example: `mm-image-circle` (draws), `mm-image-lumakey` (changes an image),
+`mm-seriously-vignette` (WebGL), `mm-ui-checkbox` (a control), `mm-ui-button` (with a
+key) or `mm-util-relay` (passes data on).
+
+You can also write a node without this repository: in the app, **library → your own →
+new**, or press ⚙ on any node and change its code. The tag is then one of your own,
+such as `my-circle`, and you may import from `https:` addresses.
+
+## What is already written
+
+In `elements/lib/`:
+
+| File                         | Gives you                                                                                       |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `image.js`                   | `MmImageElement`, `sizeOf`, `copyImage`, `drawCover`, `paintPath`, `compositeInput`, `download` |
+| `shader.js`                  | `MmShaderElement` (give it a `fragment` and `uniforms()`), `runShader`                          |
+| `layers.js`                  | `MmLayerList`, a sortable layer per wire; `reorderable` lists                                   |
+| `slider.js`                  | `MmSliderElement`                                                                               |
+| `worker.js`                  | `workerFrom`, and `imageWorker` for one image at a time                                         |
+| `media.js`                   | camera and microphone: `deviceOptions`, `stopStream`                                            |
+| `blobs.js`                   | `DownloadList` of generated files, `afterRemoval`                                               |
+| `keys.js`                    | `onKeys` shortcuts, `isTyping`                                                                  |
+| `expression.js`, `easing.js` | formulas without `eval`, easing curves                                                          |
+
+Members go in this order: `info`, `inputs`, `outputs`, `state`, `css`, `setup`,
+`connected`, `disconnected`, input handlers (`onName`), `unplugged` and other wire
+hooks, `update`/`tick`, helpers.
+
+## Rules
+
+1. **Ports are the interface.** Names and types stay as they were in 2012 so old
+   apps still load. The types are listed in `elements/lib/types.js`. Don't name a
+   method like an input.
+2. **Declare defaults, ranges and options** (`default`, `min`, `max`, `options`)
+   and a short `description`: the editor builds its controls from them. Leave
+   `default` out when there is no value.
+3. **Values that arrive** are in `this.values`. An input without a handler
+   schedules `update()`; with `onName(value)` that handler runs instead (call
+   `this.requestUpdate()` yourself if needed). A bang needs one;
+   a button in the node that does the same calls it too: `this.onStart()`.
+4. **Send with `this.emit(name, value)`**. Mark an output `retain: true` if it is a
+   lasting state (a slider's value, a drawn image), so a new wire gets it at once.
+   Leave it off for events (a snapshot, a bang).
+5. **Images are borrowed.** Copy with `copyImage()` to keep or change one. Read
+   sizes with `sizeOf()`: an image may be a canvas, a video or an `<img>`. When an
+   image input is unplugged, the base class drops the value and calls `update()`.
+6. **Changes made inside the node** (moving a slider) go through
+   `this.persist(name, value)` so they are saved.
+7. **Clean up in `disconnected()`**, start again in `connected()`: timers,
+   listeners on `window`, streams, workers. A node can leave and return (undo).
+8. **Light DOM, scoped CSS.** Build it in `setup()` with
+   `const {button} = this.render('<button data-ref="button">…')`. Put CSS in
+   `static css` with every selector starting with the tag name. No fixed colors for
+   chrome: inherit, or use `currentColor`. Themes style plain `button`, `input` and
+   `select`. Use `class="mm-info"` for small status text.
+9. **Pointer events**, not mouse events, and `this.pointerPosition(event, el)` for
+   coordinates: the editor zooms. Set `touch-action: none` on drag surfaces.
+10. **Exports inline the source**, so a module in `elements/` may only have static
+    `import {a, b} from './relative.js'` lines at the top, and `export class`,
+    `export const` or `export function`. No default exports, renames, dynamic
+    `import()`, `import.meta` or top-level `await`. Third-party code goes in
+    `elements/vendor/` in the same form. A worker is made from a function,
+    `workerFrom(run, ...parts)`: `run` sees nothing from its module, so give it
+    library functions as `parts`.
+
+`npm run check` tests rule 10 and the port declarations of every node.

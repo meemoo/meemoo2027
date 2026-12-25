@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>a legacy iframe module</title>
+<script>
+  // Speaks the 2012 protocol: ports are declared, values come as {name: value}
+  const nodeid = window.name.split('_')[1];
+  const say = (message) => parent.postMessage({nodeid, ...message}, '*');
+  const out = (output, value) => say({message: {output, value}});
+  const got = (window.got = []);
+  addEventListener('message', (event) => {
+    for (const [name, value] of Object.entries(event.data)) {
+      if (value instanceof ImageData) {
+        for (let i = 0; i < value.data.length; i += 4) {
+          for (let c = 0; c < 3; c++) value.data[i + c] = 255 - value.data[i + c];
+        }
+        got.push([name, `${value.width}x${value.height}`]);
+        out('image', value);
+      } else {
+        got.push([name, value]);
+        out('echo', JSON.stringify({[name]: value}));
+      }
+      if (name === 'remember') say({set: {remembered: value}});
+    }
+  });
+  say({info: {title: 'inverter', author: 'test', description: 'inverts and echoes'}});
+  say({addInput: {name: 'image', type: 'image'}});
+  say({addInput: {name: 'amount', type: 'float', default: 0.5}});
+  say({addInput: {name: 'remember', type: 'string'}});
+  say({addInput: {name: 'go', type: 'bang'}});
+  say({addOutput: {name: 'image', type: 'image'}});
+  say({addOutput: {name: 'echo', type: 'string'}});
+  say({stateReady: true});
+</script>

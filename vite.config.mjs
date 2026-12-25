@@ -1,10 +1,29 @@
+import {readFileSync} from 'node:fs';
 import {defineConfig} from 'vite';
+import preact from '@preact/preset-vite';
+
+const elk = JSON.parse(readFileSync(new URL('node_modules/elkjs/package.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
-  // Same as the old grunt connect: port 8000, reachable on the local network
-  server: {port: 8000, host: true},
-  // App code is classic global scripts, not ES modules; skip the dep scan
-  optimizeDeps: {entries: []},
-  // Serve index.html, debug.html, test/*.html as-is
-  appType: 'mpa',
+  define: {__ELK_VERSION__: JSON.stringify(elk.version)},
+  // Relative URLs: works at app.meemoo.org, on a branch preview, or in a folder
+  base: './',
+  plugins: [preact()],
+  server: {port: 8010, host: true, allowedHosts: true},
+  preview: {port: 8010, host: true, allowedHosts: true},
+  // Known up front, or the dev server reloads the page on the first "tidy"
+  optimizeDeps: {
+    include: [
+      'elkjs/lib/elk-api.js',
+      'codemirror',
+      '@codemirror/lang-html',
+      '@codemirror/lang-javascript',
+      '@codemirror/lint',
+      '@codemirror/autocomplete',
+      '@lezer/highlight',
+    ],
+  },
+  // Test servers run beside the one you work with
+  cacheDir: `node_modules/.vite${process.env.PORT ? `-${process.env.PORT}` : ''}`,
+  build: {target: 'es2022'},
 });

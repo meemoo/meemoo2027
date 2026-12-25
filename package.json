@@ -2,8 +2,10 @@
   "name": "meemooapp",
   "title": "Meemoo App",
   "description": "hackable web apps",
-  "version": "0.4.0",
-  "homepage": "http://meemoo.org/",
+  "version": "1.0.0-alpha.0",
+  "type": "module",
+  "private": true,
+  "homepage": "https://meemoo.org/",
   "author": {
     "name": "Forrest Oliphant",
     "email": "forrest@forresto.com",
@@ -16,36 +18,38 @@
   "bugs": {
     "url": "https://github.com/meemoo/meemooapp/issues"
   },
-  "licenses": [
-    {
-      "type": "MIT",
-      "url": "http://meemoo.org/meemooapp/LICENSE-MIT.txt"
-    },
-    {
-      "type": "AGPL",
-      "url": "http://meemoo.org/meemooapp/LICENSE-AGPL.txt"
-    }
-  ],
-  "dependencies": {
-    "backbone": ">= 1.4.0",
-    "jquery": ">= 3.6.0",
-    "jquery-ui": "1.13.0",
-    "underscore": ">= 1.13.1"
-  },
-  "keywords": [],
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "esbuild": "^0.28.2",
-    "eslint": "^10.15.0",
-    "globals": "^17.14.0",
-    "prettier": "^3.10.1",
-    "vite": "^8.3.8"
-  },
+  "license": "(MIT OR AGPL-3.0)",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build.mjs",
-    "lint": "eslint .",
-    "format": "prettier --write \"src/**/*.js\" scripts \"*.{mjs,json}\"",
-    "test": "eslint . && prettier --check \"src/**/*.js\" scripts \"*.{mjs,json}\""
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "widget": "node scripts/widget.ts",
+    "check": "prettier --check . --log-level warn && tsc && node scripts/check-elements.ts && node scripts/features.ts --check",
+    "features": "node scripts/features.ts",
+    "test": "playwright test",
+    "test:build": "BUILD=1 playwright test editor",
+    "format": "prettier --write . --log-level warn"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "@preact/signals": "^2.12.0",
+    "codemirror": "^6.0.2",
+    "elkjs": "^0.12.2",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

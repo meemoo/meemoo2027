@@ -1,0 +1,5 @@
+# Folded away in pull requests
+FEATURES.md linguist-generated
+package-lock.json linguist-generated
+docs/presentation/live/** linguist-generated
+elements/vendor/** linguist-vendored
