@@ -6,7 +6,7 @@ export type Side = 'in' | 'out';
 
 /** A node in markup: tag, id, position, attributes. */
 export const node = (tag: string, id: string, x: number, y: number, attrs = '', w = 200, h = 120) =>
-  `<${tag} id="${id}" ${attrs} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></${tag}>`;
+  `<${tag} id="${id}" ${attrs} data-at="${x},${y}" data-size="${w},${h}"></${tag}>`;
 export const wire = (from: string, out: string, to: string, into: string) =>
   `<mm-wire from="${from}" out="${out}" to="${to}" in="${into}"></mm-wire>`;
 export const app = (...parts: string[]) => `<mm-graph data-title="Test">${parts.join('')}</mm-graph>`;

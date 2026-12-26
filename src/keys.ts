@@ -1,4 +1,4 @@
-import {tidy} from './layout/tidy.ts';
+import {tidyView} from './layout/tidy.ts';
 import {
   copyText,
   groupSelected,
@@ -6,12 +6,13 @@ import {
   pasteText,
   removeSelected,
   selectAll,
+  shift,
   ungroupSelected,
 } from './state/commands.ts';
 import {redo, undo} from './state/document.ts';
-import {popover, quickAdd, select} from './state/view.ts';
+import {inList, popover, quickAdd, select, selection} from './state/view.ts';
 import {saveApp} from './storage/apps.ts';
-import {fit} from './view/camera.ts';
+import {fit, reveal, showAs} from './view/camera.ts';
 
 /** Typing, or text selected in a panel, keeps its own keys. */
 const isEditing = (event: Event) =>
@@ -41,10 +42,19 @@ window.addEventListener('keydown', (event) => {
     else if (key === 'y') run(redo);
     else if (key === 'a') run(selectAll);
     else if (key === 'g') run(event.shiftKey ? ungroupSelected : groupSelected);
-    else if (key === 'd') run(() => pasteText(copyText()));
+    else if (key === 'd') run(() => paste(copyText()));
     return;
   }
   if (event.altKey) return;
+  if (inList.peek() && event.key.startsWith('Arrow')) {
+    // Without a selection they scroll
+    const by = {ArrowUp: -1, ArrowDown: 1}[event.key] as 1 | -1 | undefined;
+    if (by && shift(by)) {
+      event.preventDefault();
+      reveal([...selection.peek()].at(by < 0 ? 0 : -1)!);
+    }
+    return;
+  }
   const step = event.shiftKey ? 10 : 1;
   switch (event.key) {
     case 'Delete':
@@ -63,7 +73,9 @@ window.addEventListener('keydown', (event) => {
     case 'ArrowDown':
       return run(() => nudge(0, step));
     case 'l':
-      return void tidy();
+      return void tidyView();
+    case 'v':
+      return showAs(inList.peek() ? 'canvas' : 'list');
     case 'f':
       return fit();
   }
@@ -73,8 +85,16 @@ window.addEventListener('copy', (event) => copy(event));
 window.addEventListener('cut', (event) => copy(event) && removeSelected());
 window.addEventListener('paste', (event) => {
   if (isEditing(event)) return;
-  if (pasteText(event.clipboardData?.getData('text/plain') ?? '')) event.preventDefault();
+  if (paste(event.clipboardData?.getData('text/plain') ?? '')) event.preventDefault();
 });
+
+/** In the list, what was pasted is at the end: go there. */
+function paste(text: string): boolean {
+  const pasted = pasteText(text);
+  const [first] = selection.peek();
+  if (pasted && inList.peek()) reveal(first);
+  return pasted;
+}
 
 function copy(event: ClipboardEvent): boolean {
   if (isEditing(event) || String(getSelection())) return false;

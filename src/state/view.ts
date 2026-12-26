@@ -1,12 +1,26 @@
 // What one person looks at: nothing here is saved or shared.
 import {computed, signal} from '@preact/signals';
+import {storage} from '../host.ts';
 import type {PortRef, Side, Spot} from '../model/doc.ts';
 import {doc} from './document.ts';
+
+/** One below the other, or anywhere on the canvas. Each person chooses; the document has both. */
+export type Mode = 'list' | 'canvas';
+const modeKey = 'meemoo.mode';
+const storedMode = storage.getItem(modeKey);
+export const mode = signal<Mode>(
+  storedMode === 'list' || storedMode === 'canvas' ? storedMode : innerWidth < 600 ? 'list' : 'canvas'
+);
+export const inList = computed(() => mode.value === 'list');
+export function setMode(next: Mode) {
+  mode.value = next;
+  storage.setItem(modeKey, next);
+}
 
 export interface Viewport extends Spot {
   zoom: number;
 }
-/** Screen position of the canvas origin, and scale. */
+/** Screen position of the canvas origin, and scale. The list scrolls instead, and leaves this at rest. */
 export const viewport = signal<Viewport>({x: 0, y: 0, zoom: 1});
 
 /** Changes when another app is opened. `arrange` asks for a layout first. */

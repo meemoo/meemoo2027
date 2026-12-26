@@ -15,9 +15,9 @@ Rules that keep the design intact:
 2. The document (`src/model/doc.ts`) is plain immutable data. Change it with
    `edit()`, or `beginGesture()` for drags. Nothing derived goes in it.
    `src/model/` stays pure; signals live in `src/state/`.
-3. Positions come from `src/view/geometry.ts`, never from measuring the page.
+3. Positions, on the canvas and in the list, come from `src/view/geometry.ts`, never from measuring the page.
 4. Don't move live elements in the DOM: a camera or iframe would restart. Order
-   on the canvas is `z-index`; groups are drawn, not nested.
+   on the canvas is `z-index`, in the list it is `order`; groups are drawn, not nested.
 5. A theme is CSS plus the metrics in `themes/index.ts`. No theme checks in views,
    except through `metrics`. Layers decide which rule wins, never specificity.
 6. An app can come from anyone. Its markup must not run code without consent

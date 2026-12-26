@@ -5,7 +5,7 @@ import type {ELK, ElkNode} from 'elkjs/lib/elk-api.js';
 import {isWidget} from '../host.ts';
 import {isPlugged, membersOf, type Doc} from '../model/doc.ts';
 import {groupById, hidden, nodeById} from '../state/document.ts';
-import {boxes, groupPad, wireViews, type Box} from '../view/geometry.ts';
+import {canvasBoxes, groupPad, type Box} from '../view/geometry.ts';
 
 /** A widget is a single file, too small for ELK's 1.6 MB: there it comes from a CDN. */
 async function startWorker(): Promise<Worker> {
@@ -60,7 +60,7 @@ function boxToElk(box: Box): ElkNode {
 }
 
 function toElk(current: Doc): ElkNode {
-  const visible = boxes.peek();
+  const visible = canvasBoxes.peek();
   const childrenOf = (group: string | undefined): ElkNode[] => {
     const items: {node: ElkNode; y: number; x: number}[] = [];
     for (const item of [...current.nodes, ...current.groups]) {
@@ -86,7 +86,7 @@ function toElk(current: Doc): ElkNode {
     // "Model order" is reading order on the canvas
     return items.sort((a, b) => a.x - b.x || a.y - b.y).map((item) => item.node);
   };
-  const edges = wireViews.peek().flatMap(({wire: {id, from, to}}) => {
+  const edges = current.wires.flatMap(({id, from, to}) => {
     if (!isPlugged(from) || !isPlugged(to)) return [];
     const boxOf = (node: string) => hidden.peek().get(node) ?? node;
     const [source, target] = [boxOf(from.node), boxOf(to.node)];
@@ -111,7 +111,7 @@ function toElk(current: Doc): ElkNode {
 export type Moves = Map<string, {dx: number; dy: number}>;
 
 export async function computeMoves(current: Doc): Promise<Moves> {
-  const visible = boxes.peek();
+  const visible = canvasBoxes.peek();
   // A failed start is tried again next time
   const kernel = await getElk().catch((error) => {
     elk = null;

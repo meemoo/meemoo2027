@@ -1,7 +1,8 @@
 import type {ComponentChildren} from 'preact';
 import {isWidget} from '../host.ts';
-import {tidy} from '../layout/tidy.ts';
-import {message, panel, type PanelName} from '../state/view.ts';
+import {tidyView} from '../layout/tidy.ts';
+import {inList, message, panel, type PanelName} from '../state/view.ts';
+import {showAs} from '../view/camera.ts';
 import {AppPanel} from './AppPanel.tsx';
 import {ImagesPanel} from './ImagesPanel.tsx';
 import {LibraryPanel} from './LibraryPanel.tsx';
@@ -35,7 +36,21 @@ export function Panels() {
             {name}
           </button>
         ))}
-        <button type="button" class="icon-split" title="arrange the nodes (L)" onClick={() => tidy()}>
+        <button
+          type="button"
+          class={`mode-switch ${inList.value ? 'icon-canvas' : 'icon-list'}`}
+          aria-label={inList.value ? 'show as canvas' : 'show as list'}
+          title={inList.value ? 'place the nodes freely, on a canvas (V)' : 'show the nodes as a list (V)'}
+          onClick={() => showAs(inList.peek() ? 'canvas' : 'list')}
+        >
+          <span>{inList.value ? 'canvas' : 'list'}</span>
+        </button>
+        <button
+          type="button"
+          class="icon-split tidy"
+          title={inList.value ? 'order the list along its wires (L)' : 'arrange the nodes (L)'}
+          onClick={() => tidyView()}
+        >
           tidy
         </button>
         {open && (

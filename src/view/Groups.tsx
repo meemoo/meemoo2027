@@ -2,11 +2,13 @@
 import type {GroupDoc} from '../model/doc.ts';
 import {setGroupLabel, toggleGroup} from '../state/commands.ts';
 import {doc, groupById, hidden} from '../state/document.ts';
-import {raise, selection, stack} from '../state/view.ts';
+import {inList, raise, selection, stack} from '../state/view.ts';
 import {classes, stop} from '../util.ts';
+import {Grip} from './Grip.tsx';
 import {PortRows} from './Ports.tsx';
 import {boxes, groupFrames} from './geometry.ts';
 import {placed, pressItem} from './moving.ts';
+import {carried} from './reorder.ts';
 
 /** Expanded groups: a labeled area behind their nodes. */
 export function GroupFrames() {
@@ -19,11 +21,16 @@ export function GroupFrames() {
         return (
           <div
             key={id}
-            class={classes('group-frame', selection.value.has(id) && 'selected')}
+            class={classes(
+              'group-frame',
+              selection.value.has(id) && 'selected',
+              carried.value.has(id) && 'carried'
+            )}
             data-group={id}
             style={placed(frame)}
           >
             <header class="group-title" onPointerDown={(event) => pressItem(event, id, true)}>
+              {inList.value && <Grip id={id} name={group.label || 'group'} />}
               <button
                 type="button"
                 class="collapse icon-down-open"
@@ -62,7 +69,11 @@ export function GroupBox({group}: {group: GroupDoc}) {
   const count = doc.value.nodes.filter((node) => hidden.value.get(node.id) === group.id).length;
   return (
     <div
-      class={classes('node group-box', selection.value.has(group.id) && 'selected')}
+      class={classes(
+        'node group-box',
+        selection.value.has(group.id) && 'selected',
+        carried.value.has(group.id) && 'carried'
+      )}
       data-group={group.id}
       style={{
         ...placed(box.frame),
@@ -72,6 +83,7 @@ export function GroupBox({group}: {group: GroupDoc}) {
       onPointerDown={(event) => pressItem(event, group.id, true)}
     >
       <header class="node-title">
+        {inList.value && <Grip id={group.id} name={group.label || 'group'} />}
         <span class="module-icon module-icon-subgraph-subgraph" />
         <span class="node-name">{group.label || 'group'}</span>
       </header>

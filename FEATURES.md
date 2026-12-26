@@ -11,13 +11,14 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
 | [Groups](#groups) | 5 | 0 | 0 | 1 |
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
+| [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 13 | 0 | 0 | 0 |
 | [Apps](#apps) | 8 | 1 | 0 | 5 |
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 3 | 1 | 0 | 0 |
-| **all** | **112** | **13** | **2** | **7** |
+| **all** | **117** | **13** | **2** | **7** |
 
 ## How the parts relate
 
@@ -67,7 +68,7 @@ flowchart LR
 
 ### Quality and release
 
-- [ ] `mobile` Try on real Android and iOS phones: wiring, scrubbing, panels, camera, motion permission
+- [ ] `mobile` Try on real Android and iOS phones: reordering, wiring, scrubbing, panels, camera, motion permission
 - [ ] `browsers` Try the editor and an exported page in real Firefox and Safari, desktop and mobile
 - [ ] `accessibility` Keyboard-only wiring: start a wire from a focused port, pick a target, confirm or cancel
 - [ ] `accessibility` Check focus order, contrast in each theme and screen reader names
@@ -198,8 +199,8 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | Wire runtime<br>`wire-runtime` *(new)* | &lt;mm-wire> connects ports, breaks feedback loops and reports its status. | [mm-graph.js](elements/mm-graph.js) [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Wiring plain HTML and foreign elements<br>`wire-html` *(new)* | Buttons, inputs, selects and elements with an mmManifest() have ports too. | [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
-| ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself; "run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) |
-| ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself: a canvas where there is room, a list on a phone. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 
 ## Wires
@@ -224,7 +225,7 @@ Seeing and editing what goes into a node.
 | --- | --- | --- | --- | --- |
 | ✅ | Every value in view<br>`port-values` *(new)* | Inputs show their current value, live. | [PortValue.tsx](src/view/PortValue.tsx) [elements.ts](src/runtime/elements.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | 🟡 | Edit values in place<br>`port-edit` | Text, scrubbing numbers, colors, choices, checkboxes and bangs. | [PortValue.tsx](src/view/PortValue.tsx) [TextField.tsx](src/view/TextField.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
-| ✅ | Port popover<br>`port-popover` | Name, type, description, value and wires of one port. | [Popover.tsx](src/view/Popover.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Port popover<br>`port-popover` | Name, type, description, value and wires of one port; connects without dragging. | [Popover.tsx](src/view/Popover.tsx) | [list.spec.ts](tests/editor/list.spec.ts) [wires.spec.ts](tests/editor/wires.spec.ts) |
 
 ## Groups
 
@@ -232,7 +233,7 @@ Nesting nodes; the subgraphs of 2012.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Collapse a group<br>`group-collapse` | A box with the ports that matter; the nodes keep running. | [Groups.tsx](src/view/Groups.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 | ✅ | Publish a port<br>`group-publish` | Show a port on the collapsed group without a wire: the input and output nodes of 2012. | [Popover.tsx](src/view/Popover.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 | ✅ | Name a group<br>`group-label` | Edited on the frame of the open group. | [Groups.tsx](src/view/Groups.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
@@ -246,7 +247,19 @@ Arranging the graph automatically.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | Tidy<br>`layout-once` *(new)* | ELK layout with real port positions, as one undoable step (L). | [tidy.ts](src/layout/tidy.ts) [elk.ts](src/layout/elk.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
-| ✅ | Keep tidy<br>`layout-continuous` *(new)* | Lays out again after every change of structure. | [tidy.ts](src/layout/tidy.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Keep tidy<br>`layout-continuous` *(new)* | Lays the canvas out again after every change of structure. | [tidy.ts](src/layout/tidy.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+
+## List
+
+The same document as one column, for phones and for reading along.
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | List or canvas<br>`list` *(new)* | One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running. | [list.ts](src/view/list.ts) [geometry.ts](src/view/geometry.ts) [camera.ts](src/view/camera.ts) [list.css](themes/base/list.css) | [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Reorder the list<br>`list-reorder` *(new)* | By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas. | [reorder.ts](src/view/reorder.ts) [Grip.tsx](src/view/Grip.tsx) [order.ts](src/model/order.ts) | [list.spec.ts](tests/editor/list.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Tidy the list<br>`list-tidy` *(new)* | Orders it along the wires, as one undoable step (L). | [order.ts](src/model/order.ts) [tidy.ts](src/layout/tidy.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Add to the list<br>`list-add` *(new)* | After the selected node, where it is dropped, or beside a loose wire's other end; on the canvas it gets a free spot. | [addNode.ts](src/view/addNode.ts) [QuickAdd.tsx](src/view/QuickAdd.tsx) | [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Wires in the list<br>`list-wires` *(new)* | Drawn beside the nodes, short ones inside. | [list.ts](src/view/list.ts) [paths.ts](src/view/paths.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
 
 ## Canvas and editing
 
@@ -277,7 +290,7 @@ Saving, opening and sharing.
 | ✅ | Save in the browser<br>`save-local` | Save, copy, list and delete; apps saved by 2012 are listed. | [apps.ts](src/storage/apps.ts) [savedApps.ts](src/storage/savedApps.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Name, title, description<br>`app-info` | Edited in the app panel. | [appParts.tsx](src/panels/appParts.tsx) [commands.ts](src/state/commands.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
-| ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Addresses<br>`router` | #example/, #local/, #gist/ and #new. | [router.ts](src/router.ts) [address.ts](src/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/storage/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
@@ -320,7 +333,7 @@ What must be true before people rely on it.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| 🟡 | Usable on a phone<br>`mobile` *(new)* | Touch pan and pinch, bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
+| 🟡 | Usable on a phone<br>`mobile` *(new)* | The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [list.spec.ts](tests/editor/list.spec.ts) [look.spec.ts](tests/editor/look.spec.ts) |
 | ⬜ | Firefox and Safari<br>`browsers` *(new)* | Tests run in desktop Chromium only. | [playwright.config.ts](playwright.config.ts) |  |
 | ⬜ | Accessibility pass<br>`accessibility` *(new)* | Ports and buttons are labeled, but wiring needs a pointer. | [Ports.tsx](src/view/Ports.tsx) [Wires.tsx](src/view/Wires.tsx) |  |
 | 🟡 | Publish the new app<br>`deployment` *(new)* | GitHub Pages served the old app from the repository root; this one needs a build. | [pages.yml](.github/workflows/pages.yml) [index.html](index.html) |  |

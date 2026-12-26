@@ -1,0 +1,135 @@
+/* Nodes one below the other. Same boxes as on the canvas; ports are all on the
+   left, large enough for a finger, and wires run beside them. */
+.canvas.list {
+  --row: 30px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.list .world {
+  width: 100%;
+}
+.list :is(.node-title, .group-title, .port) {
+  touch-action: pan-y;
+}
+
+.grip {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 7px 7px;
+  background-clip: content-box;
+  padding: 4px 9px;
+  opacity: 0.6;
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
+}
+/* Titles are low: reach a little beyond */
+.grip::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.grip:focus-visible {
+  opacity: 1;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.list .node-title {
+  overflow: visible;
+}
+
+.reordering :is(.node, .group-frame, .add-here):not(.carried) {
+  transition: top 160ms ease-out;
+}
+.reordering .carried {
+  opacity: 0.85;
+}
+/* They would arrive before their nodes do */
+.reordering .wires {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reordering :is(.node, .group-frame, .add-here):not(.carried) {
+    transition: none;
+  }
+}
+
+.list .ports {
+  font-size: 12px;
+}
+.list .port {
+  flex-direction: row;
+  padding: 0 6px 0 2px;
+}
+.list .hole {
+  left: -14px;
+  right: auto;
+  top: 0;
+  flex: none;
+  width: 30px;
+  height: var(--row);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.list .port:has(.hole) .label {
+  flex: 0 0 38%;
+}
+.list .port .plug {
+  display: none;
+}
+.list .port > :is(.value-text, .value-choice, .value-image, .value-color, .value-readout) {
+  height: calc(var(--row) - 4px);
+}
+.list .port > .value-bang {
+  height: calc(var(--row) - 6px);
+  padding: 0 14px;
+}
+.list .value-boolean {
+  width: 18px;
+  height: 18px;
+}
+.list .port :is(.value-text, .value-choice, .value-bang) {
+  font-size: 12px;
+}
+
+/* Close together, so thin in every theme */
+.list .wire-shadow {
+  stroke-width: 5;
+}
+.list .wire {
+  stroke-width: 3;
+}
+.list .wire-shine {
+  display: none;
+}
+.list .wire-hit {
+  stroke-width: 10;
+}
+.list .wire-group.selected .wire-shadow {
+  stroke-width: 9;
+}
+.list .loose .plug::before {
+  inset: -12px;
+}
+
+.list .resize {
+  cursor: ns-resize;
+}
+.list .resize::before {
+  content: '';
+  position: absolute;
+  inset: -14px -6px -6px -14px;
+}
+.add-here {
+  position: absolute;
+  height: 44px;
+  margin: 0;
+}

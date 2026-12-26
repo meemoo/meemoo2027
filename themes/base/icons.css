@@ -233,6 +233,14 @@
   content: '\2387';
   content: '\2387' / '';
 } /* '⎇' */
+.icon-list:before {
+  content: '\2630';
+  content: '\2630' / '';
+}
+.icon-canvas:before {
+  content: '\25f0';
+  content: '\25f0' / '';
+}
 .icon-cog:before {
   content: '\2699';
   content: '\2699' / '';

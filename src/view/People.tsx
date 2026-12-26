@@ -1,9 +1,11 @@
 import {others} from '../collab/people.ts';
-import {viewport} from '../state/view.ts';
+import {inList, viewport} from '../state/view.ts';
 
 /** Other people's pointers, in canvas positions but always the same size. */
 export function Pointers() {
   const {zoom} = viewport.value;
+  // They point at places on the canvas
+  if (inList.value) return null;
   return (
     <>
       {others.value.map(({frame, name, color, at, visible}) =>

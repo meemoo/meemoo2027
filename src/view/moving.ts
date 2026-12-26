@@ -2,20 +2,24 @@
 import {moveBy} from '../model/edits.ts';
 import {movingNodes} from '../state/commands.ts';
 import {beginGesture} from '../state/document.ts';
-import {select, selection, viewport} from '../state/view.ts';
+import {inList, select, selection, viewport} from '../state/view.ts';
 import type {Rect} from './geometry.ts';
-import {press, type Drag} from './gestures.ts';
+import {press, tap, type Drag} from './gestures.ts';
+import {reorder} from './reorder.ts';
 
 /** Selects on press, and moves the selection when dragged. */
 export function pressItem(event: PointerEvent, id: string, movable: boolean) {
   if (event.button) return;
   event.stopPropagation();
+  // A finger scrolls the list, unless it takes the grip
+  const grips = (event.target as Element).closest('.grip');
+  if (inList.peek() && event.pointerType === 'touch' && !grips) return tap(event, () => select([id]));
   const adds = event.shiftKey || event.ctrlKey || event.metaKey;
   const chosen = new Set(selection.peek());
   const was = chosen.has(id);
   if (adds) was ? chosen.delete(id) : chosen.add(id);
   if (adds || !was) select(adds ? chosen : [id]);
-  if (movable) press(event, {drag: () => moveSelection(event)});
+  if (movable) press(event, {drag: () => (inList.peek() ? reorder(event, id) : moveSelection(event))});
 }
 
 function moveSelection(start: PointerEvent): Drag {

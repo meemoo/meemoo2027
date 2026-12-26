@@ -164,3 +164,33 @@ test('tidy, themes, examples and asking the agent work in the sandbox [widget]',
   await expect(bob.locator('.node')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('one reorders the list while the other moves nodes on the canvas [collab] [list-reorder]', async ({
+  page,
+}) => {
+  const {frames, errors, shared} = await openFor(page, ['ada', 'bob'], start);
+  const [ada, bob] = frames;
+  await expect(nodeOf(ada, 'dot').locator('.port')).not.toHaveCount(0);
+  await ada.getByRole('button', {name: 'show as list'}).click();
+  // Each has a view of their own
+  await expect(bob.getByRole('button', {name: 'show as list'})).toBeVisible();
+  await expect(ada.getByRole('button', {name: 'move dot'})).toBeVisible();
+  const top = async (id: string) => (await nodeOf(ada, id).boundingBox())!.y;
+  // Without an order they follow the canvas
+  expect(await top('size')).toBeLessThan(await top('dot'));
+  await ada.getByRole('button', {name: 'move dot'}).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await top('dot')) < (await top('size'))).toBe(true);
+  await expect.poll(async () => (await shared())['node:dot'].order).toBeDefined();
+  const {x} = (await shared())['node:size'];
+  await drag(page, nodeOf(bob, 'size').locator('.node-name'), 0, 60);
+  await expect.poll(async () => (await shared())['node:size'].y).toBe(260);
+  expect((await shared())['node:size'].x).toBe(x);
+  expect(await top('dot')).toBeLessThan(await top('size'));
+  // Her undo takes back the order, not his move
+  await nodeOf(ada, 'dot').locator('.node-name').click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => (await top('size')) < (await top('dot'))).toBe(true);
+  expect((await shared())['node:size'].y).toBe(260);
+  expect(errors).toEqual([]);
+});

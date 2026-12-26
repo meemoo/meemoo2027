@@ -9,6 +9,10 @@
 //
 // A wire finds its ends by id inside its own graph. With an end missing it
 // waits ("pending"); it connects by itself once that element is ready.
+//
+// Elements flow like any markup. With <mm-graph layout="canvas"> they go to
+// their data-at="x,y", in their data-size="w,h", if the window has room for
+// that; on a phone they stay a list, in the order of the markup.
 import {addStyles} from './mm-element.js';
 import {portsOf, outputValue, deliver} from './lib/ports.js';
 
@@ -17,10 +21,16 @@ mm-graph { display: block; position: relative; }
 mm-wire { display: none; }
 mm-group { display: contents; }
 mm-group[collapsed] { display: none; }
-mm-graph[layout="canvas"] > *, mm-graph[layout="canvas"] mm-group > * {
-  position: absolute; box-sizing: border-box; overflow: auto;
+mm-graph[layout="canvas"] { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+mm-graph[layout="canvas"] [data-size] {
+  box-sizing: border-box; overflow: auto; flex: none; width: 100%; height: var(--mm-h);
 }
-mm-graph[layout="canvas"] mm-group { position: static; }
+mm-graph[layout="canvas"].mm-roomy {
+  padding: 0; min-width: var(--mm-w); min-height: var(--mm-h);
+}
+mm-graph.mm-roomy [data-at] {
+  position: absolute; left: var(--mm-x); top: var(--mm-y); width: var(--mm-w);
+}
 `;
 
 export class MmGraph extends HTMLElement {
@@ -37,6 +47,36 @@ export class MmGraph extends HTMLElement {
 
   connectedCallback() {
     addStyles(css);
+    if (this.getAttribute('layout') === 'canvas') this.place();
+  }
+
+  disconnectedCallback() {
+    this._room?.abort();
+  }
+
+  // Hands the places in the markup to the CSS above.
+  place() {
+    const read = (element, name) => (element.getAttribute(name) ?? '').split(',').map((n) => Number(n) || 0);
+    const set = (element, values) => {
+      for (const [name, value] of Object.entries(values))
+        element.style.setProperty(`--mm-${name}`, value + 'px');
+    };
+    let [right, bottom] = [0, 0];
+    for (const element of this.querySelectorAll('[data-at]')) {
+      const [x, y = 0] = read(element, 'data-at');
+      const [w, h = 0] = read(element, 'data-size');
+      set(element, {x, y, w, h});
+      if (element.closest('mm-group[collapsed]')) continue;
+      right = Math.max(right, x + w);
+      bottom = Math.max(bottom, y + h);
+    }
+    set(this, {w: right + 20, h: bottom + 20});
+    const room = matchMedia(`(min-width: ${Math.min(601, right)}px)`);
+    const show = () => this.classList.toggle('mm-roomy', room.matches);
+    this._room?.abort();
+    this._room = new AbortController();
+    room.addEventListener('change', show, {signal: this._room.signal});
+    show();
   }
 
   // The element with this id, ignoring graphs nested inside this one.

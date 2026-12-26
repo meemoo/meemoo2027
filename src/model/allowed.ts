@@ -12,7 +12,7 @@ export const isOwnTag = (tag: string) => isTag(tag) && tag.includes('-') && !tag
 
 /** No inline handlers, no form that leads elsewhere, and nothing the editor sets itself. */
 const isAttribute = (name: string) =>
-  /^[a-z][\w.-]*$/i.test(name) && !/^(on|form)|^(id|style|class|srcdoc)$/i.test(name);
+  /^[a-z][\w.-]*$/i.test(name) && !/^(on|form)|^(id|style|class|srcdoc|data-at|data-size)$/i.test(name);
 
 export const allowedAttributes = (attrs: Record<string, string>) =>
   Object.fromEntries(Object.entries(attrs).filter(([name]) => isAttribute(name)));

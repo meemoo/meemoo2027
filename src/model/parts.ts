@@ -1,6 +1,7 @@
 // Parts of documents: what copying takes, and adding one document to another.
 import {allIds, freshId, isPlugged, membersOf, wireId, type Doc, type End} from './doc.ts';
 import {putWire, tidyGroups} from './edits.ts';
+import {lastOrder} from './order.ts';
 import {neededSources, ownTag, retag} from './sources.ts';
 
 /** The part of a document that copying takes: chosen nodes, groups, wires between them. */
@@ -62,6 +63,8 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0): {doc: Doc; ids: stri
     taken.add(name);
     names.set(id, name);
   }
+  // In the list, after everything that is there
+  const shift = lastOrder(doc) - Math.min(0, ...[...part.nodes, ...part.groups].map((item) => item.order));
   const rename = (id: string) => names.get(id) ?? id;
   const group = (id?: string) => (id ? rename(id) : undefined);
   const end = (value: End): End =>
@@ -77,6 +80,7 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0): {doc: Doc; ids: stri
         group: group(node.group),
         x: node.x + dx,
         y: node.y + dy,
+        order: node.order + shift,
       })),
     ],
     groups: [
@@ -85,6 +89,7 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0): {doc: Doc; ids: stri
         ...item,
         id: rename(item.id),
         group: group(item.group),
+        order: item.order + shift,
         ports: item.ports.map((port) => ({...port, node: rename(port.node)})),
       })),
     ],

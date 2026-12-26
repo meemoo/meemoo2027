@@ -31,6 +31,11 @@
       "about": "Arranging the graph automatically."
     },
     {
+      "id": "list",
+      "title": "List",
+      "about": "The same document as one column, for phones and for reading along."
+    },
+    {
       "id": "canvas",
       "title": "Canvas and editing",
       "about": "Adding, moving, selecting and undoing."
@@ -688,7 +693,7 @@
       "area": "runtime",
       "id": "export-html",
       "title": "Save as one HTML page",
-      "about": "The page runs by itself; \"run as page\" previews it.",
+      "about": "The page runs by itself: a canvas where there is room, a list on a phone. \"Run as page\" previews it.",
       "status": "done",
       "since": "1.0",
       "code": [
@@ -811,7 +816,7 @@
       "area": "ports",
       "id": "port-popover",
       "title": "Port popover",
-      "about": "Name, type, description, value and wires of one port.",
+      "about": "Name, type, description, value and wires of one port; connects without dragging.",
       "status": "done",
       "since": "2012",
       "code": ["src/view/Popover.tsx"],
@@ -889,10 +894,55 @@
       "area": "layout",
       "id": "layout-continuous",
       "title": "Keep tidy",
-      "about": "Lays out again after every change of structure.",
+      "about": "Lays the canvas out again after every change of structure.",
       "status": "done",
       "since": "1.0",
       "code": ["src/layout/tidy.ts", "src/panels/ViewPanel.tsx"]
+    },
+    {
+      "area": "list",
+      "id": "list",
+      "title": "List or canvas",
+      "about": "One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/list.ts", "src/view/geometry.ts", "src/view/camera.ts", "themes/base/list.css"]
+    },
+    {
+      "area": "list",
+      "id": "list-reorder",
+      "title": "Reorder the list",
+      "about": "By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/reorder.ts", "src/view/Grip.tsx", "src/model/order.ts"]
+    },
+    {
+      "area": "list",
+      "id": "list-tidy",
+      "title": "Tidy the list",
+      "about": "Orders it along the wires, as one undoable step (L).",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/model/order.ts", "src/layout/tidy.ts"]
+    },
+    {
+      "area": "list",
+      "id": "list-add",
+      "title": "Add to the list",
+      "about": "After the selected node, where it is dropped, or beside a loose wire's other end; on the canvas it gets a free spot.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/addNode.ts", "src/view/QuickAdd.tsx"]
+    },
+    {
+      "area": "list",
+      "id": "list-wires",
+      "title": "Wires in the list",
+      "about": "Drawn beside the nodes, short ones inside.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/list.ts", "src/view/paths.ts"]
     },
     {
       "area": "canvas",
@@ -1278,11 +1328,13 @@
       "area": "quality",
       "id": "mobile",
       "title": "Usable on a phone",
-      "about": "Touch pan and pinch, bottom panel.",
+      "about": "The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel.",
       "status": "partial",
       "since": "1.0",
       "code": ["themes/base/panel.css", "src/view/navigation.ts"],
-      "todo": ["Try on real Android and iOS phones: wiring, scrubbing, panels, camera, motion permission"]
+      "todo": [
+        "Try on real Android and iOS phones: reordering, wiring, scrubbing, panels, camera, motion permission"
+      ]
     },
     {
       "area": "quality",

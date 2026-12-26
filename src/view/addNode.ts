@@ -1,10 +1,13 @@
 // Where new nodes come from, where they go, and how large they start.
-import type {Spot} from '../model/doc.ts';
+import {endOf, isPlugged, type Side, type Spot, type WireDoc} from '../model/doc.ts';
 import {srcToTag} from '../model/json.ts';
+import {listOf} from '../model/order.ts';
 import type {LibraryItem} from '../runtime/library.data.ts';
-import {addNodeAt} from '../state/commands.ts';
-import {viewport} from '../state/view.ts';
-import {canvasRef} from './camera.ts';
+import {addNodeAt, indexAfter} from '../state/commands.ts';
+import {doc} from '../state/document.ts';
+import {inList, selection, viewport} from '../state/view.ts';
+import {canvasRef, reveal} from './camera.ts';
+import {canvasBoxes, canvasFrames, list, overlaps} from './geometry.ts';
 
 /** What an address becomes: an image, an element from elsewhere, or a page. */
 export function addressToNode(address: string): {tag: string; attrs: Attrs} | null {
@@ -22,12 +25,59 @@ export function addressToNode(address: string): {tag: string; attrs: Attrs} | nu
 
 export type Attrs = Record<string, string>;
 
-/** Adds a node with its content at this spot on the canvas. */
-export const addAt = (tag: string, {x, y}: Spot, attrs: Attrs = {}) =>
-  addNodeAt(tag, {...sizeFor(tag), attrs, x: Math.round(x), y: Math.round(y)});
+/** A wire's loose end, and the port of the new node it goes into. */
+export interface Plug {
+  wire: WireDoc;
+  side: Side;
+  port: string;
+}
 
-/** Adds a node in the middle of the view; not quite, so that several don't hide each other. */
+/** Adds a node with its content at this spot on the canvas, or between the nodes here in the list. */
+export function addAt(tag: string, {x, y}: Spot, attrs: Attrs = {}, plug?: Plug): string {
+  if (!inList.peek())
+    return addNodeAt(tag, {...sizeFor(tag), attrs, x: Math.round(x), y: Math.round(y)}, plug);
+  // A node for a loose wire goes next to the one at its other end
+  const other = plug && endOf(plug.wire, plug.side === 'in' ? 'out' : 'in');
+  const after = other && isPlugged(other) ? indexAfter(other.node) : undefined;
+  if (after !== undefined) return addToList(tag, plug!.side === 'in' ? after : after - 1, attrs, plug);
+  const {boxes, frames} = list.peek();
+  const middles = listOf(doc.peek(), undefined).map((item) => {
+    const frame = boxes.get(item.id)?.frame ?? frames.get(item.id);
+    return frame ? frame.y + frame.h / 2 : 0;
+  });
+  return addToList(tag, middles.filter((middle) => middle < y).length, attrs, plug);
+}
+
+/** Adds a node at an index in the list; on the canvas it goes to a free spot near its neighbor there. */
+function addToList(tag: string, index: number, attrs: Attrs, plug?: Plug): string {
+  const {w, h} = sizeFor(tag);
+  const neighbor = listOf(doc.peek(), undefined)[Math.max(0, index - 1)];
+  const taken = [...canvasBoxes.peek().values()].map((box) => box.frame);
+  taken.push(...canvasFrames.peek().values());
+  const near =
+    neighbor && (canvasBoxes.peek().get(neighbor.id)?.frame ?? canvasFrames.peek().get(neighbor.id));
+  // The rows it will have; a guess, on the large side, if its kind has not loaded yet
+  const kind = customElements.get(tag) as Partial<Record<'inputs' | 'outputs', object>> | undefined;
+  const rows = (ports: object | undefined, guess: number) => (ports ? Object.keys(ports).length : guess) * 22;
+  const [above, below] = [rows(kind?.inputs, 12) + 40, rows(kind?.outputs, 4) + 20];
+  const room = {x: 100, y: 100, w: Math.max(w, 170) + 40, h: above + h + below};
+  if (near) {
+    room.x = plug?.side === 'out' ? near.x - room.w - 60 : near.x + near.w + 60;
+    room.y = near.y;
+    while (taken.some((frame) => overlaps(frame, room))) room.y += 40;
+  }
+  const at = {x: Math.round(room.x + 20), y: Math.round(room.y + above)};
+  const id = addNodeAt(tag, {w, h, attrs, ...at}, plug, index);
+  reveal(id);
+  return id;
+}
+
+/** Adds a node in the middle of the view; not quite, so that several don't hide each other. In the list it follows the selected one. */
 export function addInView(tag: string, attrs: Attrs = {}) {
+  if (inList.peek()) {
+    const [chosen] = selection.peek();
+    return addToList(tag, indexAfter(chosen) ?? listOf(doc.peek(), undefined).length, attrs);
+  }
   const canvas = canvasRef.current!;
   const {x, y, zoom} = viewport.peek();
   const {w, h} = sizeFor(tag);

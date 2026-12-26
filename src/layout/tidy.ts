@@ -2,12 +2,13 @@
 import {effect, signal} from '@preact/signals';
 import {storage} from '../host.ts';
 import {isPlugged, type Doc} from '../model/doc.ts';
+import {sortByFlow} from '../state/commands.ts';
 import {beginGesture, doc, receiving} from '../state/document.ts';
-import {say, session} from '../state/view.ts';
+import {inList, say, session} from '../state/view.ts';
 import {gesture} from '../view/gestures.ts';
 import {wireDrag} from '../view/wiring.ts';
 import {computeMoves, type Moves} from './elk.ts';
-import {boxes} from '../view/geometry.ts';
+import {canvasBoxes} from '../view/geometry.ts';
 
 /** True while nodes glide to their new places. */
 const gliding = signal(false);
@@ -38,8 +39,11 @@ const applyMoves = (current: Doc, moves: Moves, part = 1): Doc => {
   return next;
 };
 
+/** Puts what is on screen in order: the list along its wires, or the canvas. */
+export const tidyView = () => (inList.peek() ? sortByFlow() : tidy());
+
 let running = false;
-/** Lays the graph out once, as one undoable step. */
+/** Lays the canvas out once, as one undoable step. */
 export async function tidy(record = true) {
   if (running || doc.peek().nodes.length < 2) return;
   running = true;
@@ -64,7 +68,7 @@ export async function tidy(record = true) {
 
 /** Moves nodes smoothly, wires along with them. */
 function glide(moves: Moves, record: boolean): Promise<void> {
-  const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
+  const time = inList.peek() || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
   const step = beginGesture();
   gliding.value = true;
   return new Promise((resolve) => {
@@ -84,7 +88,7 @@ function glide(moves: Moves, record: boolean): Promise<void> {
 // --- continuous layout: when the shape of the graph changes, not its places
 
 const shape = () => {
-  const visible = [...boxes.value.values()];
+  const visible = [...canvasBoxes.value.values()];
   return JSON.stringify([
     session.value,
     visible.map(({id, frame, anchors}) => [id, frame.w, frame.h, anchors.size]),

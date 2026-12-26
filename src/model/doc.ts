@@ -20,6 +20,8 @@ export interface NodeDoc {
   y: number;
   w: number;
   h: number;
+  /** Place in the list, among what is in the same group; see order.ts. */
+  order: number;
   /** Attributes as in HTML: kebab-case names, string values. */
   attrs: Record<string, string>;
   group?: string;
@@ -45,6 +47,8 @@ export interface GroupDoc {
   collapsed: boolean;
   /** The group this one is in. */
   group?: string;
+  /** Place in the list, as for nodes. */
+  order: number;
   /** Ports shown on the collapsed group even without a wire. */
   ports: GroupPort[];
 }

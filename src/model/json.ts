@@ -82,6 +82,7 @@ export function fromJson(graph: LegacyGraph): Doc {
             id: group,
             label: state.label ?? 'subgraph',
             collapsed: true,
+            order: 0,
             ports: inner.ports,
           },
           ...inner.doc.groups.map((item) => ({
@@ -117,7 +118,7 @@ export function fromJson(graph: LegacyGraph): Doc {
     ids.set(legacyId, id);
     doc = {
       ...doc,
-      nodes: [...doc.nodes, {id, tag: element.tag, x, y, w, h, attrs: allowedAttributes(attrs)}],
+      nodes: [...doc.nodes, {id, tag: element.tag, x, y, w, h, order: 0, attrs: allowedAttributes(attrs)}],
     };
   });
 
@@ -131,7 +132,9 @@ export function fromJson(graph: LegacyGraph): Doc {
     const [from, to] = [end(source), end(target)];
     if (from && to) doc = putWire(doc, {id: wireId(doc), from, to, color: nextColor(doc)});
   }
-  return tidyGroups(doc);
+  // It had no list: that follows the canvas until someone arranges it
+  const unordered = <T extends {order: number}>(item: T): T => ({...item, order: 0});
+  return tidyGroups({...doc, nodes: doc.nodes.map(unordered), groups: doc.groups.map(unordered)});
 }
 
 /** Finds the relays that stand for a subgraph's input and output nodes. */

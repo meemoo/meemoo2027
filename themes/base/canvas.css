@@ -185,6 +185,10 @@ mm-graph.nodes {
   width: 14px;
   height: 6px;
 }
+.popover-connect {
+  width: 100%;
+  margin-top: 8px;
+}
 .popover-publish {
   display: block;
   margin-top: 8px;

@@ -23,6 +23,7 @@ import {
   ungroup,
   updateGroup,
 } from '../model/edits.ts';
+import {ancestorIn, itemById, listOf, orderByFlow, placeAt} from '../model/order.ts';
 import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
 import {merge, pick} from '../model/parts.ts';
@@ -63,12 +64,15 @@ export const movingNodes = (ids: Iterable<string>) => {
 export function addNodeAt(
   tag: string,
   at: Partial<NodeDoc>,
-  plug?: {wire: WireDoc; side: Side; port: string}
+  plug?: {wire: WireDoc; side: Side; port: string},
+  /** Where in the list; without it, at the end. */
+  index?: number
 ): string {
   let id = '';
   edit((current) => {
     const added = addNode(current, tag, at);
     id = added.id;
+    if (index !== undefined) added.doc = placeAt(added.doc, id, index);
     if (!plug) return added.doc;
     const end = {node: id, port: plug.port};
     return putWire(added.doc, {...plug.wire, ...(plug.side === 'in' ? {to: end} : {from: end})});
@@ -130,6 +134,32 @@ export function rename(id: string, name: string): string | undefined {
 
 export const nudge = (dx: number, dy: number) =>
   edit((current) => moveBy(current, movingNodes(selection.peek()), dx, dy), 'nudge');
+
+/** Moves what is selected up (-1) or down (1) in the list. False if there is nothing to move. */
+export function shift(step: 1 | -1): boolean {
+  const chosen = [...selection.peek()].filter((id) => itemById(doc.peek(), id));
+  if (!chosen.length) return false;
+  edit((current) => {
+    const inOrder = [...new Set(chosen.map((id) => itemById(current, id)!.group))]
+      .flatMap((group) => listOf(current, group).map((item) => item.id))
+      .filter((id) => chosen.includes(id));
+    return (step > 0 ? inOrder.reverse() : inOrder).reduce((next, id) => {
+      const list = listOf(next, itemById(next, id)!.group).map((item) => item.id);
+      const to = list.indexOf(id) + step;
+      // At the end, or behind another that is
+      return !list[to] || chosen.includes(list[to]) ? next : placeAt(next, id, to);
+    }, current);
+  }, 'shift');
+  return true;
+}
+
+export const sortByFlow = () => edit(orderByFlow);
+
+/** Index in the list just after the item that is, or holds, this node; undefined if there is none. */
+export function indexAfter(id: string | undefined): number | undefined {
+  const item = id && ancestorIn(doc.peek(), id, undefined);
+  return item ? listOf(doc.peek(), undefined).indexOf(item) + 1 : undefined;
+}
 
 export const selectAll = () =>
   select([...doc.peek().nodes, ...doc.peek().groups].filter((item) => !item.group).map((item) => item.id));

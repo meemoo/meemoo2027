@@ -16,7 +16,6 @@
 html, body { margin: 0; min-height: 100%; }
 body { font: 12px Verdana, "DejaVu Sans", sans-serif; }
 * { box-sizing: border-box; }
-mm-graph { min-width: 1342px; min-height: 781px; }
 /* Blender's dark widgets; also part of exported pages */
 [data-theme='blender'] {
   background: #1d1d1d;
@@ -77,16 +76,16 @@ mm-graph { min-width: 1342px; min-height: 781px; }
 <body>
 
 <mm-graph layout="canvas" data-title="Lissajous" data-description="One clock, two sines, one curve. Press draw, then change the ratios." data-author="meemoo" data-url="lissajous" data-theme="blender">
-  <mm-ui-button id="draw" label="draw" key="d" style="left:20px;top:20px;width:140px;height:60px"></mm-ui-button>
-  <mm-ui-hslider id="ratio-x" value="3" min="1" max="9" step="1" style="left:20px;top:100px;width:200px;height:50px"></mm-ui-hslider>
-  <mm-ui-hslider id="ratio-y" value="4" min="1" max="9" step="1" style="left:20px;top:160px;width:200px;height:50px"></mm-ui-hslider>
-  <mm-image-trails id="curve" style="left:240px;top:20px;width:400px;height:400px"></mm-image-trails>
+  <mm-ui-button id="draw" label="draw" key="d" data-at="20,20" data-size="140,60"></mm-ui-button>
+  <mm-ui-hslider id="ratio-x" value="3" min="1" max="9" step="1" data-at="20,100" data-size="200,50"></mm-ui-hslider>
+  <mm-ui-hslider id="ratio-y" value="4" min="1" max="9" step="1" data-at="20,160" data-size="200,50"></mm-ui-hslider>
+  <mm-image-trails id="curve" data-at="240,20" data-size="400,400"></mm-image-trails>
   <mm-group id="sines" label="two sines" collapsed data-ports="in:across:x:time in:across:y:x%20ratio in:down:x:time%20too in:down:y:y%20ratio out:across:equals:x out:down:equals:y">
-    <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop style="left:352px;top:285px;width:240px;height:200px"></mm-time-tween>
-    <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" style="left:702px;top:441px;width:160px;height:110px"></mm-image-circle>
-    <mm-image-transform id="paper" width="400" height="400" style="left:982px;top:522px;width:220px;height:220px"></mm-image-transform>
-    <mm-util-math id="across" equation="180*sin(x*y)" style="left:702px;top:721px;width:200px;height:40px"></mm-util-math>
-    <mm-util-math id="down" equation="180*cos(x*y)" style="left:1122px;top:721px;width:200px;height:40px"></mm-util-math>
+    <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop data-at="352,285" data-size="240,200"></mm-time-tween>
+    <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" data-at="702,441" data-size="160,110"></mm-image-circle>
+    <mm-image-transform id="paper" width="400" height="400" data-at="982,522" data-size="220,220"></mm-image-transform>
+    <mm-util-math id="across" equation="180*sin(x*y)" data-at="702,721" data-size="200,40"></mm-util-math>
+    <mm-util-math id="down" equation="180*cos(x*y)" data-at="1122,721" data-size="200,40"></mm-util-math>
   </mm-group>
   <mm-wire from="draw" out="bang" to="clock" in="start" color="#FF9292"></mm-wire>
   <mm-wire from="draw" out="bang" to="curve" in="clear" color="#00C2EE"></mm-wire>
@@ -801,6 +800,10 @@ const {portsOf, outputValue, deliver} = $ports;
 //
 // A wire finds its ends by id inside its own graph. With an end missing it
 // waits ("pending"); it connects by itself once that element is ready.
+//
+// Elements flow like any markup. With <mm-graph layout="canvas"> they go to
+// their data-at="x,y", in their data-size="w,h", if the window has room for
+// that; on a phone they stay a list, in the order of the markup.
 
 
 
@@ -809,10 +812,16 @@ mm-graph { display: block; position: relative; }
 mm-wire { display: none; }
 mm-group { display: contents; }
 mm-group[collapsed] { display: none; }
-mm-graph[layout="canvas"] > *, mm-graph[layout="canvas"] mm-group > * {
-  position: absolute; box-sizing: border-box; overflow: auto;
+mm-graph[layout="canvas"] { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+mm-graph[layout="canvas"] [data-size] {
+  box-sizing: border-box; overflow: auto; flex: none; width: 100%; height: var(--mm-h);
 }
-mm-graph[layout="canvas"] mm-group { position: static; }
+mm-graph[layout="canvas"].mm-roomy {
+  padding: 0; min-width: var(--mm-w); min-height: var(--mm-h);
+}
+mm-graph.mm-roomy [data-at] {
+  position: absolute; left: var(--mm-x); top: var(--mm-y); width: var(--mm-w);
+}
 `;
 
 class MmGraph extends HTMLElement {
@@ -829,6 +838,36 @@ class MmGraph extends HTMLElement {
 
   connectedCallback() {
     addStyles(css);
+    if (this.getAttribute('layout') === 'canvas') this.place();
+  }
+
+  disconnectedCallback() {
+    this._room?.abort();
+  }
+
+  // Hands the places in the markup to the CSS above.
+  place() {
+    const read = (element, name) => (element.getAttribute(name) ?? '').split(',').map((n) => Number(n) || 0);
+    const set = (element, values) => {
+      for (const [name, value] of Object.entries(values))
+        element.style.setProperty(`--mm-${name}`, value + 'px');
+    };
+    let [right, bottom] = [0, 0];
+    for (const element of this.querySelectorAll('[data-at]')) {
+      const [x, y = 0] = read(element, 'data-at');
+      const [w, h = 0] = read(element, 'data-size');
+      set(element, {x, y, w, h});
+      if (element.closest('mm-group[collapsed]')) continue;
+      right = Math.max(right, x + w);
+      bottom = Math.max(bottom, y + h);
+    }
+    set(this, {w: right + 20, h: bottom + 20});
+    const room = matchMedia(`(min-width: ${Math.min(601, right)}px)`);
+    const show = () => this.classList.toggle('mm-roomy', room.matches);
+    this._room?.abort();
+    this._room = new AbortController();
+    room.addEventListener('change', show, {signal: this._room.signal});
+    show();
   }
 
   // The element with this id, ignoring graphs nested inside this one.

@@ -232,7 +232,16 @@ figcaption {
     justify-content: space-between;
   }
   /* Words only: all of them fit */
-  .panel-tabs button:not(.icon-cancel)::before {
+  .panel-tabs button:not(.icon-cancel, .mode-switch)::before {
     display: none;
+  }
+  /* This one only has room for its icon */
+  .panel-tabs .mode-switch span,
+  .panel.open .tidy {
+    display: none;
+  }
+  .panel-tabs .icon-cancel {
+    position: sticky;
+    right: 0;
   }
 }

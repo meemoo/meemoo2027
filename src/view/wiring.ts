@@ -16,8 +16,9 @@ import {
 import {putWire} from '../model/edits.ts';
 import {baseType, findPort, fits, isNumeric, portsSignal} from '../runtime/elements.ts';
 import {doc, edit} from '../state/document.ts';
-import {quickAdd, select} from '../state/view.ts';
-import {isOverCanvas, toCanvas} from './camera.ts';
+import {inList, quickAdd, select} from '../state/view.ts';
+import {isOverCanvas, scrollAtEdges, toCanvas} from './camera.ts';
+import {anchorOf, canvasBoxes, wireViews} from './geometry.ts';
 import {elementUnder, type Drag} from './gestures.ts';
 
 export interface WireDrag {
@@ -100,6 +101,12 @@ function bestPort(node: string, drag: WireDrag): PortRef | null {
   return best && {node, port: best.name};
 }
 
+/** Where a loose end goes on the canvas when it was dropped in the list: near its other end. */
+function looseSpot(fixed: End, side: Side): Spot {
+  const {x, y} = anchorOf(fixed, side === 'in' ? 'out' : 'in', canvasBoxes.peek()) ?? {x: 100, y: 100};
+  return {x: x + (side === 'in' ? 70 : -70), y: y + 60};
+}
+
 /**
  * Takes one end of a wire in hand; the other stays at `fixed`. `side` is the
  * kind of port the moving end looks for. Without a `wire`, a new one is made.
@@ -116,7 +123,7 @@ export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: Wire
     target: null,
   };
   wireDrag.value = drag;
-  return {
+  return scrollAtEdges({
     move(event) {
       const current = wireDrag.peek()!;
       wireDrag.value = {
@@ -130,7 +137,8 @@ export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: Wire
       wireDrag.value = null;
       // Dropped back on the toolbar or a panel: leave everything as it was
       if (!target && !isOverCanvas(event)) return;
-      const end: End = target ?? {x: Math.round(at.x), y: Math.round(at.y)};
+      const {x, y} = inList.peek() ? looseSpot(fixed, side) : at;
+      const end: End = target ?? {x: Math.round(x), y: Math.round(y)};
       const id = wire?.id ?? wireId(doc.peek());
       edit((current) =>
         putWire(current, {
@@ -145,13 +153,13 @@ export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: Wire
     cancel() {
       wireDrag.value = null;
     },
-  };
+  });
 }
 
 /** Asks for a node to plug the loose end into. */
 export function askForNode(wire: WireDoc) {
-  const loose = isPlugged(wire.to) ? wire.from : wire.to;
-  if (!isPlugged(loose)) quickAdd.value = {...loose, wire: wire.id};
+  const view = wireViews.peek().find((item) => item.wire.id === wire.id);
+  if (view) quickAdd.value = {...(isPlugged(wire.to) ? view.from : view.to), wire: wire.id};
 }
 
 /** Color of a wire in this theme. */

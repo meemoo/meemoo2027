@@ -2,7 +2,7 @@ import {theme} from '../../themes/index.ts';
 import {samePort, type Side} from '../model/doc.ts';
 import {baseType} from '../runtime/elements.ts';
 import {doc} from '../state/document.ts';
-import {popover, select} from '../state/view.ts';
+import {inList, popover, select} from '../state/view.ts';
 import {classes, stop} from '../util.ts';
 import {PortValue} from './PortValue.tsx';
 import {anchorOf, type Box, type PortView} from './geometry.ts';
@@ -24,9 +24,13 @@ function PortRow({view}: {view: PortView}) {
     event.stopPropagation();
     if (event.button) return;
     // In themes without separate plugs, pulling at a plugged input unplugs it
-    if (side === 'in' && wires.length && theme.peek().metrics.wire !== 'cable') return unplug(event);
+    if (side === 'in' && wires.length && (inList.peek() || theme.peek().metrics.wire !== 'cable'))
+      return unplug(event);
     press(event, {drag: () => dragWire(event, side === 'in' ? 'out' : 'in', {node, port: port.name}, null)});
   };
+  /** Beside the hole a finger scrolls the list. */
+  const fromLabel = (event: PointerEvent) =>
+    inList.peek() && event.pointerType === 'touch' ? event.stopPropagation() : newWire(event);
   const unplug = (event: PointerEvent) => {
     event.stopPropagation();
     const wire = wires.at(-1);
@@ -60,7 +64,7 @@ function PortRow({view}: {view: PortView}) {
         onPointerDown={newWire}
         onClick={open}
       />
-      <span class="label" onPointerDown={newWire} onClick={open}>
+      <span class="label" onPointerDown={fromLabel} onClick={open}>
         {label}
       </span>
       {side === 'in' && <PortValue node={node} port={port} />}

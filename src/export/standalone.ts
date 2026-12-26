@@ -39,9 +39,6 @@ export async function standalone(source: Doc, look: Theme = theme.peek()): Promi
   const controls = (await styles[`../../themes/${look.id}/controls.css`]?.()) ?? '';
   const elsewhere = [...new Set(doc.nodes.map((node) => node.attrs['data-module']).filter(Boolean))];
   const {title, description, author} = doc.info;
-  // Room for everything, whatever its position on the canvas
-  const width = Math.max(0, ...doc.nodes.map((node) => node.x + node.w)) + 20;
-  const height = Math.max(0, ...doc.nodes.map((node) => node.y + node.h)) + 20;
 
   return `<!doctype html>
 <html lang="en" data-theme="${look.id}">
@@ -56,8 +53,7 @@ ${author ? `<meta name="author" content="${escape(author)}">\n` : ''}<meta name=
   right below; the code that runs them follows. Open this file in the editor at
   https://app.meemoo.org/ to change it (drop it on the canvas).
 -->
-<style>${pageCss}mm-graph { min-width: ${Math.ceil(width)}px; min-height: ${Math.ceil(height)}px; }
-${controls}</style>
+<style>${pageCss}${controls}</style>
 </head>
 <body>
 

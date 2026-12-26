@@ -1,9 +1,9 @@
 import {setTheme, theme, themes} from '../../themes/index.ts';
-import {autoLayout, tidy} from '../layout/tidy.ts';
+import {autoLayout, tidyView} from '../layout/tidy.ts';
 import {groupSelected, ungroupSelected} from '../state/commands.ts';
 import {canRedo, canUndo, groupById, nodeById, redo, undo} from '../state/document.ts';
-import {viewport, selection} from '../state/view.ts';
-import {fit, zoomBy} from '../view/camera.ts';
+import {inList, viewport, selection} from '../state/view.ts';
+import {fit, showAs, zoomBy} from '../view/camera.ts';
 
 export function ViewPanel() {
   const chosen = [...selection.value];
@@ -30,8 +30,21 @@ export function ViewPanel() {
         ))}
       </div>
       <h2>Layout</h2>
+      <div class="buttons" role="radiogroup" aria-label="layout">
+        {(['list', 'canvas'] as const).map((name) => (
+          <label key={name}>
+            <input
+              type="radio"
+              name="layout"
+              checked={inList.value === (name === 'list')}
+              onChange={() => showAs(name)}
+            />
+            {name}
+          </label>
+        ))}
+      </div>
       <div class="buttons">
-        <button type="button" class="icon-split" onClick={() => tidy()}>
+        <button type="button" class="icon-split" onClick={() => tidyView()}>
           tidy once
         </button>
         <label>
@@ -40,24 +53,28 @@ export function ViewPanel() {
             checked={autoLayout.value}
             onChange={(event) => (autoLayout.value = event.currentTarget.checked)}
           />
-          keep tidy
+          keep the canvas tidy
         </label>
       </div>
-      <h2>Zoom</h2>
-      <div class="buttons">
-        <button type="button" aria-label="zoom out" onClick={() => zoomBy(1 / 1.25)}>
-          −
-        </button>
-        <button type="button" onClick={() => zoomBy(1 / viewport.peek().zoom)}>
-          {Math.round(viewport.value.zoom * 100)}%
-        </button>
-        <button type="button" aria-label="zoom in" onClick={() => zoomBy(1.25)}>
-          +
-        </button>
-        <button type="button" onClick={() => fit()}>
-          show all
-        </button>
-      </div>
+      {!inList.value && (
+        <>
+          <h2>Zoom</h2>
+          <div class="buttons">
+            <button type="button" aria-label="zoom out" onClick={() => zoomBy(1 / 1.25)}>
+              −
+            </button>
+            <button type="button" onClick={() => zoomBy(1 / viewport.peek().zoom)}>
+              {Math.round(viewport.value.zoom * 100)}%
+            </button>
+            <button type="button" aria-label="zoom in" onClick={() => zoomBy(1.25)}>
+              +
+            </button>
+            <button type="button" onClick={() => fit()}>
+              show all
+            </button>
+          </div>
+        </>
+      )}
       <h2>Edit</h2>
       <div class="buttons">
         <button type="button" disabled={!canUndo.value} onClick={undo}>
@@ -91,7 +108,9 @@ export function ViewPanel() {
           <dt>Delete</dt>
           <dd>remove nodes or wires</dd>
           <dt>arrows, with Shift</dt>
-          <dd>move by 1 or 10</dd>
+          <dd>move by 1 or 10; in the list, reorder</dd>
+          <dt>V</dt>
+          <dd>list or canvas</dd>
           <dt>L, F</dt>
           <dd>tidy, show all</dd>
           <dt>wheel, ⌘/Ctrl wheel</dt>

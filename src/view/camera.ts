@@ -1,8 +1,20 @@
 // What part of the canvas shows, and conversions between it and the screen.
+import {batch} from '@preact/signals';
 import type {Spot} from '../model/doc.ts';
-import {viewport} from '../state/view.ts';
-import {bounds, boxes} from './geometry.ts';
-import {elementUnder} from './gestures.ts';
+import {hidden} from '../state/document.ts';
+import {
+  inList,
+  mode,
+  popover,
+  quickAdd,
+  selection,
+  setMode,
+  viewport,
+  type Mode,
+  type Viewport,
+} from '../state/view.ts';
+import {bounds, boxes, groupFrames} from './geometry.ts';
+import {elementUnder, type Drag} from './gestures.ts';
 
 /** The canvas element. */
 export const canvasRef: {current: HTMLElement | null} = {current: null};
@@ -12,7 +24,7 @@ export function toCanvas(event: {clientX: number; clientY: number}): Spot {
   const {x, y, zoom} = viewport.peek();
   return {
     x: (event.clientX - box.left - x) / zoom,
-    y: (event.clientY - box.top - y) / zoom,
+    y: (event.clientY - box.top - y + (canvasRef.current?.scrollTop ?? 0)) / zoom,
   };
 }
 
@@ -23,6 +35,7 @@ const clampZoom = (zoom: number) => Math.min(3, Math.max(0.1, zoom));
 
 /** Zooms so that the point under the pointer stays put. */
 export function zoomAt(clientX: number, clientY: number, factor: number) {
+  if (inList.peek()) return;
   const box = canvasRef.current!.getBoundingClientRect();
   const {x, y, zoom} = viewport.peek();
   const next = clampZoom(zoom * factor);
@@ -45,6 +58,11 @@ export function zoomBy(factor: number) {
 export function fit(readable = false) {
   const canvas = canvasRef.current;
   if (!canvas) return;
+  if (inList.peek()) {
+    onCanvas = null;
+    canvas.scrollTo({top: 0});
+    return;
+  }
   const {x, y, w, h} = bounds.peek();
   if (!w && !h) {
     viewport.value = {x: 0, y: 0, zoom: 1};
@@ -62,8 +80,43 @@ export function fit(readable = false) {
   };
 }
 
-/** Moves the canvas just enough to show this node. */
-export function reveal(id: string) {
+/** Where the canvas was when the list took its place; null if it has not shown this app yet. */
+let onCanvas: Viewport | null = null;
+
+/** Changes between list and canvas. What is selected stays in view. */
+export function showAs(next: Mode) {
+  if (next === mode.peek()) return;
+  batch(() => {
+    popover.value = null;
+    quickAdd.value = null;
+    if (next === 'list') onCanvas = viewport.peek();
+    setMode(next);
+    viewport.value = {x: 0, y: 0, zoom: 1};
+  });
+  if (next === 'canvas') {
+    canvasRef.current?.scrollTo({top: 0});
+    if (onCanvas) viewport.value = onCanvas;
+    else fit(true);
+  }
+  const [chosen] = selection.peek();
+  if (chosen) reveal(chosen);
+}
+
+/** Moves the canvas, or scrolls the list, just enough to show this node. */
+export function reveal(node: string) {
+  const id = hidden.peek().get(node) ?? node;
+  if (inList.peek()) {
+    // Once the page has room for it
+    requestAnimationFrame(() => {
+      const canvas = canvasRef.current;
+      const frame = boxes.peek().get(id)?.frame ?? groupFrames.peek().get(id);
+      if (!canvas || !frame) return;
+      const {scrollTop: top, clientHeight: room} = canvas;
+      if (frame.y < top + 40 || frame.y + Math.min(frame.h, room - 80) > top + room)
+        canvas.scrollTo({top: frame.y - 56});
+    });
+    return;
+  }
   const [canvas, box] = [canvasRef.current, boxes.peek().get(id)];
   if (!canvas || !box) return;
   const {x, y, zoom} = viewport.peek();
@@ -75,5 +128,44 @@ export function reveal(id: string) {
     zoom,
     x: x + shift(box.frame.x * zoom + x, box.frame.w * zoom, canvas.clientWidth),
     y: y + shift(box.frame.y * zoom + y, box.frame.h * zoom, canvas.clientHeight),
+  };
+}
+
+/** Scrolls the list while something is dragged along its upper or lower edge. */
+export function scrollAtEdges(drag: Drag): Drag {
+  let last: PointerEvent | null = null;
+  let frame = 0;
+  const scroll = () => {
+    frame = 0;
+    const canvas = canvasRef.current;
+    if (!canvas || !last || !inList.peek()) return;
+    const {top, bottom} = canvas.getBoundingClientRect();
+    const [above, below] = [top + 70 - last.clientY, last.clientY - (bottom - 70)];
+    const speed = above > 0 ? -above : below > 0 ? below : 0;
+    if (!speed) return;
+    const before = canvas.scrollTop;
+    canvas.scrollBy({top: Math.max(-70, Math.min(70, speed)) / 5});
+    if (canvas.scrollTop === before) return;
+    drag.move(last);
+    frame = requestAnimationFrame(scroll);
+  };
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    last = null;
+  };
+  return {
+    move(event) {
+      last = event;
+      drag.move(event);
+      frame ||= requestAnimationFrame(scroll);
+    },
+    end(event) {
+      stop();
+      drag.end?.(event);
+    },
+    cancel() {
+      stop();
+      drag.cancel?.();
+    },
   };
 }

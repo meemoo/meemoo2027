@@ -3,11 +3,11 @@ import {isPlugged, type Side} from '../model/doc.ts';
 import {loadElement, type Port} from '../runtime/elements.ts';
 import {iconOf, items, search} from '../runtime/library.ts';
 import {builtInTags} from '../runtime/modules.ts';
-import {addNodeAt} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
-import {quickAdd} from '../state/view.ts';
+import {inList, quickAdd} from '../state/view.ts';
 import {stop} from '../util.ts';
-import {addressToNode, attrsOf, type Attrs, sizeFor} from './addNode.ts';
+import {addAt, addressToNode, attrsOf, type Attrs} from './addNode.ts';
+import {listRoom} from './list.ts';
 import {bestFit, typeAt} from './wiring.ts';
 
 /** Search at a spot on the canvas. From a loose wire it offers what fits. */
@@ -65,8 +65,8 @@ function Search({x, y, wire: id}: {x: number; y: number; wire?: string}) {
     await loadElement(tag);
     const port = loose && fitOf(tag, loose);
     // To the right of the search box's corner, so that a wire has room to arrive
-    const node = {...sizeFor(tag), attrs, x: Math.round(x + 170), y: Math.round(y)};
-    addNodeAt(tag, node, port ? {wire: loose.wire, side: loose.side, port: port.name} : undefined);
+    const plug = port ? {wire: loose.wire, side: loose.side, port: port.name} : undefined;
+    addAt(tag, {x: x + 170, y}, attrs, plug);
   };
   const submit = () => {
     const item = results[at];
@@ -75,8 +75,9 @@ function Search({x, y, wire: id}: {x: number; y: number; wire?: string}) {
     if (node) add(node.tag, node.attrs);
   };
 
+  const left = inList.value ? Math.max(8, Math.min(x, listRoom.value - 300)) : x;
   return (
-    <div class="quick-add" style={{left: `${x}px`, top: `${y}px`}} onPointerDown={stop}>
+    <div class="quick-add" style={{left: `${left}px`, top: `${y}px`}} onPointerDown={stop}>
       <input
         ref={input}
         type="text"

@@ -1,20 +1,14 @@
 // HTML is the file format. An app is an <mm-graph> with its nodes, groups and
-// wires; what only the editor needs is in inline positions and data-*
-// attributes, so the same markup runs as a page and opens in the editor.
+// wires, so the same markup runs as a page and opens in the editor.
+//
+// It holds two arrangements, neither of them as CSS. The order of the markup
+// is the list. Places on the canvas are data: data-at="x,y" data-size="w,h",
+// which <mm-graph layout="canvas"> reads where there is room for a canvas.
 import {safeDecode} from '../util.ts';
 import {allowedAttributes, isOwnTag, isTag} from './allowed.ts';
-import {
-  baseName,
-  emptyDoc,
-  isPlugged,
-  nextColor,
-  uniqueId,
-  type Doc,
-  type End,
-  type NodeDoc,
-  type Side,
-} from './doc.ts';
+import {baseName, emptyDoc, isPlugged, nextColor, uniqueId, type Doc, type End, type Side} from './doc.ts';
 import {tidyGroups} from './edits.ts';
+import {isGroup, listOf} from './order.ts';
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -35,16 +29,18 @@ function tag(name: string, attributes: Attributes, inner = ''): string {
 const sourceType = 'text/mm-source';
 
 const round = (n: number) => String(Math.round(n * 10) / 10);
-const boxStyle = ({x, y, w, h}: NodeDoc) =>
-  `left:${round(x)}px;top:${round(y)}px;width:${round(w)}px;height:${round(h)}px`;
+const pair = (a: number, b: number) => `${round(a)},${round(b)}`;
 
 export function toHtml(doc: Doc, extra: Attributes = {}): string {
   const inGroup = (group: string | undefined, depth: number): string => {
     const pad = '  '.repeat(depth);
-    const groups = doc.groups
-      .filter((item) => item.group === group)
-      .map(
-        (item) =>
+    return listOf(doc, group)
+      .map((item) => {
+        if (!isGroup(item)) {
+          const {id, attrs, x, y, w, h} = item;
+          return pad + tag(item.tag, {id, ...attrs, 'data-at': pair(x, y), 'data-size': pair(w, h)}) + '\n';
+        }
+        return (
           pad +
           tag(
             'mm-group',
@@ -62,18 +58,16 @@ export function toHtml(doc: Doc, extra: Attributes = {}): string {
             '\n' + inGroup(item.id, depth + 1) + pad
           ) +
           '\n'
-      );
-    const nodes = doc.nodes
-      .filter((node) => node.group === group)
-      .map((node) => pad + tag(node.tag, {id: node.id, ...node.attrs, style: boxStyle(node)}) + '\n');
-    return [...nodes, ...groups].join('');
+        );
+      })
+      .join('');
   };
   const wires = doc.wires.map((wire) => {
     const ends: Attributes = {};
     if (isPlugged(wire.from)) Object.assign(ends, {from: wire.from.node, out: wire.from.port});
-    else ends['data-from'] = `${round(wire.from.x)},${round(wire.from.y)}`;
+    else ends['data-from'] = pair(wire.from.x, wire.from.y);
     if (isPlugged(wire.to)) Object.assign(ends, {to: wire.to.node, in: wire.to.port});
-    else ends['data-to'] = `${round(wire.to.x)},${round(wire.to.y)}`;
+    else ends['data-to'] = pair(wire.to.x, wire.to.y);
     return '  ' + tag('mm-wire', {...ends, color: wire.color}) + '\n';
   });
   // Inert here: the editor runs them, and an exported page has them linked in
@@ -97,9 +91,14 @@ export function toHtml(doc: Doc, extra: Attributes = {}): string {
   );
 }
 
+/** Two numbers, "12,34". What is missing or makes no sense is undefined. */
+const numbers = (text: string | null) =>
+  (text ?? '')
+    .split(',')
+    .map((part) => (part.trim() && Number.isFinite(Number(part)) ? Number(part) : undefined));
 const spot = (text: string | null): End => {
-  const [x, y] = (text ?? '').split(',').map(Number);
-  return {x: x || 0, y: y || 0};
+  const [x = 0, y = 0] = numbers(text);
+  return {x, y};
 };
 
 /** Reads a saved page or bare markup. Throws if there is no app in it. */
@@ -122,6 +121,7 @@ export function fromHtml(html: string): Doc {
     taken.add(id);
     return id;
   };
+  let order = 0;
   const read = (parent: Element, group?: string) => {
     for (const element of parent.children) {
       const name = element.localName;
@@ -149,6 +149,7 @@ export function fromHtml(html: string): Doc {
           label: element.getAttribute('label') ?? '',
           collapsed: element.hasAttribute('collapsed'),
           group,
+          order: order++,
           ports: (element.getAttribute('data-ports') ?? '')
             .split(' ')
             .filter(Boolean)
@@ -164,16 +165,21 @@ export function fromHtml(html: string): Doc {
         });
         read(element, id);
       } else if (isTag(name)) {
+        // Early versions kept places in a style
         const {left, top, width, height} = (element as HTMLElement).style;
+        const old = [left, top, width, height].map((text) => (text ? parseFloat(text) : undefined));
+        const [x = old[0], y = old[1]] = numbers(element.getAttribute('data-at'));
+        const [w = old[2], h = old[3]] = numbers(element.getAttribute('data-size'));
         const attrs = Object.fromEntries([...element.attributes].map(({name, value}) => [name, value]));
         const at = doc.nodes.length;
         doc.nodes.push({
           id: claim(element, baseName(name)),
           tag: name,
-          x: left ? parseFloat(left) : 200 + (at % 4) * 420,
-          y: top ? parseFloat(top) : 80 + Math.floor(at / 4) * 340,
-          w: parseFloat(width) || 200,
-          h: parseFloat(height) || 210,
+          x: x ?? 200 + (at % 4) * 420,
+          y: y ?? 80 + Math.floor(at / 4) * 340,
+          w: w || 200,
+          h: h || 210,
+          order: order++,
           attrs: allowedAttributes(attrs),
           group,
         });

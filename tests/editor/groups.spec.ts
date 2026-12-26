@@ -163,7 +163,7 @@ test('tidy arranges the nodes, as one undoable step [layout-once]', async ({edit
 test('with "keep tidy" every change of structure rearranges [layout-continuous]', async ({editor}) => {
   await editor.load(app(...pile));
   const view = await editor.openPanel('view');
-  await view.getByRole('checkbox', {name: 'keep tidy'}).check();
+  await view.getByRole('checkbox', {name: 'keep the canvas tidy'}).check();
   await expect.poll(() => apart(editor.nodes())).toBe(true);
   await editor.closePanel();
   await editor.addNode('relay', 500, 700);

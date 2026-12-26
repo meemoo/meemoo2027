@@ -7,8 +7,9 @@ import {iconOf, infoOf} from '../runtime/library.ts';
 import {hasFile} from '../runtime/modules.ts';
 import {isOwn} from '../runtime/own.ts';
 import {removeItems, rename} from '../state/commands.ts';
-import {openCode, say} from '../state/view.ts';
+import {inList, openCode, say} from '../state/view.ts';
 import {stop} from '../util.ts';
+import {Grip} from './Grip.tsx';
 
 /** About this node: what its page says, what its class says if it isn't ours, or what the library says. */
 const describe = (tag: string, element: LiveNode | undefined): NodeInfo => ({
@@ -27,6 +28,7 @@ export function TitleBar({node}: {node: NodeDoc}) {
   const info = describe(node.tag, element);
   return (
     <header class="node-title" title={`${node.id}: ${info.description}`}>
+      {inList.value && <Grip id={node.id} name={node.id} />}
       <span class={`module-icon module-icon-${iconOf(node.tag)}`} />
       {editing ? (
         <NameField id={node.id} done={() => setEditing(false)} />

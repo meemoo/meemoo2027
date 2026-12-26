@@ -12,6 +12,7 @@ import {
   type NodeDoc,
   type WireDoc,
 } from './doc.ts';
+import {arrange, isGroup, itemById, lastOrder, listOf} from './order.ts';
 import {ownTag, retag} from './sources.ts';
 
 export const updateNode = (doc: Doc, id: string, change: Partial<NodeDoc>): Doc => ({
@@ -37,6 +38,7 @@ export function addNode(doc: Doc, tag: string, change: Partial<NodeDoc> = {}): {
     y: 100,
     w: 200,
     h: 210,
+    order: lastOrder(doc),
     attrs: {},
     ...change,
   };
@@ -104,6 +106,7 @@ export function makeGroup(doc: Doc, ids: string[], label = 'group'): {doc: Doc; 
   const parents = new Set(items.map((item) => item.group));
   const group = parents.size === 1 ? [...parents][0] : undefined;
   const id = groupId(doc);
+  const order = Math.min(...items.map((item) => item.order));
   const move = <T extends {id: string; group?: string}>(item: T): T =>
     chosen.has(item.id) ? {...item, group: id} : item;
   return {
@@ -111,20 +114,27 @@ export function makeGroup(doc: Doc, ids: string[], label = 'group'): {doc: Doc; 
     doc: tidyGroups({
       ...doc,
       nodes: doc.nodes.map(move),
-      groups: [...doc.groups.map(move), {id, label, collapsed: false, group, ports: []}],
+      groups: [...doc.groups.map(move), {id, label, collapsed: false, group, order, ports: []}],
     }),
   };
 }
 
 export function ungroup(doc: Doc, id: string): Doc {
-  const parent = doc.groups.find((group) => group.id === id)?.group;
+  const box = itemById(doc, id);
+  if (!box || !isGroup(box)) return doc;
+  const parent = box.group;
+  // In the list, what was inside takes the place of the group
+  const list = listOf(doc, parent).flatMap((item) => (item === box ? listOf(doc, id) : [item]));
   const lift = <T extends {group?: string}>(item: T): T =>
     item.group === id ? {...item, group: parent} : item;
-  return {
-    ...doc,
-    nodes: doc.nodes.map(lift),
-    groups: doc.groups.filter((group) => group.id !== id).map(lift),
-  };
+  return arrange(
+    {
+      ...doc,
+      nodes: doc.nodes.map(lift),
+      groups: doc.groups.filter((group) => group.id !== id).map(lift),
+    },
+    list.map((item) => item.id)
+  );
 }
 
 /** Turns one node into its own kind, with this source. */

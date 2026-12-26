@@ -56,9 +56,27 @@ keeps old documents, and a drag is a function from the old document to the new o
 A wire's end is either `{node, port}` or a loose spot `{x, y}`. That small
 union is all it takes for wires to be dropped on the canvas.
 
-**HTML is the file format** (`src/model/html.ts`). Positions are inline styles, so
-a page is laid out like the canvas. What only the editor needs is in `data-*`
-attributes. JSON from 2012 is converted on opening (`src/model/json.ts`).
+**HTML is the file format** (`src/model/html.ts`). It holds two arrangements, and
+neither is CSS. The order of the markup is the list; `data-at="x,y"` and
+`data-size="w,h"` are places on the canvas. What only the editor needs is in `data-*`
+attributes too. JSON from 2012 is converted on opening (`src/model/json.ts`).
+
+## List and canvas
+
+One document, two ways to look at it. Which one is each person's own choice (`mode` in
+`src/state/view.ts`), so it is never saved or shared; phones start with the list.
+
+- `order` and `x`, `y` are separate fields of a node: rearranging one view leaves the
+  other alone. `src/model/order.ts` has the functions. Only the item that moved gets a
+  new number, between those of its neighbors, so that simultaneous moves merge.
+- `src/view/list.ts` computes the boxes of the list as `geometry.ts` does those of the
+  canvas. The page's elements stay where they are; only their coordinates change, so a
+  camera runs on while you switch or reorder.
+- The list scrolls natively. A finger scrolls from anywhere but a grip or a port's hole.
+- Height is shared, width is not. Loose ends have a place on the canvas only; the list
+  draws them beside their port.
+- A saved page is a canvas where there is room, and a list, in the order of its markup,
+  on a phone (`<mm-graph layout="canvas">`).
 
 ## Groups instead of subgraphs
 
@@ -133,7 +151,7 @@ shows code someone can learn from.
 ## Themes
 
 `themes/index.css` orders cascade layers: the elements' own styles, the structure, the
-theme's controls, the theme's editor. A later layer wins whatever its selectors, so no
+theme's controls, the theme's editor, the list. A later layer wins whatever its selectors, so no
 theme needs to outbid another rule. The class `plain` keeps a button or field that has
 a look of its own, such as a port, out of the theme's controls.
 

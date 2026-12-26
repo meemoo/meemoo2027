@@ -177,7 +177,10 @@ function insertAsGroup(key: string) {
     {
       ...part,
       nodes: part.nodes.map(wrap),
-      groups: [{id, label: part.info.title || key, collapsed: true, ports: []}, ...part.groups.map(wrap)],
+      groups: [
+        {id, label: part.info.title || key, collapsed: true, order: 0, ports: []},
+        ...part.groups.map(wrap),
+      ],
     },
     60,
     60

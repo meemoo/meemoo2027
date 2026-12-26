@@ -1,12 +1,14 @@
 /* Later layers win, whatever the selectors. Elements' own styles are in "mm",
-   the lowest, so that anything may restyle them. */
-@layer mm, base, controls, theme;
+   the lowest, so that anything may restyle them. The list is the highest: it
+   turns the ports of every theme around. */
+@layer mm, base, controls, theme, list;
 
 @import './base/canvas.css' layer(base);
 @import './base/node.css' layer(base);
 @import './base/panel.css' layer(base);
 @import './base/icons.css' layer(base);
 @import './base/code.css';
+@import './base/list.css' layer(list);
 
 /* Scoped by [data-theme], so switching needs no loading. An exported page gets
    the controls of its theme too. */

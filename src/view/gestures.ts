@@ -69,4 +69,8 @@ export function press(start: PointerEvent, {click, drag, distance = 4}: Press) {
   });
 }
 
+/** A click or tap. Moving first makes it something else, such as scrolling. */
+export const tap = (start: PointerEvent, run: () => void) =>
+  press(start, {click: run, drag: () => ({move() {}})});
+
 export const elementUnder = (event: PointerEvent) => document.elementFromPoint(event.clientX, event.clientY);

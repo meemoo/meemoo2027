@@ -38,9 +38,9 @@ Read with `state`, write with `change_state`. One key per thing, at the top leve
 
 | Key                              | Value                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------- |
-| `node:<id>`                      | `{tag, x, y, w, h, attrs: {name: "text"}, group?}`                        |
+| `node:<id>`                      | `{tag, x, y, w, h, order?, attrs: {name: "text"}, group?}`                |
 | `wire:<id>`                      | `{from: {node, port}, to: {node, port}, color?}`; a loose end is `{x, y}` |
-| `group:<id>`                     | `{label, collapsed, ports: [{side, node, port, label?}], group?}`         |
+| `group:<id>`                     | `{label, collapsed, order?, ports: [{side, node, port, label?}], group?}` |
 | `code:<tag>`                     | the module of a node written in this app, for a tag like `my-circle`      |
 | `info:title`, `info:description` | text                                                                      |
 
@@ -68,6 +68,8 @@ await tools.pi__html_widgets__widget__change_state({
   Attribute names are kebab-case (`translate-x`), port names in wires are not
   (`translateX`).
 - `x`, `y` place the content. Inputs stack above it, about 18 px each, outputs below.
+- `order` is the place in the list, which some people look at instead of the canvas: any
+  number, lowest first. Without one a node goes to the end.
 - How to write a node: `docs/elements.md`. A `code:` module imports built-in ones
   as `'./mm-image-circle.js'` or `'../lib/image.js'`.
 - A person's request arrives as `<widget-send>` with `{note, selected: [ids]}`.

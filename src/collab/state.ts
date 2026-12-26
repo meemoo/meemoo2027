@@ -2,9 +2,9 @@
 // that people changing different things never collide. Agents read and write
 // the same keys; widget/README.md documents them.
 //
-//   "node:circle": {tag, x, y, w, h, group?, attrs: {r: "60"}}
+//   "node:circle": {tag, x, y, w, h, order?, group?, attrs: {r: "60"}}
 //   "wire:wire-1": {from: {node, port} or {x, y}, to: …, color}
-//   "group:group": {label, collapsed, group?, ports: []}
+//   "group:group": {label, collapsed, order?, group?, ports: []}
 //   "code:my-circle": "import …"
 //   "info:title": "…"
 import {allowedAttributes, isOwnTag, isTag} from '../model/allowed.ts';
@@ -56,6 +56,9 @@ const number = (value: unknown, otherwise: number) =>
   typeof value === 'number' && Number.isFinite(value) ? value : otherwise;
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
+/** Without an order, as from an agent, a thing goes to the end of the list. */
+const unordered = 1e6;
+
 function readEnd(value: any): End {
   return text(value?.node) && text(value?.port)
     ? {node: value.node, port: value.port}
@@ -87,6 +90,7 @@ export function read(shared: Shared, before: Doc = emptyDoc()): Doc {
           y: number(value.y, 100),
           w: number(value.w, 200),
           h: number(value.h, 180),
+          order: number(value.order, unordered),
           attrs: allowedAttributes(attrs),
           group: text(value.group),
         };
@@ -109,6 +113,7 @@ export function read(shared: Shared, before: Doc = emptyDoc()): Doc {
           label: text(value.label) ?? '',
           collapsed: value.collapsed === true,
           group: text(value.group),
+          order: number(value.order, unordered),
           ports: Array.isArray(value.ports)
             ? value.ports.filter((port: any) => port?.node && port.port && port.side)
             : [],

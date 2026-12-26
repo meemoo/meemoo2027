@@ -1,7 +1,7 @@
 // Who else is here: their pointers and what they have selected.
 import {computed, effect, signal} from '@preact/signals';
 import {wireColors, type Spot} from '../model/doc.ts';
-import {selection} from '../state/view.ts';
+import {inList, selection} from '../state/view.ts';
 import {canvasRef, toCanvas} from '../view/camera.ts';
 
 export interface Person {
@@ -57,7 +57,7 @@ export function sharePresence(presence: Presence) {
     presence.set({at: at && {x: Math.round(at.x), y: Math.round(at.y)}, selected});
   };
   window.addEventListener('pointermove', (event) => {
-    at = canvasRef.current?.contains(event.target as Node) ? toCanvas(event) : null;
+    at = !inList.peek() && canvasRef.current?.contains(event.target as Node) ? toCanvas(event) : null;
     tell();
   });
   document.documentElement.addEventListener('pointerleave', () => {

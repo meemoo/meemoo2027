@@ -219,6 +219,8 @@ test.describe('on a phone', () => {
     context,
   }) => {
     const {page} = editor;
+    // Phones start with the list
+    await page.addInitScript(() => localStorage.setItem('meemoo.mode', 'canvas'));
     await editor.open();
     const library = page.locator('.menu-library');
     await expect(library).toBeVisible();

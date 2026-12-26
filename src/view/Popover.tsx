@@ -1,7 +1,8 @@
-import {isPlugged, isSameGroupPort, type GroupPort} from '../model/doc.ts';
-import {portsSignal} from '../runtime/elements.ts';
+import {isPlugged, isSameGroupPort, nextColor, wireId, type GroupPort} from '../model/doc.ts';
+import {putWire} from '../model/edits.ts';
+import {fits, portsSignal} from '../runtime/elements.ts';
 import {removeItems, setPublished} from '../state/commands.ts';
-import {groupById, nodeById} from '../state/document.ts';
+import {doc, edit, groupById, nodeById} from '../state/document.ts';
 import {popover} from '../state/view.ts';
 import {PortValue} from './PortValue.tsx';
 import {wiresAt} from './Ports.tsx';
@@ -65,8 +66,59 @@ export function PortPopover() {
           })}
         </>
       )}
+      <Connect node={node} port={port.name} side={side} type={port.type} />
       <Publish node={node} port={port.name} side={side} />
     </div>
+  );
+}
+
+/** Wiring without dragging: every port that fits, by node. */
+function Connect({node, port, side, type}: GroupPort & {type: string}) {
+  const choices = doc.value.nodes.flatMap(({id}) => {
+    if (id === node) return [];
+    const {inputs, outputs} = portsSignal(id).value;
+    const ports = (side === 'in' ? outputs : inputs).filter((other) =>
+      side === 'in' ? fits(other.type, type) : fits(type, other.type)
+    );
+    return ports.length ? [{id, ports}] : [];
+  });
+  if (!choices.length) return null;
+  const connect = (value: string) => {
+    const [other, name] = value.split(' ');
+    const [here, there] = [
+      {node, port},
+      {node: other, port: name},
+    ];
+    edit((current) =>
+      putWire(current, {
+        id: wireId(current),
+        color: nextColor(current),
+        from: side === 'in' ? there : here,
+        to: side === 'in' ? here : there,
+      })
+    );
+  };
+  return (
+    <select
+      class="popover-connect"
+      aria-label="connect"
+      value=""
+      onChange={(event) => {
+        connect(event.currentTarget.value);
+        event.currentTarget.value = '';
+      }}
+    >
+      <option value="">{side === 'in' ? 'connect from…' : 'connect to…'}</option>
+      {choices.map(({id, ports}) => (
+        <optgroup key={id} label={id}>
+          {ports.map(({name}) => (
+            <option key={name} value={`${id} ${name}`}>
+              {id}.{name}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
   );
 }
 

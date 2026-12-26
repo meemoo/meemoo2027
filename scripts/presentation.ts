@@ -120,9 +120,9 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   const page = await open('#new');
   const example = await (await fetch(base + 'src/examples/lissajous.html')).text();
   let n = 0;
-  const shaken = example.replace(/left:[\d.]+px;top:[\d.]+px/g, () => {
+  const shaken = example.replace(/data-at="[^"]*"/g, () => {
     n++;
-    return `left:${100 + ((n * 7) % 5) * 330}px;top:${200 + ((n * 5) % 4) * 260}px`;
+    return `data-at="${100 + ((n * 7) % 5) * 330},${200 + ((n * 5) % 4) * 260}"`;
   });
   await tab(page, 'app').click();
   await page.locator('input[type=file][accept*=html]').setInputFiles({
@@ -148,21 +148,21 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
 // Live demos: placed for the slides, then saved with the app's own button
 const demos: Record<string, string> = {
   hello: `<mm-graph data-title="Hello">
-    <mm-ui-hslider id="size" value="60" max="140" style="left:20px;top:20px;width:300px;height:50px"></mm-ui-hslider>
-    <mm-image-circle id="circle" x="150" y="150" fill="#29C6AD" style="left:20px;top:80px;width:300px;height:300px"></mm-image-circle>
+    <mm-ui-hslider id="size" value="60" max="140" data-at="20,20" data-size="300,50"></mm-ui-hslider>
+    <mm-image-circle id="circle" x="150" y="150" fill="#29C6AD" data-at="20,80" data-size="300,300"></mm-image-circle>
     <mm-wire from="size" out="value" to="circle" in="r"></mm-wire></mm-graph>`,
 };
 {
   const lissajous = await (await fetch(base + 'src/examples/lissajous.html')).text();
   const places: Record<string, string> = {
-    draw: 'left:20px;top:20px;width:140px;height:60px',
-    'ratio-x': 'left:20px;top:100px;width:200px;height:50px',
-    'ratio-y': 'left:20px;top:160px;width:200px;height:50px',
-    curve: 'left:240px;top:20px;width:400px;height:400px',
+    draw: 'data-at="20,20" data-size="140,60"',
+    'ratio-x': 'data-at="20,100" data-size="200,50"',
+    'ratio-y': 'data-at="20,160" data-size="200,50"',
+    curve: 'data-at="240,20" data-size="400,400"',
   };
   let html = lissajous;
-  for (const [id, style] of Object.entries(places)) {
-    html = html.replace(new RegExp(`(id="${id}"[^>]*style=")[^"]*`), `$1${style}`);
+  for (const [id, place] of Object.entries(places)) {
+    html = html.replace(new RegExp(`(id="${id}"[^>]*?)data-at="[^"]*" data-size="[^"]*"`), `$1${place}`);
   }
   // Only the controls and the picture show; the rest goes into the group
   const inner = ['clock', 'pen', 'paper'].map(

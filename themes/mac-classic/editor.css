@@ -262,7 +262,7 @@
     margin: 0;
     padding: 2px 9px;
   }
-  .panel-tabs button::before {
+  .panel-tabs button:not(.mode-switch)::before {
     display: none;
   }
   .panel-tabs .icon-cancel::before {

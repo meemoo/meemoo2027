@@ -35,6 +35,12 @@ function square(from: Spot, to: Spot, stub: number, radius: number): string {
   );
 }
 
+/** In the list: out to the left, along the nodes, and back in. */
+export const lanePath = (from: Spot, to: Spot, lane: number) => {
+  const x = Math.min(from.x, to.x) - lane;
+  return rounded([from, {x, y: from.y}, {x, y: to.y}, to], 6);
+};
+
 export function wirePath(style: Metrics['wire'], from: Spot, to: Spot): string {
   switch (style) {
     case 'cable':

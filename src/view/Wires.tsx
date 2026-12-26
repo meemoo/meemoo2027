@@ -1,11 +1,11 @@
 import {signal} from '@preact/signals';
-import {theme} from '../../themes/index.ts';
-import {isPlugged, type End, type WireDoc} from '../model/doc.ts';
+import {theme, type Metrics} from '../../themes/index.ts';
+import {isPlugged, type End, type Spot, type WireDoc} from '../model/doc.ts';
 import {removeItems} from '../state/commands.ts';
-import {raise, select, selection} from '../state/view.ts';
+import {inList, raise, select, selection} from '../state/view.ts';
 import {classes} from '../util.ts';
 import {anchorOf, wireViews} from './geometry.ts';
-import {wirePath} from './paths.ts';
+import {lanePath, wirePath} from './paths.ts';
 import {wireColor, wireDrag} from './wiring.ts';
 
 /** Wires drawn on top, because someone touched them last. */
@@ -22,6 +22,14 @@ function Cable({path, color, className}: {path: string; color: string; className
   );
 }
 
+/** In the list wires run beside the nodes; a loose one is short and straight. */
+const pathOf = (style: Metrics['wire'], from: Spot, to: Spot, lane?: number) =>
+  !inList.value
+    ? wirePath(style, from, to)
+    : lane === undefined
+      ? `M ${from.x} ${from.y} L ${to.x} ${to.y}`
+      : lanePath(from, to, lane);
+
 /** The drawn wires, under the nodes. */
 export function Wires() {
   const style = theme.value.metrics.wire;
@@ -30,8 +38,8 @@ export function Wires() {
   const views = [...wireViews.value].sort((a, b) => order.indexOf(a.wire.id) - order.indexOf(b.wire.id));
   return (
     <svg class="wires" width="1" height="1">
-      {views.map(({wire, from, to}) => {
-        const path = wirePath(style, from, to);
+      {views.map(({wire, from, to, lane}) => {
+        const path = pathOf(style, from, to, lane);
         const moving = drag?.wire?.id === wire.id;
         return (
           <g
@@ -74,14 +82,20 @@ const describe = (wire: WireDoc) => `${endName(wire.from)} → ${endName(wire.to
 export function WirePreview() {
   const drag = wireDrag.value;
   if (!drag) return null;
-  const fixed = anchorOf(drag.fixed, drag.side === 'in' ? 'out' : 'in');
+  // A loose end in the list is drawn somewhere else than the document has it
+  const view = wireViews.value.find(({wire}) => wire.id === drag.wire?.id);
+  const fixed = view
+    ? drag.side === 'in'
+      ? view.from
+      : view.to
+    : anchorOf(drag.fixed, drag.side === 'in' ? 'out' : 'in');
   if (!fixed) return null;
   const at = drag.target ? (anchorOf(drag.target, drag.side) ?? drag.at) : drag.at;
   const [from, to] = drag.side === 'in' ? [fixed, at] : [at, fixed];
   return (
     <svg class="wires wires-preview" width="1" height="1">
       <Cable
-        path={wirePath(theme.value.metrics.wire, from, to)}
+        path={pathOf(theme.value.metrics.wire, from, to, 20)}
         color={drag.wire ? wireColor(drag.wire) : drag.color}
         className="wire-group preview"
       />

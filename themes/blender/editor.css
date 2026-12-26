@@ -208,6 +208,11 @@
     background: #4772b3;
   }
 
+  /* the list has larger sockets, and labels beside them */
+  .list .port .label {
+    margin-left: 10px;
+  }
+
   /* the socket is the plug */
   .port .plug {
     display: none;

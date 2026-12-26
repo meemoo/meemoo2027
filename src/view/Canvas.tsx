@@ -1,8 +1,8 @@
 import {useEffect, useLayoutEffect, useRef} from 'preact/hooks';
 import {tidy} from '../layout/tidy.ts';
 import {doc, hidden, markSaved} from '../state/document.ts';
-import {opened, openFile, panel, quickAdd, session, viewport} from '../state/view.ts';
-import {classes} from '../util.ts';
+import {inList, opened, openFile, panel, quickAdd, session, viewport} from '../state/view.ts';
+import {classes, stop} from '../util.ts';
 import {GroupBox, GroupFrames} from './Groups.tsx';
 import {LooseEnds} from './LooseEnds.tsx';
 import {NodeBox} from './NodeBox.tsx';
@@ -13,7 +13,9 @@ import {LiveWires, WirePreview, Wires} from './Wires.tsx';
 import {canvasRef, fit, reveal, toCanvas} from './camera.ts';
 import {startImageDrag} from './dragImage.ts';
 import {dropFiles} from './dropFiles.ts';
+import {list} from './geometry.ts';
 import {gesture} from './gestures.ts';
+import {between, held, listRoom} from './list.ts';
 import {placed} from './moving.ts';
 import {marquee, pressCanvas, trackTouch, useWheel} from './navigation.ts';
 import {wireDrag} from './wiring.ts';
@@ -22,7 +24,12 @@ export function Canvas() {
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    canvasRef.current = ref.current;
+    const canvas = (canvasRef.current = ref.current!);
+    const measure = () => (listRoom.value = canvas.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, []);
 
   // Fit a newly opened app; and again once its nodes know their ports, unless
@@ -38,7 +45,8 @@ export function Canvas() {
         await tidy(false);
         markSaved();
       }
-      fit(true);
+      // The list is at its top already, or someone has scrolled it
+      if (!inList.peek()) fit(true);
     }, 350);
     const leave = () => clearTimeout(timer);
     canvas.addEventListener('pointerdown', leave, {once: true, capture: true});
@@ -63,7 +71,13 @@ export function Canvas() {
   return (
     <div
       ref={ref}
-      class={classes('canvas', gesture.value && 'gesturing', wireDrag.value && 'wiring')}
+      class={classes(
+        'canvas',
+        inList.value && 'list',
+        held.value && 'reordering',
+        gesture.value && 'gesturing',
+        wireDrag.value && 'wiring'
+      )}
       style={{backgroundPosition: `${x}px ${y}px`}}
       onPointerDownCapture={(event) => {
         trackTouch(event);
@@ -74,13 +88,21 @@ export function Canvas() {
       onPointerCancelCapture={trackTouch}
       onPointerDown={pressCanvas}
       onDblClick={(event) => {
+        if (inList.peek()) return;
         if ((event.target as Element).closest('.node, .loose, .popover, .quick-add, .group-title')) return;
         quickAdd.value = toCanvas(event);
       }}
       onDragOver={(event) => event.preventDefault()}
       onDrop={dropFiles}
     >
-      <div class="world" style={{transform: `translate(${x}px, ${y}px) scale(${zoom})`}}>
+      <div
+        class="world"
+        style={
+          inList.value
+            ? {height: `${list.value.height}px`}
+            : {transform: `translate(${x}px, ${y}px) scale(${zoom})`}
+        }
+      >
         <GroupFrames />
         <Wires />
         {/* A new session means new elements, even where ids are the same */}
@@ -95,6 +117,7 @@ export function Canvas() {
           .map((group) => (
             <GroupBox key={group.id} group={group} />
           ))}
+        {inList.value && <AddHere />}
         <LooseEnds />
         <Pointers />
         <WirePreview />
@@ -103,5 +126,22 @@ export function Canvas() {
         {area && <div class="marquee" style={placed(area)} />}
       </div>
     </div>
+  );
+}
+
+/** At the end of the list, where the canvas would take a double click. */
+function AddHere() {
+  const {left, width, bottom} = list.value;
+  const y = doc.value.nodes.length ? bottom + between : bottom;
+  return (
+    <button
+      type="button"
+      class="add-here icon-plus"
+      style={{left: `${left}px`, top: `${y}px`, width: `${width}px`}}
+      onPointerDown={stop}
+      onClick={() => (quickAdd.value = {x: left, y})}
+    >
+      add a node
+    </button>
   );
 }
