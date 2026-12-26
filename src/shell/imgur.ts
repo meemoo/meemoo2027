@@ -1,8 +1,7 @@
 // Public images on Imgur, as in 2012. The list stays in this browser, where
 // the old version kept it.
 import {signal} from '@preact/signals';
-import {storage} from '../host.ts';
-import {say} from '../state/view.ts';
+import {say} from './frame.ts';
 
 const clientId = '9877b5345adf3fc';
 const api = 'https://api.imgur.com/3/image';
@@ -15,12 +14,12 @@ export interface PublicImage {
   deletehash?: string;
 }
 
-const ids = () => (storage.getItem('GalleryImages') ?? '').split(',').filter(Boolean);
+const ids = () => (localStorage.getItem('GalleryImages') ?? '').split(',').filter(Boolean);
 const readList = (): PublicImage[] =>
   ids()
     .flatMap((id) => {
       try {
-        return [JSON.parse(storage.getItem(`GalleryImages-${id}`)!)];
+        return [JSON.parse(localStorage.getItem(`GalleryImages-${id}`)!)];
       } catch {
         return [];
       }
@@ -29,6 +28,7 @@ const readList = (): PublicImage[] =>
 export const publicImages = signal<PublicImage[]>(readList());
 
 export async function upload(image: Blob) {
+  if (!window.confirm('Put this image on Imgur? Anyone can see it there.')) return;
   say('Uploading…');
   try {
     const body = new FormData();
@@ -44,8 +44,8 @@ export async function upload(image: Blob) {
       deletehash: data.deletehash,
       linkThumb: link.replace(/(\.\w+)$/, 's$1'),
     };
-    storage.setItem(`GalleryImages-${kept.id}`, JSON.stringify(kept));
-    storage.setItem('GalleryImages', [...ids(), kept.id].join(','));
+    localStorage.setItem(`GalleryImages-${kept.id}`, JSON.stringify(kept));
+    localStorage.setItem('GalleryImages', [...ids(), kept.id].join(','));
     publicImages.value = readList();
     say('Uploaded');
   } catch (error) {
@@ -62,8 +62,8 @@ export async function deleteImage(image: PublicImage) {
     }).catch(() => null);
     if (!response?.ok) return say('Imgur did not delete it');
   }
-  storage.removeItem(`GalleryImages-${image.id}`);
-  storage.setItem(
+  localStorage.removeItem(`GalleryImages-${image.id}`);
+  localStorage.setItem(
     'GalleryImages',
     ids()
       .filter((id) => id !== image.id)

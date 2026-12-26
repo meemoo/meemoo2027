@@ -45,15 +45,6 @@
 .node-host > * {
   min-height: 100%;
 }
-.node-notice {
-  position: absolute;
-  inset: 0;
-  padding: 8px;
-  overflow: auto;
-}
-.node-notice p {
-  margin: 0 0 8px;
-}
 .node-problem.node-problem {
   position: absolute;
   inset: auto 0 0;

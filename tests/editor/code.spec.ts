@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises';
-import {test, expect, type Page} from '@playwright/test';
-import {writeCode as write} from './editor.ts';
+import type {Page} from '@playwright/test';
+import {Editor, expect, test, writeCode as write} from './editor.ts';
 
 const file = (page: Page) => page.getByLabel('file', {exact: true});
 const pixel = (page: Page, id: string) =>
@@ -13,13 +13,8 @@ async function openCode(page: Page, id: string) {
   await page.getByLabel(`code of ${id}`).click();
 }
 
-test.beforeEach(({page}) => {
-  page.on('pageerror', (error) => {
-    throw error;
-  });
-});
-
-test('editing a built-in node makes this one its own kind [node-code]', async ({page}) => {
+test('editing a built-in node makes this one its own kind [node-code]', async ({editor}) => {
+  const {page} = editor;
   await page.goto('/#example/hello');
   await openCode(page, 'circle');
   await expect(file(page)).toHaveValue('mm-image-circle');
@@ -40,7 +35,8 @@ test('editing a built-in node makes this one its own kind [node-code]', async ({
   await expect(page.locator('#circle')).toHaveCount(1);
 });
 
-test('code that fails is explained, and the version before keeps running [node-code]', async ({page}) => {
+test('code that fails is explained, and the version before keeps running [node-code]', async ({editor}) => {
+  const {page} = editor;
   await page.goto('/#example/hello');
   await openCode(page, 'circle');
   await write(page, (text) => text.replace('update() {', 'update() { // mine'));
@@ -57,11 +53,13 @@ test('code that fails is explained, and the version before keeps running [node-c
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(alert).toContainText(/Line \d+: ReferenceError: nothing is not defined/);
   await expect(page.locator('.node-problem')).toBeVisible();
+  editor.expectError('nothing is not defined');
 });
 
 test('a new node extends an existing one, and the exported page brings both [node-code] [export-html]', async ({
-  page,
+  editor,
 }) => {
+  const {page} = editor;
   await page.goto('/#new');
   await page.getByText('your own').click();
   await page.getByRole('button', {name: 'new', exact: true}).click();
@@ -109,23 +107,18 @@ MyNode.define('my-node');
 
   // And opens again, code and all, for someone else
   const other = await page.context().browser()!.newContext();
-  const reader = await other.newPage();
+  const reader = new Editor(await other.newPage()).page;
   await reader.goto('/#new');
   await reader.getByRole('button', {name: 'app', exact: true}).click();
   await reader
     .locator('input[accept*=html]')
     .setInputFiles({name: 'a.html', mimeType: 'text/html', buffer: Buffer.from(saved)});
-  // Someone else's code waits for a yes
-  await expect(reader.getByRole('button', {name: 'run it'})).toBeVisible();
-  await expect(reader.locator(`#${id}`)).toHaveCount(0);
-  await reader.getByRole('button', {name: 'read it'}).click();
-  await expect(reader.locator('.cm-content')).toContainText('extends MmImageCircle');
-  await reader.getByRole('button', {name: 'run this code'}).click();
   await expect.poll(() => pixel(reader, id!)).toEqual([9, 8, 7, 255]);
   await other.close();
 });
 
-test('a node can import from the web, also in the exported page [node-code]', async ({page}) => {
+test('a node can import from the web, also in the exported page [node-code]', async ({editor}) => {
+  const {page} = editor;
   await page.context().route('https://cdn.example/**', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -159,7 +152,10 @@ MyNode.define('my-node');`
   await expect(alone.locator('my-node')).toHaveText('6');
 });
 
-test('own nodes copy along, and undo takes code back too [node-code] [undo] [clipboard]', async ({page}) => {
+test('own nodes copy along, and undo takes code back too [node-code] [undo] [clipboard]', async ({
+  editor,
+}) => {
+  const {page} = editor;
   await page.goto('/#example/hello');
   await openCode(page, 'circle');
   await write(page, (text) =>

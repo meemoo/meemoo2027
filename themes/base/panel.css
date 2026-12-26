@@ -199,6 +199,30 @@ figcaption {
   justify-content: center;
 }
 
+/* The shell's list of apps, over the frame with the editor */
+.shell {
+  width: min(560px, 100vw);
+  height: min(760px, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+}
+.shell:not([open]) {
+  display: none;
+}
+.shell::backdrop {
+  background: #0006;
+}
+.shell-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
 @media (min-width: 601px) {
   body > #app {
     --panel: 350px;

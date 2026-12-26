@@ -7,7 +7,6 @@ import {baseType, isNumeric, kebab} from '../../elements/lib/types.js';
 import type {Side} from '../model/doc.ts';
 import {fileOf} from '../model/sources.ts';
 import {importFile} from './modules.ts';
-import {mayImport} from './trust.ts';
 
 export {baseType, isNumeric, kebab};
 
@@ -33,7 +32,7 @@ export async function loadElement(tag: string, module?: string): Promise<boolean
   try {
     const builtIn = importFile(fileOf(tag));
     if (builtIn) await builtIn;
-    else if (module && mayImport(module)) await import(/* @vite-ignore */ module);
+    else if (module) await import(/* @vite-ignore */ module);
   } catch (error) {
     console.error(`Could not load <${tag}>`, error);
   }

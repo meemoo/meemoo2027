@@ -17,12 +17,48 @@ export const pair = [
   node('mm-image-circle', 'circle', 500, 0, '', 200, 180),
 ];
 
+/**
+ * The page, with the editor's frame in place of its content: locators and
+ * evaluate() reach into the frame, all else is the page's.
+ */
+function insideFrame(page: Page): Page {
+  const frame = async () => {
+    await page.locator('iframe').waitFor({state: 'attached'});
+    const find = () => page.frames().find((item) => item.parentFrame() === page.mainFrame());
+    await expect.poll(() => find()?.url() ?? '').toContain('run.html');
+    return find()!;
+  };
+  return new Proxy(page, {
+    get(target, name: keyof Page) {
+      if (name === 'locator' || String(name).startsWith('getBy')) {
+        const inside: any = page.frameLocator('iframe');
+        return inside[name].bind(inside);
+      }
+      if (name === 'evaluate' || name === 'evaluateHandle')
+        return async (...args: [any, any]) => ((await frame())[name] as any)(...args);
+      const value = target[name];
+      return typeof value === 'function' ? (value as any).bind(target) : value;
+    },
+  });
+}
+
 export class Editor {
+  /** What a person sees: mouse and keyboard of the page, content of the editor. */
   readonly page: Page;
+  /** The page itself: the shell, with the list of apps. */
+  readonly shell: Page;
   errors: string[] = [];
   constructor(page: Page) {
-    this.page = page;
+    this.shell = page;
+    this.page = insideFrame(page);
     this.watch(page);
+  }
+
+  /** Errors that a test causes on purpose are taken out, and must be there. */
+  expectError(text: string | RegExp) {
+    const isIt = (error: string) => (typeof text === 'string' ? error.includes(text) : text.test(error));
+    expect(this.errors.some(isIt), `an error with ${text}`).toBe(true);
+    this.errors = this.errors.filter((error) => !isIt(error));
   }
 
   watch(page: Page) {
@@ -47,12 +83,17 @@ export class Editor {
   async openText(text: string, name = 'app.html') {
     if (!this.page.url().startsWith('http')) await this.open();
     await this.openPanel('app');
+    await this.page.evaluate(() => void ((window as any).isBefore = true));
     await this.page.locator('input[type=file][accept=".html,.htm,.json"]').setInputFiles({
       name,
       mimeType: name.endsWith('json') ? 'application/json' : 'text/html',
       buffer: Buffer.from(text),
     });
-    await this.closePanel();
+    // Every app gets a frame of its own
+    await expect
+      .poll(() => this.page.evaluate(() => (window as any).isBefore).catch(() => true), {intervals: [20]})
+      .toBeUndefined();
+    await expect(this.page.locator('.canvas')).toBeVisible();
   }
 
   /** Waits for every node's ports, then fits the view once and for all. */
@@ -74,6 +115,15 @@ export class Editor {
   async closePanel() {
     const close = this.page.getByRole('button', {name: 'close menu'});
     if (await close.count()) await close.click();
+  }
+
+  /** The shell's list of apps, images and login. */
+  async apps(): Promise<Locator> {
+    const dialog = this.shell.getByRole('dialog', {name: 'your apps'});
+    if (await dialog.isVisible()) return dialog;
+    const panel = await this.openPanel('app');
+    await panel.getByRole('button', {name: 'your apps and examples'}).click();
+    return dialog;
   }
 
   box(id: string): Locator {
@@ -232,7 +282,7 @@ export class Editor {
 export const test = base.extend<{editor: Editor}>({
   editor: async ({page, context}, use) => {
     // Nothing leaves this machine; tests mock what they need with page.route
-    await context.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());
+    await context.route(/^https?:\/\/(?!((meemoo\.)?localhost|127\.0\.0\.1)[:/])/, (route) => route.abort());
     const editor = new Editor(page);
     await use(editor);
     expect(editor.errors).toEqual([]);

@@ -74,7 +74,7 @@
     <tr><td>Preact and signals, no jQuery</td><td>No jQuery, jQuery UI, Backbone or Underscore left.</td></tr>
     <tr><td>Features cataloged and mapped</td><td><code>features.json</code>, checked against code and tests.</td></tr>
     <tr><td>Four themes</td><td>Meemoo 2012, Mac Classic, Windows Me, Blender Nodes.</td></tr>
-    <tr><td>Basic Playwright suite</td><td>161 tests, 87 of them also against the built site.</td></tr>
+    <tr><td>Basic Playwright suite</td><td>180 tests, 105 of them also against the built site.</td></tr>
   </table>
 </div></article></section>
 
@@ -161,7 +161,7 @@
 
 <section class="slide"><article class="node"><header>a map, not a wish list</header><div class="two">
   <div>
-    <p class="big">134 features: 112 done, 13 partial, 2 to do, 7 dropped.</p>
+    <p class="big">139 features: 116 done, 14 partial, 2 to do, 7 dropped.</p>
     <p><code>features.json</code> links every feature to its code, its 2012 source and its tests. <code>FEATURES.md</code> is made from it: a map for reading, a checklist for working.</p>
     <p><code>npm run check</code> fails when a path is gone, when something marked done has no test, or when a node is missing from the catalog. So neither people nor agents can let it drift quietly.</p>
   </div>
@@ -186,7 +186,7 @@
     <li>Two more Sonnet agents wrote the editor’s tests and the catalog, and reported bugs instead of fixing them.</li>
   </ol>
   <p style="margin-top:16px">The reports changed the design. Three node agents asked which wire a value came from, and now a node can know. The catalog agent, comparing with 2012, found losses nobody had listed, such as unsaved work replaced without asking.</p>
-  <p>A second round brought the port stack, code editing and the shared widget. A third added nothing: it cleaned up. In it a Sonnet reviewer, asked to refuse the pull request, broke the security on paper and then for real; every attack is a test now.</p>
+  <p>A second round brought the port stack, code editing and the shared widget. A third added nothing: it cleaned up. In it a Sonnet reviewer, asked to refuse the pull request, broke the security on paper and then for real; every attack is a test now. Then Fo pointed out that asking for consent is not enough, so apps moved to an origin of their own, away from the login and saved apps.</p>
 </div></article></section>
 
 <section class="slide"><article class="node"><header>before you merge</header><div class="two">

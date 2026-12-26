@@ -1,33 +1,20 @@
-// Where the editor runs. In a sandboxed frame (the Pi Roam widget) it has an
-// origin of its own: no storage, camera, downloads, pop-ups or frames, but also
-// nothing worth stealing, so code from other people may run right away.
+// Where the editor runs: in the frame of its own shell, or as a Pi Roam widget,
+// which has no camera, downloads, pop-ups or frames. Neither has storage.
 export const isWidget = import.meta.env.MODE === 'widget';
 
-function realStorage(): Storage | null {
-  try {
-    localStorage.getItem('meemoo');
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
+const values = new Map<string, string>();
+let keep = (_key: string, _value: string): unknown => undefined;
 
-/** localStorage, or a stand-in for this visit where there is none. */
-export const storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & {keys(): string[]} = (() => {
-  const real = realStorage();
-  if (real) {
-    return {
-      getItem: (key) => real.getItem(key),
-      setItem: (key, value) => real.setItem(key, value),
-      removeItem: (key) => real.removeItem(key),
-      keys: () => Object.keys(real),
-    };
-  }
-  const values = new Map<string, string>();
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => void values.set(key, value),
-    removeItem: (key) => void values.delete(key),
-    keys: () => [...values.keys()],
-  };
-})();
+/** Preferences. The shell keeps them; a widget has them for the visit. */
+export const storage = {
+  getItem: (key: string) => values.get(key) ?? null,
+  setItem(key: string, value: string) {
+    if (values.get(key) === value) return;
+    values.set(key, value);
+    keep(key, value);
+  },
+};
+export function startPrefs(saved: Record<string, string>, keeper: typeof keep) {
+  for (const [key, value] of Object.entries(saved)) values.set(key, value);
+  keep = keeper;
+}

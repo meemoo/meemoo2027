@@ -6,11 +6,10 @@ import {fork} from '../model/edits.ts';
 import {toHtml} from '../model/html.ts';
 import {openText} from '../model/open.ts';
 import {apply, diff} from '../model/patch.ts';
-import {fileOf, neededSources, type Sources} from '../model/sources.ts';
+import {fileOf, type Sources} from '../model/sources.ts';
 import {infoOf} from '../runtime/library.ts';
 import {hasFile, readFile} from '../runtime/modules.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, type Problem} from '../runtime/own.ts';
-import {isTrusted, trustNode, trustText} from '../runtime/trust.ts';
 import {addSource} from '../state/commands.ts';
 import {doc, edit, nodeById} from '../state/document.ts';
 import {openCode, openFile, say, select} from '../state/view.ts';
@@ -70,13 +69,6 @@ function AppFile() {
     if (text === null) return;
     try {
       const next = openText(text);
-      // What changed was typed here, so it may run
-      const {sources} = doc.peek();
-      trustText(
-        ...Object.keys(next.sources)
-          .filter((tag) => next.sources[tag] !== sources[tag])
-          .map((tag) => next.sources[tag])
-      );
       // As a patch, so that the elements of other nodes stay where they are
       edit((current) => apply(current, diff(current, next)));
       setText(null);
@@ -139,14 +131,10 @@ function NodeFile({tag}: {tag: string}) {
   }, [tag, own]);
   const saved = own ? doc.value.sources[tag] : builtIn;
   const text = draft ?? saved;
-  const waits = own && !isTrusted(doc.value.sources, tag);
 
   /** Tries the code first: a version that doesn't load never gets into the app. */
   const attempt = async (sources: Sources, name: string) => {
-    trustText(sources[name]);
     try {
-      const waiting = neededSources(sources, [name]).find((other) => !isTrusted(sources, other));
-      if (waiting) throw new Error(`It imports ${waiting}, which you have not agreed to run yet`);
       await loadOwn(sources, name);
       setFailure(undefined);
       return true;
@@ -200,11 +188,6 @@ function NodeFile({tag}: {tag: string}) {
         </p>
       )}
       <div class="controls">
-        {waits && (
-          <button type="button" class="icon-ok" onClick={() => trustNode(doc.peek().sources, tag)}>
-            run this code
-          </button>
-        )}
         <button
           type="button"
           class="icon-ok"

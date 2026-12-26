@@ -1,5 +1,4 @@
 // Parts of the app panel that the web app and the widget share.
-import {examples} from '../examples/index.ts';
 import type {Info} from '../model/doc.ts';
 import {setInfo} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
@@ -19,23 +18,6 @@ export const OpenFile = () => (
       }}
     />
   </label>
-);
-
-export const Examples = () => (
-  <>
-    <h1>Examples</h1>
-    <ul class="apps">
-      {examples.map(({key, about, old}) => (
-        <li key={key}>
-          <a href={`#example/${key}`}>{key}</a>{' '}
-          <small>
-            {about}
-            {old && ' (2012)'}
-          </small>
-        </li>
-      ))}
-    </ul>
-  </>
 );
 
 export function InfoField({

@@ -97,14 +97,19 @@ test('pictures are made public on Imgur, listed and deleted [images-imgur]', asy
     .locator('input[type=file]')
     .setInputFiles({name: 'red.png', mimeType: 'image/png', buffer: png});
   await expect(panel.locator('.image-drop img')).toHaveJSProperty('naturalWidth', 40);
-  await panel.getByRole('button', {name: 'public'}).click();
-  await expect(panel.locator('.image-list img')).toHaveAttribute('src', 'https://i.imgur.com/xyzs.png');
-  await page.reload();
-  await editor.openPanel('images');
-  await expect(panel.locator('.image-list img')).toHaveCount(1);
   page.on('dialog', (dialog) => dialog.accept());
-  await panel.getByRole('button', {name: 'delete public image'}).click();
-  await expect(panel.locator('.image-list img')).toHaveCount(0);
+  await panel.getByRole('button', {name: 'public', exact: true}).click();
+  await expect.poll(() => requests.length).toBe(1);
+  await panel.getByRole('button', {name: 'your public images'}).click();
+  const apps = editor.shell.getByRole('dialog');
+  await expect(apps.locator('.image-list img')).toHaveAttribute('src', 'https://i.imgur.com/xyzs.png');
+  await page.reload();
+  await editor.apps();
+  await apps.getByRole('button', {name: 'add to the app'}).click();
+  await expect(editor.box('in')).toBeVisible();
+  await editor.apps();
+  await apps.getByRole('button', {name: 'delete public image'}).click();
+  await expect(apps.locator('.image-list img')).toHaveCount(0);
   expect(requests).toEqual(['POST /3/image', 'DELETE /3/image/gone']);
 });
 

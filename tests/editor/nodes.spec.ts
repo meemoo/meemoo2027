@@ -46,9 +46,7 @@ test('a double-click on the canvas searches and adds there [node-quick-add]', as
   await expect(editor.nodes()).toHaveCount(1);
 });
 
-test('an element from another site is added by its address, after asking [element-from-url]', async ({
-  editor,
-}) => {
+test('an element from another site is added by its address [element-from-url]', async ({editor}) => {
   const {page} = editor;
   const module = `customElements.define('my-hello', class extends HTMLElement {
     static inputs = {name: {type: 'string'}};
@@ -63,31 +61,10 @@ test('an element from another site is added by its address, after asking [elemen
     })
   );
   await editor.open();
-  const questions: string[] = [];
-  let answer = false;
-  page.on('dialog', (dialog) => {
-    if (dialog.type() === 'beforeunload') return void dialog.accept();
-    questions.push(dialog.message());
-    answer ? dialog.accept() : dialog.dismiss();
-  });
-  const add = async () => {
-    const library = await editor.openPanel('library');
-    await library.getByRole('textbox', {name: 'search or url'}).fill('https://elements.example/my-hello.js');
-    await page.keyboard.press('Enter');
-  };
-  await add();
-  await expect.poll(() => questions.length).toBe(1);
-  expect(questions[0]).toContain('https://elements.example');
-  await expect(page.locator('my-hello')).toHaveText('');
-  await page.reload();
-  answer = true;
-  await add();
+  const library = await editor.openPanel('library');
+  await library.getByRole('textbox', {name: 'search or url'}).fill('https://elements.example/my-hello.js');
+  await page.keyboard.press('Enter');
   await expect(page.locator('my-hello')).toHaveText('hello from elsewhere');
-  // The site is remembered
-  await page.reload();
-  await add();
-  await expect(page.locator('my-hello')).toHaveText('hello from elsewhere');
-  expect(questions).toHaveLength(2);
 });
 
 test('nodes move by dragging, several at once, and with arrow keys [node-move]', async ({editor}) => {
@@ -215,7 +192,7 @@ test('copy, cut, paste and duplicate, as HTML [clipboard]', async ({editor, cont
   const {page} = editor;
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await editor.load(app(...pair, wire('hslider', 'value', 'circle', 'r')));
-  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const clipboard = () => editor.shell.evaluate(() => navigator.clipboard.readText());
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Control+c');
   await expect.poll(clipboard).toContain('<mm-ui-hslider id="hslider"');
@@ -253,6 +230,7 @@ test('leaving with unsaved changes warns [unsaved-warning]', async ({editor}) =>
   await editor.load(app(...pair));
   await editor.select('circle');
   await page.keyboard.press('ArrowRight');
+  await expect.poll(() => editor.shell.evaluate(() => window.onbeforeunload !== null)).toBe(true);
   await page.reload();
   expect(asked).toEqual(['beforeunload']);
 });

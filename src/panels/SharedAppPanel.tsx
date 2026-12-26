@@ -1,8 +1,10 @@
 import {useState} from 'preact/hooks';
+import {ExampleList} from '../examples/ExampleList.tsx';
+import {examples} from '../examples/index.ts';
 import {copyPage} from '../export/download.ts';
 import {say, selection} from '../state/view.ts';
 import {newApp} from '../storage/apps.ts';
-import {Examples, InfoField, OpenFile} from './appParts.tsx';
+import {InfoField, OpenFile} from './appParts.tsx';
 
 /** In a widget everything is shared and saved already; what is left is getting things in and out. */
 export function SharedAppPanel() {
@@ -47,7 +49,7 @@ export function SharedAppPanel() {
           send{selection.value.size ? ' with the selection' : ''}
         </button>
       </div>
-      <Examples />
+      <ExampleList examples={examples} />
     </div>
   );
 }

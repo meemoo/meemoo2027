@@ -16,18 +16,19 @@ flowchart LR
 
 ## Where things are
 
-| Folder                                       | Holds                                                                                                              | Rule                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `elements/`                                  | the runtime: nodes, wires, and what they share                                                                     | no dependencies, never imports from `src/` |
-| `src/model/`                                 | the document, its file formats, and functions over it                                                              | pure: no signals, no page                  |
-| `src/state/`                                 | `document.ts` (the document and its history), `view.ts` (what one person looks at), `commands.ts` (what people do) | the only place where the document changes  |
-| `src/runtime/`                               | live elements of the open app, their modules, code written in the app, and whose code may run                      | the document never depends on it           |
-| `src/view/`                                  | the canvas: a component or a family of gestures per file                                                           | positions come from `geometry.ts`          |
-| `src/panels/`                                | the panels beside it                                                                                               |                                            |
-| `src/layout/`                                | `elk.ts` (document in, moves out), `tidy.ts` (when, and how it looks)                                              |                                            |
-| `src/export/`, `src/storage/`, `src/collab/` | saved pages; browser, GitHub, Imgur; editing together                                                              |                                            |
-| `themes/`                                    | structure in `base/`, one folder per theme                                                                         | cascade layers, see `index.css`            |
-| `widget/`                                    | the same editor as a Pi Roam widget                                                                                |                                            |
+| Folder                                       | Holds                                                                                                              | Rule                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `elements/`                                  | the runtime: nodes, wires, and what they share                                                                     | no dependencies, never imports from `src/`  |
+| `src/model/`                                 | the document, its file formats, and functions over it                                                              | pure: no signals, no page                   |
+| `src/state/`                                 | `document.ts` (the document and its history), `view.ts` (what one person looks at), `commands.ts` (what people do) | the only place where the document changes   |
+| `src/runtime/`                               | live elements of the open app, their modules, code written in the app, and whose code may run                      | the document never depends on it            |
+| `src/view/`                                  | the canvas: a component or a family of gestures per file                                                           | positions come from `geometry.ts`           |
+| `src/panels/`                                | the panels beside it                                                                                               |                                             |
+| `src/layout/`                                | `elk.ts` (document in, moves out), `tidy.ts` (when, and how it looks)                                              |                                             |
+| `src/shell/`                                 | the page around the editor: login, saved apps, GitHub, Imgur, address                                              | never imports the editor, nor parses an app |
+| `src/export/`, `src/storage/`, `src/collab/` | saved pages; opening and saving through the shell; editing together                                                |                                             |
+| `themes/`                                    | structure in `base/`, one folder per theme                                                                         | cascade layers, see `index.css`             |
+| `widget/`                                    | the same editor as a Pi Roam widget                                                                                |                                             |
 
 ## One runtime
 
@@ -158,24 +159,38 @@ a look of its own, such as a port, out of the theme's controls.
 An element's styles are in the lowest layer, also in exported pages. Any page that uses
 the elements can restyle them with a simple selector.
 
-## Trust
+## Security
 
-Apps come from anyone, by link, file or paste, and the editor's origin may hold a GitHub
-token. So nothing in an app may run in that origin by being opened:
+Apps come from anyone and hold code, and someone's browser holds a GitHub token and
+their saved apps. So they never meet: apps run on an origin of their own.
 
-- **One gate.** Tags and attributes from HTML, from JSON of 2012 and from shared state
-  all pass `src/model/allowed.ts`: no inline handlers, no `style`, no forms.
-- **Code written in the app** waits until someone agrees to run it. What is agreed to is
-  that exact text, with the text of what it imports (`src/runtime/trust.ts`). Code you
-  type runs; the rest of an app you edit does not.
-- **Element modules from other sites** are asked about once per site.
-- **Page nodes** load `http(s)` only, in a sandbox. Only the module site of 2012 may ask
-  for the camera.
-- **"Run as page"** opens a tab with this origin, so it needs the same agreement. A page
-  saved to disk has an origin of its own.
+```
+app.meemoo.org   index.html, src/shell/     login, saved apps, address; never parses an app
+  └ iframe       run.html, src/run.ts       the editor, with one app running in it
+    run.meemoo.org
+```
 
-`tests/editor/trust.spec.ts` attacks each of these. A widget has nothing to protect: its
-sandbox has an origin of its own, and code runs at once.
+- **The bridge** (`src/bridge.ts`) lists all that the frame may ask of the shell. It can
+  ask to save, but not to read. The shell treats each message as a stranger's
+  (`src/shell/answers.ts`) and lets a person confirm what is public, or replaces something.
+- **Every app gets a new frame**, so nothing of the one before is left in it.
+- **The camera and microphone** are allowed per app. The browser remembers a yes for the
+  whole site, so the frame starts without the right to ask, and is loaded again with it
+  after a yes. This loses the undo history.
+- **The frame is in a shadow root**, which keeps it out of `window.frames`. Else code in
+  one window could open a second one and reach the app in there: same origin.
+- **`src/origins.ts`** pairs the two origins. Elsewhere the frame has no origin at all:
+  just as safe, but browsers then refuse it the camera.
+- `src/model/allowed.ts` still filters handlers and forms from markup, for the widget
+  and for whoever reads the HTML.
+
+What this does not stop: an app can use the network, slow the page down, and in "run as
+page" ask for the camera under the name of `run.meemoo.org`.
+
+`tests/editor/trust.spec.ts` attacks each of these.
+
+**Hosting:** both origins serve the same `dist/`. They must be different sites to the
+browser (another host name is enough), and the second must hold nothing else.
 
 ## Decisions still open
 

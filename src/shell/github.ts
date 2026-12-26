@@ -1,18 +1,10 @@
 // Public apps are GitHub gists. New ones hold the app's markup
 // (<name>.meemoo.html); older ones JSON (<name>.meemoo.json). Both open.
 import {computed, signal} from '@preact/signals';
-import {theme} from '../../themes/index.ts';
-import {go} from '../address.ts';
-import {embedImages} from '../export/embed.ts';
-import {storage} from '../host.ts';
-import {emptyDoc, type Doc} from '../model/doc.ts';
-import {toHtml} from '../model/html.ts';
-import {isLegacy, openText} from '../model/open.ts';
-import {setInfo} from '../state/commands.ts';
-import {doc, markSaved} from '../state/document.ts';
-import {say} from '../state/view.ts';
 import {safeDecode} from '../util.ts';
-import {mayReplace, openDoc, origin} from './apps.ts';
+import {go} from './address.ts';
+import {mayReplace, openApp, origin} from './apps.ts';
+import {app, say} from './frame.ts';
 
 const api = 'https://api.github.com';
 const loginPage = 'https://auth.meemoo.org/login';
@@ -37,7 +29,7 @@ export interface PublicApp {
   title: string;
 }
 
-const token = signal(storage.getItem(tokenKey));
+const token = signal(localStorage.getItem(tokenKey));
 const user = signal<string | null>(null);
 export const loggedIn = computed(() => Boolean(token.value));
 export const publicApps = signal<PublicApp[] | null>(null);
@@ -46,7 +38,6 @@ const ownGist = computed(() => {
   const from = origin.value;
   return from?.kind === 'gist' && user.value && from.owner === user.value ? from : null;
 });
-export const ownsGist = computed(() => ownGist.value !== null);
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(api + path, {
@@ -74,7 +65,7 @@ export function login() {
 }
 
 export function logout() {
-  storage.removeItem(tokenKey);
+  localStorage.removeItem(tokenKey);
   token.value = null;
   user.value = null;
   publicApps.value = null;
@@ -91,7 +82,7 @@ export function finishLogin(): boolean {
   // Not asked for: a link that would log someone into another account
   if (!sessionStorage.getItem(askedKey)) return false;
   sessionStorage.removeItem(askedKey);
-  storage.setItem(tokenKey, received);
+  localStorage.setItem(tokenKey, received);
   token.value = received;
   return true;
 }
@@ -138,65 +129,63 @@ const gistIdOf = (address: string) =>
     .at(-1)!;
 
 export async function openGist(address: string) {
+  const fail = (reason: string) => {
+    if (!origin.peek() && !app.peek().title) openApp({text: ''});
+    say(`Could not open the gist: ${reason}`);
+  };
   const id = gistIdOf(address);
-  if (!/^[0-9a-f]+$/i.test(id)) return say('That is not a gist address');
-  const before = doc.peek();
+  if (!/^[0-9a-f]+$/i.test(id)) return fail('that is not a gist address');
+  const wasUnsaved = app.peek().unsaved;
   try {
     const gist = await request<Gist>(`/gists/${id}`);
     // Gists by hand may have any file name
     const file = gist.files[appFile(gist) ?? Object.keys(gist.files)[0]];
     const text = file?.truncated && file.raw_url ? await (await fetch(file.raw_url)).text() : file?.content;
     // Meanwhile someone went on working
-    if (doc.peek() !== before && !mayReplace()) return;
-    const app: Doc = openText(text ?? '');
-    const {parents} = app.info;
-    openDoc(
-      {
-        ...app,
-        info: {
-          ...app.info,
-          parents: parents.includes(gist.html_url) ? parents : [...parents, gist.html_url],
-        },
-      },
-      {kind: 'gist', id, owner: gist.owner?.login, file: appFile(gist)},
-      isLegacy(text ?? '')
+    if (!wasUnsaved && !mayReplace()) return;
+    openApp(
+      {text: text ?? '', parent: gist.html_url},
+      {kind: 'gist', id, owner: gist.owner?.login, file: appFile(gist)}
     );
     go(`gist/${id}`);
   } catch (error) {
-    if (!doc.peek().nodes.length) openDoc(emptyDoc());
-    say(`Could not open the gist: ${(error as Error).message}`);
+    fail((error as Error).message);
   }
 }
 
-/** Makes a public gist, or updates the open one if it is this person's. */
-export async function saveGist() {
-  if (!token.peek()) return login();
-  const saved = doc.peek();
-  const {info} = saved;
-  const name = encodeURIComponent(info.url || 'untitled');
-  const address = (id: string) => `${location.origin}${location.pathname}#gist/${id}`;
+/** Makes a public gist, or updates the open one if it is this person's. Resolves to its address. */
+export async function publish(appName: string, title: string, content: string): Promise<string | null> {
+  if (!content) return null;
+  if (!token.peek()) {
+    if (window.confirm('Log in to GitHub to make this app public?')) login();
+    return null;
+  }
+  await loadAccount();
   const own = ownGist.peek();
-  const description = info.title + (own ? ` – ${address(own.id)}` : '');
-  const content = toHtml(await embedImages(saved), {'data-theme': theme.peek().id}) + '\n';
+  const what = `“${title || appName || 'Untitled'}”`;
+  const question = own
+    ? `Update ${what} on gist.github.com?`
+    : `Make ${what} public, as a gist of ${user.peek() ?? 'yours'}? Anyone can see it.`;
+  if (!window.confirm(question)) return null;
+  const address = (id: string) => `${location.origin}${location.pathname}#gist/${id}`;
+  const description = title + (own ? ` – ${address(own.id)}` : '');
   try {
-    const file = `${name}.meemoo.html`;
-    const files: Record<string, {content: string} | null> = {[file]: {content}};
+    const file = `${encodeURIComponent(appName || 'untitled')}.meemoo.html`;
+    const files: Record<string, {content: string} | null> = {[file]: {content: content + '\n'}};
     // A new name replaces the file; the old JSON of 2012 stays beside it
     if (own?.file?.endsWith('.html') && own.file !== file) files[own.file] = null;
     const gist = await request<Gist>(own ? `/gists/${own.id}` : '/gists', {
       method: own ? 'PATCH' : 'POST',
       body: JSON.stringify({description, public: true, files}),
     });
-    // First, because adding the address is a change that is saved already
-    const isUnchanged = doc.peek() === saved;
-    if (!info.parents.includes(gist.html_url)) setInfo({parents: [...info.parents, gist.html_url]});
-    if (isUnchanged) markSaved();
     origin.value = {kind: 'gist', id: gist.id, owner: gist.owner?.login, file};
     go(`gist/${gist.id}`);
     say(own ? 'Updated the public app' : 'The app is public now');
     user.value = null;
     loadAccount();
+    return gist.html_url;
   } catch (error) {
     say(`Not saved: ${(error as Error).message}`);
+    return null;
   }
 }

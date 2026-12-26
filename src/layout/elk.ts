@@ -8,9 +8,14 @@ import {groupById, hidden, nodeById} from '../state/document.ts';
 import {canvasBoxes, groupPad, type Box} from '../view/geometry.ts';
 
 /** A widget is a single file, too small for ELK's 1.6 MB: there it comes from a CDN. */
+const workerUrl = async () =>
+  isWidget
+    ? `https://cdn.jsdelivr.net/npm/elkjs@${__ELK_VERSION__}/lib/elk-worker.min.js`
+    : (await import('elkjs/lib/elk-worker.min.js?url')).default;
+
+/** By way of a blob: a frame without an origin may not start one from an address. */
 async function startWorker(): Promise<Worker> {
-  if (!isWidget) return new Worker((await import('elkjs/lib/elk-worker.min.js?url')).default);
-  const response = await fetch(`https://cdn.jsdelivr.net/npm/elkjs@${__ELK_VERSION__}/lib/elk-worker.min.js`);
+  const response = await fetch(await workerUrl());
   if (!response.ok) throw new Error(`ELK could not be loaded (${response.status})`);
   return new Worker(URL.createObjectURL(new Blob([await response.text()], {type: 'text/javascript'})));
 }

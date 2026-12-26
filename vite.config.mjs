@@ -9,8 +9,9 @@ export default defineConfig({
   // Relative URLs: works at app.meemoo.org, on a branch preview, or in a folder
   base: './',
   plugins: [preact()],
-  server: {port: 8010, host: true, allowedHosts: true},
-  preview: {port: 8010, host: true, allowedHosts: true},
+  // `cors`: a frame without an origin loads its scripts as if from another site
+  server: {port: 8010, host: true, allowedHosts: true, cors: true},
+  preview: {port: 8010, host: true, allowedHosts: true, cors: true},
   // Known up front, or the dev server reloads the page on the first "tidy"
   optimizeDeps: {
     include: [
@@ -25,5 +26,5 @@ export default defineConfig({
   },
   // Test servers run beside the one you work with
   cacheDir: `node_modules/.vite${process.env.PORT ? `-${process.env.PORT}` : ''}`,
-  build: {target: 'es2022'},
+  build: {target: 'es2022', rolldownOptions: {input: {index: 'index.html', run: 'run.html'}}},
 });

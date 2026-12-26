@@ -1,101 +1,98 @@
-// Opening and saving whole apps, with the questions that go with it.
-import {computed, signal} from '@preact/signals';
-import {theme} from '../../themes/index.ts';
-import {go} from '../address.ts';
+// Opening and saving whole apps. The shell does what needs a place to keep them;
+// a widget is always saved, and opens files itself.
 import {embedImages} from '../export/embed.ts';
+import {theme} from '../../themes/index.ts';
+import {isWidget} from '../host.ts';
 import {emptyDoc, type Doc, type Info} from '../model/doc.ts';
 import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
 import {same} from '../model/patch.ts';
-import {load, setInfo} from '../state/commands.ts';
-import {doc, isDirty, markSaved, shared} from '../state/document.ts';
+import {ask} from '../shell.ts';
+import {insert, load, setInfo} from '../state/commands.ts';
+import {doc, markSaved} from '../state/document.ts';
 import {panel, say} from '../state/view.ts';
 import {readAs} from '../util.ts';
-import {readApp, removeApp, writeApp} from './savedApps.ts';
 
-/** Where the open app came from, or was last saved. */
-export type Origin = {kind: 'local'; key: string} | {kind: 'gist'; id: string; owner?: string; file?: string};
-export const origin = signal<Origin | null>(null);
-/** The key it has in this browser, if that is where it is from. */
-export const currentKey = computed(() => (origin.value?.kind === 'local' ? origin.value.key : null));
+/** Asks before an app is replaced that others are using. */
+export const mayReplace = () =>
+  !doc.peek().nodes.length || window.confirm('Replace this app for everyone who has it open?');
 
-export function openDoc(next: Doc, from: Origin | null = null, arrange = false) {
-  origin.value = from;
-  load(next, arrange);
-}
-
-/** Asks before an app is replaced that would be lost, or that others are using. */
-export function mayReplace(): boolean {
-  if (!doc.peek().nodes.length) return true;
-  if (shared.peek()) return window.confirm('Replace this app for everyone who has it open?');
-  return !isDirty.peek() || window.confirm('Leave this app? Changes are not saved.');
-}
-
-/** Opens a saved page or old JSON. Returns false, and says so, if it isn't one. */
-export function openApp(text: string, from: Origin | null = null): boolean {
+/** Opens a saved page or old JSON here; `parent` is the gist it is from. */
+export function openApp(text: string, parent?: string) {
   try {
-    openDoc(openText(text), from, isLegacy(text));
-    return true;
+    const next = openText(text);
+    const {parents} = next.info;
+    if (parent && !parents.includes(parent)) next.info = {...next.info, parents: [...parents, parent]};
+    load(next, isLegacy(text));
   } catch (error) {
     say(`This is not a Meemoo app: ${(error as Error).message}`);
-    return false;
   }
 }
 
 /** Opens a file someone chose or dropped. */
 export async function openFromDisk(file: File) {
   const text = await readAs(file, 'readAsText');
-  if (mayReplace() && openApp(text)) go('new');
+  try {
+    openText(text);
+  } catch (error) {
+    return say(`This is not a Meemoo app: ${(error as Error).message}`);
+  }
+  if (!isWidget) await ask('open', {text});
+  else if (mayReplace()) openApp(text);
 }
 
-export const newApp = () => {
+export function newApp() {
+  if (!isWidget) return void ask('open', {text: ''});
   if (!mayReplace()) return;
-  openDoc(emptyDoc());
-  go('new');
+  load(emptyDoc());
   panel.value = 'library';
-};
+}
 
 export const toKey = (text: string) => text.trim().toLowerCase().replace(/\s+/g, '-');
 
-/** Saves under the app's name, or asks for one. The app is only renamed once it is saved. */
-export async function saveApp(as?: Partial<Info>) {
-  let key = as?.url ?? doc.peek().info.url;
-  if (!key) {
-    const {title} = doc.peek().info;
-    const suggestion =
-      title && title !== 'Untitled' ? toKey(title) : `app-${new Date().toISOString().slice(0, 10)}`;
-    key = toKey(window.prompt('Save as', suggestion) ?? '');
-    if (!key) return;
-  }
-  const isItself = !as && key === currentKey.peek();
-  if (!isItself && readApp(key) !== null && !window.confirm(`“${key}” is already saved here. Replace it?`))
-    return;
-  const before = doc.peek();
-  const info = {...before.info, ...as, url: key};
-  try {
-    writeApp(key, toHtml({...(await embedImages(before)), info}, {'data-theme': theme.peek().id}));
-  } catch {
-    say('Not saved: this browser’s storage is full. Download it as HTML instead.');
-    return;
-  }
-  // The new name is a change that is saved already; what else changed meanwhile is not
+const pageOf = async (saved: Doc) => toHtml(await embedImages(saved), {'data-theme': theme.peek().id});
+
+/** After saving `before`: `change` is saved already, and what else changed meanwhile is not. */
+function saved(before: Doc, change: Partial<Info>) {
   const isUnchanged = doc.peek() === before;
-  if (!same(info, doc.peek().info)) setInfo(info);
+  if (!same({...doc.peek().info, ...change}, doc.peek().info)) setInfo(change);
   if (isUnchanged) markSaved();
-  origin.value = {kind: 'local', key};
-  go(`local/${encodeURIComponent(key)}`);
-  say(`Saved “${key}” in this browser`);
 }
 
-export async function saveCopy() {
+export async function saveApp(copy = false) {
+  if (isWidget) return;
   const {url, title} = doc.peek().info;
-  const key = toKey(window.prompt('Save a copy as', `${url || toKey(title)}-copy`) ?? '');
-  if (!key) return;
-  await saveApp({url: key, parents: []});
+  const name = await ask('name', {name: url, title, copy});
+  if (!name) return;
+  const before = doc.peek();
+  const change = {url: name, ...(copy && {parents: []})};
+  const html = await pageOf({...before, info: {...before.info, ...change}});
+  if (await ask('save', {name, html})) saved(before, change);
 }
 
-export function deleteApp(key: string) {
-  if (!window.confirm(`Delete “${key}” from this browser?`)) return;
-  removeApp(key);
-  if (currentKey.peek() === key) origin.value = null;
+/** Makes a public gist, or updates the one this is from. */
+export async function publishApp() {
+  const before = doc.peek();
+  const {url, title, parents} = before.info;
+  const gist = await ask('publish', {name: url, title, html: await pageOf(before)});
+  if (gist) saved(before, {parents: parents.includes(gist) ? parents : [...parents, gist]});
+}
+
+/** A saved app becomes a collapsed group in this one: the subgraphs of old. */
+export function insertAsGroup(text: string, name: string) {
+  const part = openText(text);
+  const id = 'inserted';
+  const wrap = <T extends {group?: string}>(item: T): T => ({...item, group: item.group ?? id});
+  insert(
+    {
+      ...part,
+      nodes: part.nodes.map(wrap),
+      groups: [
+        {id, label: part.info.title || name, collapsed: true, order: 0, ports: []},
+        ...part.groups.map(wrap),
+      ],
+    },
+    60,
+    60
+  );
 }

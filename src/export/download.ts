@@ -1,5 +1,4 @@
 import {download} from '../../elements/lib/image.js';
-import {untrustedIn} from '../runtime/trust.ts';
 import {doc, markSaved} from '../state/document.ts';
 import {say} from '../state/view.ts';
 import {standalone} from './standalone.ts';
@@ -27,10 +26,8 @@ export async function downloadApp() {
   say(`Saved ${name}.html, ${sizeOf(html)}: a page that runs by itself`);
 }
 
-/** Runs the exported page in a new tab. That tab shares this origin, so only with code that may run here. */
+/** Runs the exported page in a new tab, on this same origin where apps run. */
 export async function previewApp() {
-  const untrusted = untrustedIn(doc.peek());
-  if (untrusted.length) return say(`You have not agreed to run ${untrusted.join(', ')} yet`);
   const tab = window.open('', '_blank');
   if (!tab) return say('The browser blocked the new tab');
   const html = await makePage();

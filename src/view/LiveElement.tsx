@@ -2,7 +2,6 @@ import {useEffect, useLayoutEffect, useRef} from 'preact/hooks';
 import type {NodeDoc} from '../model/doc.ts';
 import {loadElement, register, type LiveNode} from '../runtime/elements.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, revisionOf} from '../runtime/own.ts';
-import {isTrusted, trustNode} from '../runtime/trust.ts';
 import {setValue} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
 import {openCode} from '../state/view.ts';
@@ -18,10 +17,8 @@ export function LiveElement({node}: {node: NodeDoc}) {
   const {id, tag} = node;
   const own = isOwn(tag);
   const revision = own ? revisionOf(tag) : '';
-  const waits = own && !isTrusted(doc.value.sources, tag);
 
   useLayoutEffect(() => {
-    if (waits) return;
     let stopped = false;
     const start = (runtimeTag: string) => {
       if (stopped) return;
@@ -57,7 +54,7 @@ export function LiveElement({node}: {node: NodeDoc}) {
     return () => {
       stopped = true;
     };
-  }, [id, tag, revision, waits]);
+  }, [id, tag, revision]);
 
   useEffect(
     () => () => {
@@ -82,17 +79,6 @@ export function LiveElement({node}: {node: NodeDoc}) {
   return (
     <>
       <div class="node-host" ref={host} />
-      {waits && (
-        <div class="node-notice">
-          <p>The maker of this app wrote this node.</p>
-          <button type="button" onClick={() => openCode(tag, id)}>
-            read it
-          </button>
-          <button type="button" onClick={() => trustNode(doc.peek().sources, tag)}>
-            run it
-          </button>
-        </div>
-      )}
       {problem && (
         <button
           type="button"

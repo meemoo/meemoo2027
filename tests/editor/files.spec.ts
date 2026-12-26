@@ -24,8 +24,8 @@ for (const key of examples) {
   test(`the example "${key}" opens [examples]`, async ({editor}) => {
     await mockModules(editor.page);
     await editor.open();
-    const panel = await editor.openPanel('app');
-    await panel.getByRole('link', {name: key, exact: true}).click();
+    const apps = await editor.apps();
+    await apps.getByRole('link', {name: key, exact: true}).click();
     await expect(editor.page).toHaveURL(new RegExp(`#example/${key}$`));
     await expect(editor.nodes().first()).toBeAttached();
     // The introduction of 2012 has modules only, no wires
@@ -173,27 +173,26 @@ test('apps are saved in the browser, copied and deleted; old ones are listed [sa
   answers.push('My App');
   await panel.getByRole('button', {name: /^save local/}).click();
   await expect(page).toHaveURL(/#local\/my-app$/);
-  await expect(panel.getByRole('link', {name: 'my-app', exact: true})).toBeVisible();
   answers.push('second');
   await panel.getByRole('button', {name: 'copy', exact: true}).click();
   await expect(page).toHaveURL(/#local\/second$/);
-  await expect(panel.getByRole('link', {name: 'second', exact: true})).toBeVisible();
+  let apps = await editor.apps();
+  await expect(apps.getByRole('link', {name: /^(my-app|second)$/})).toHaveCount(2);
 
-  await panel.getByRole('link', {name: 'old-friend'}).click();
+  await apps.getByRole('link', {name: 'old-friend'}).click();
   await expect(editor.box('button').getByRole('button', {name: 'from back then'})).toBeVisible();
-  await page.reload();
   await editor.open('#local/my-app');
   await expect(editor.nodes()).toHaveCount(2);
   await expect.poll(() => editor.statuses()).toEqual(['connected']);
 
-  await editor.openPanel('app');
-  await panel.getByRole('button', {name: 'delete second'}).click();
-  await panel.getByRole('button', {name: 'delete old-friend'}).click();
-  await expect(panel.getByRole('link', {name: /^(second|old-friend)$/})).toHaveCount(0);
+  apps = await editor.apps();
+  await apps.getByRole('button', {name: 'delete second'}).click();
+  await apps.getByRole('button', {name: 'delete old-friend'}).click();
+  await expect(apps.getByRole('link', {name: /^(second|old-friend)$/})).toHaveCount(0);
   await page.reload();
-  await editor.openPanel('app');
-  await expect(panel.getByRole('link', {name: 'my-app'})).toBeVisible();
-  await expect(panel.getByRole('link', {name: /^(second|old-friend)$/})).toHaveCount(0);
+  apps = await editor.apps();
+  await expect(apps.getByRole('link', {name: 'my-app'})).toBeVisible();
+  await expect(apps.getByRole('link', {name: /^(second|old-friend)$/})).toHaveCount(0);
 });
 
 test('Ctrl+S saves in the browser [save-local]', async ({editor}) => {
@@ -228,8 +227,7 @@ test('a saved app is inserted as a group [insert-app]', async ({editor}) => {
   const {page} = editor;
   await page.addInitScript((html) => localStorage.setItem('meemoo.app.dots', html), wired);
   await editor.load(app(node('mm-ui-button', 'a', 0, 400, '', 160, 50)));
-  const panel = await editor.openPanel('app');
-  await panel.getByRole('button', {name: 'insert'}).click();
+  await (await editor.apps()).getByRole('button', {name: 'insert'}).click();
   await expect(page.locator('.group-box .node-name')).toHaveText('Test');
   await page.getByRole('button', {name: 'open 2 nodes'}).click();
   await expect(editor.nodes()).toHaveCount(3);
@@ -289,10 +287,11 @@ test.describe('gist', () => {
     await editor.open('#gist/abc123');
     await expect(editor.nodes()).toHaveCount(2);
     await editor.open('#new');
-    const panel = await editor.openPanel('app');
-    await panel.getByRole('textbox', {name: 'gist url'}).fill('https://gist.github.com/someone/abc123');
-    await panel.getByRole('button', {name: 'load'}).click();
+    const apps = await editor.apps();
+    await apps.getByRole('textbox', {name: 'gist url'}).fill('https://gist.github.com/someone/abc123');
+    await apps.getByRole('button', {name: 'load'}).click();
     await expect(editor.nodes()).toHaveCount(2);
+    const panel = await editor.openPanel('app');
     await expect(page).toHaveURL(/#gist\/abc123$/);
     await expect(panel.getByRole('link', {name: 'link to this app'})).toHaveAttribute(
       'href',
@@ -305,7 +304,7 @@ test.describe('gist', () => {
     await editor.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await panel.getByRole('button', {name: 'copy the link'}).click();
     await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .poll(() => editor.shell.evaluate(() => navigator.clipboard.readText()))
       .toMatch(/localhost:\d+\/#gist\/abc123$/);
   });
 
@@ -337,29 +336,33 @@ test.describe('gist', () => {
       return route.fulfill({json: mine[0]});
     });
     await editor.open('#new');
-    let panel = await editor.openPanel('app');
-    await panel.getByRole('button', {name: 'login'}).click();
-    await expect(panel.getByRole('button', {name: 'logout'})).toBeVisible();
+    page.on('dialog', (dialog) => dialog.accept());
+    // The login page returns to the shell, which shows the list
+    const apps = await editor.apps();
+    await apps.getByRole('button', {name: 'login'}).click();
+    await expect(apps.getByRole('button', {name: 'logout'})).toBeVisible();
     await expect(page).not.toHaveURL(/token/);
-    await expect(panel.getByText('none yet').last()).toBeVisible();
+    await expect(apps.getByText('none yet').last()).toBeVisible();
+    await apps.getByRole('button', {name: 'close'}).click();
     await editor.load(wired);
-    panel = await editor.openPanel('app');
+    const panel = await editor.openPanel('app');
     await panel.getByRole('button', {name: 'make public'}).click();
     await expect(page).toHaveURL(/#gist\/f00d$/);
-    await expect(panel.getByRole('link', {name: 'untitled', exact: true})).toBeVisible();
-    await expect(panel.getByRole('button', {name: 'update public'})).toBeVisible();
+    await expect(panel.getByRole('link', {name: 'the gist'})).toBeVisible();
     // A new name takes the old file's place
     await panel.getByRole('textbox', {name: 'name', exact: true}).fill('dots');
     await panel.getByRole('textbox', {name: 'name', exact: true}).press('Enter');
-    await panel.getByRole('button', {name: 'update public'}).click();
+    await panel.getByRole('button', {name: 'make public'}).click();
     await expect.poll(() => sent.map((s) => s.method)).toEqual(['POST', 'PATCH']);
     expect(sent[1].body.files['untitled.meemoo.html']).toBeNull();
     expect(sent[1].body.files['dots.meemoo.html']?.content).toContain('data-url="dots"');
     expect(sent[0].auth).toBe('token secret');
     expect(sent[0].body.public).toBe(true);
     expect(sent[0].body.files['untitled.meemoo.html'].content).toContain('<mm-wire from="hslider"');
-    await panel.getByRole('button', {name: 'logout'}).click();
-    await expect(panel.getByRole('button', {name: 'login'})).toBeVisible();
+    await editor.apps();
+    await expect(apps.getByRole('link', {name: 'dots', exact: true})).toBeVisible();
+    await apps.getByRole('button', {name: 'logout'}).click();
+    await expect(apps.getByRole('button', {name: 'login'})).toBeVisible();
   });
 });
 
@@ -381,9 +384,10 @@ test('unsaved work is not replaced without asking [unsaved-warning]', async ({ed
     mimeType: 'text/html',
     buffer: Buffer.from(app()),
   });
-  await panel.getByRole('textbox', {name: 'gist url'}).fill('abc123');
-  await panel.getByRole('button', {name: 'load'}).click();
-  await panel.getByRole('link', {name: 'cam2gif', exact: true}).click();
+  const apps = await editor.apps();
+  await apps.getByRole('textbox', {name: 'gist url'}).fill('abc123');
+  await apps.getByRole('button', {name: 'load'}).click();
+  await apps.getByRole('link', {name: 'cam2gif', exact: true}).click();
   await expect.poll(() => questions).toEqual(['confirm', 'confirm', 'confirm', 'confirm']);
   await expect(editor.nodes()).toHaveCount(2);
   page.removeAllListeners('dialog');
@@ -401,5 +405,5 @@ test('a copy that is not saved leaves the name alone [save-local]', async ({edit
   const panel = await editor.openPanel('app');
   await panel.getByRole('button', {name: 'copy', exact: true}).click();
   await expect(panel.getByRole('textbox', {name: 'name', exact: true})).toHaveValue('mine');
-  await expect(panel.getByRole('link', {name: 'mine', exact: true})).toHaveCount(0);
+  await expect((await editor.apps()).getByRole('link', {name: 'mine', exact: true})).toHaveCount(0);
 });

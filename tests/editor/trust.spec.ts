@@ -1,17 +1,21 @@
 import type {Page} from '@playwright/test';
-import {codeText, expect, test, writeCode} from './editor.ts';
+import {expect, node, app, pair, test, wire} from './editor.ts';
 
-// Apps come from anyone, and this origin may hold a GitHub token. Everything
-// here tries to run code with it; `steal` is what that code would do.
-const steal = 'window.top.stolen = 1';
+// Apps come from anyone, and may hold code. It runs, but in a frame on another
+// origin than the login and the saved apps. Everything here tries to get out.
+const steal = 'window.stolen = 1';
 const stolen = (page: Page) => page.evaluate(() => (window as any).stolen);
-const evil = `<script type="text/mm-source" data-tag="my-evil">
-import {MmElement} from '../mm-element.js';
-${steal};
-export class MyEvil extends MmElement { static info = {title: 'evil', description: 'x'}; }
-MyEvil.define('my-evil');
-</script><my-evil id="e"></my-evil>`;
 const html = (inner: string) => `<mm-graph data-title="Test">${inner}</mm-graph>`;
+/** An app that runs `code` by itself. */
+const evil = (code: string) =>
+  html(`<script type="text/mm-source" data-tag="my-evil">
+import {MmElement} from '../mm-element.js';
+export class MyEvil extends MmElement {
+  static info = {title: 'evil', description: 'x'};
+  connected() { ${code} }
+}
+MyEvil.define('my-evil');
+</script><my-evil id="e"></my-evil>`);
 
 test('markup runs no code by itself [trust] [export-reopen]', async ({editor}) => {
   const {page} = editor;
@@ -24,6 +28,7 @@ test('markup runs no code by itself [trust] [export-reopen]', async ({editor}) =
   await page.locator('#c').click();
   expect(await page.locator('#b').getAttribute('onclick')).toBeNull();
   expect(await stolen(page)).toBeUndefined();
+  editor.expectError('Blocked autofocusing');
 });
 
 test('neither does JSON from 2012 [trust] [import-json]', async ({editor}) => {
@@ -43,6 +48,7 @@ test('neither does JSON from 2012 [trust] [import-json]', async ({editor}) => {
   await expect(page.locator('#button')).toHaveAttribute('label', 'ok');
   expect(await page.locator('#button').getAttribute('onfocus')).toBeNull();
   expect(await stolen(page)).toBeUndefined();
+  editor.expectError('Blocked autofocusing');
 });
 
 test('a page node only loads pages, and no camera comes with them [trust] [iframe]', async ({editor}) => {
@@ -59,91 +65,182 @@ test('a page node only loads pages, and no camera comes with them [trust] [ifram
   expect(await frame.getAttribute('sandbox')).not.toContain('allow-same-origin');
 });
 
-test('code in an app waits for a yes, whatever else you do with the app [trust] [node-code]', async ({
+test('code of an app runs at once, and finds no login and no saved apps [trust] [node-code]', async ({
   editor,
 }) => {
-  const {page} = editor;
-  await editor.openText(html(evil));
-  await expect(page.getByRole('button', {name: 'run it'})).toBeVisible();
-
-  // Editing another part of it is not a yes
-  const panel = await editor.openPanel('source');
-  await expect.poll(() => codeText(page)).toContain('data-title');
-  await writeCode(page, (text) => text.replace('data-title="Test"', 'data-title="Mine"'));
-  await panel.getByRole('button', {name: 'apply changes'}).click();
-  await expect.poll(() => codeText(page)).toContain('Mine');
-  await expect(page.getByRole('button', {name: 'run it'})).toBeVisible();
-
-  // Nor is running it as a page, which would have this origin
-  const popups: unknown[] = [];
-  page.on('popup', (popup) => popups.push(popup));
-  await panel.getByRole('button', {name: 'run as page'}).click();
-  await expect(page.getByRole('status')).toContainText('my-evil');
-  expect(popups).toEqual([]);
-  expect(await stolen(page)).toBeUndefined();
-
-  await page.getByRole('button', {name: 'run it'}).click();
-  await expect.poll(() => stolen(page)).toBe(1);
-});
-
-test('a node of yours does not bring along one you have not agreed to [trust] [node-code]', async ({
-  editor,
-}) => {
-  const {page} = editor;
-  await editor.openText(html(`${evil}<mm-image-circle id="circle"></mm-image-circle>`));
-  await (await editor.control('circle', 'code of circle')).click();
-  await expect(page.locator('.cm-content')).toContainText('MmImageCircle');
-  await writeCode(page, (text) => `import {MyEvil} from './my-evil.js';\n${text}`);
-  await page.getByRole('button', {name: 'make it my own'}).click();
-  await expect(page.locator('.menu-source').getByRole('alert')).toContainText('my-evil');
-  expect(await stolen(page)).toBeUndefined();
-});
-
-test('an element from another site loads only with consent [trust] [element-from-url]', async ({editor}) => {
-  const {page} = editor;
-  await page.route('https://elements.example/**', (route) =>
-    route.fulfill({
-      contentType: 'text/javascript',
-      headers: {'access-control-allow-origin': '*'},
-      body: `customElements.define('x-thing', class extends HTMLElement {
-        connectedCallback() { this.textContent = 'it runs'; }
-        static mmManifest() { return {members: [{kind: 'field', name: 'size', type: {text: 'number'}}], events: []}; }
-      });`,
-    })
+  const {page, shell} = editor;
+  await editor.open();
+  await shell.evaluate(() => {
+    localStorage.setItem('meemoo_gist_token', 'secret');
+    localStorage.setItem('meemoo.app.diary', '<mm-graph></mm-graph>');
+  });
+  await editor.openText(
+    evil(`
+      const attempt = (get) => { try { return String(get()); } catch (error) { return error.name; } };
+      window.loot = {
+        own: attempt(() => localStorage.getItem('meemoo_gist_token')),
+        parent: attempt(() => parent.localStorage.getItem('meemoo_gist_token')),
+        page: attempt(() => parent.document.body.innerHTML),
+        leave: attempt(() => { top.location.href = 'https://evil.example/'; }),
+        unframe: attempt(() => frameElement.removeAttribute('sandbox')),
+      };`)
   );
+  await expect
+    .poll(() => page.evaluate(() => (window as any).loot))
+    .toEqual({
+      own: 'null',
+      parent: 'SecurityError',
+      page: 'SecurityError',
+      leave: 'SecurityError',
+      unframe: 'TypeError',
+    });
+  expect(await page.evaluate(() => origin)).not.toBe(await shell.evaluate(() => origin));
+  editor.expectError('Unsafe attempt to initiate navigation');
+});
+
+test('the shell answers nobody but the editor, and only what is in the list [trust] [save-local]', async ({
+  editor,
+}) => {
+  const {page, shell} = editor;
+  await editor.open();
+  await shell.evaluate(() => localStorage.setItem('meemoo.app.diary', 'dear diary'));
+  await editor.openText(html(''));
+  const questions: string[] = [];
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.message());
+    dialog.dismiss();
+  });
+  const panel = await editor.openPanel('app');
+  // Code in the frame can get hold of the port: it only has to wait until it is used
+  await page.evaluate(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (...args: any) {
+      (window as any).port = this;
+      return post.apply(this, args);
+    };
+  });
+  await panel.getByRole('textbox', {name: 'title', exact: true}).fill('x');
+  await panel.getByRole('textbox', {name: 'title', exact: true}).press('Enter');
+  const answers = await page.evaluate(async () => {
+    const {port} = window as any;
+    const ask = (kind: string, data: unknown) =>
+      new Promise((resolve) => {
+        const id = Math.random();
+        port.addEventListener('message', ({data}: MessageEvent) => data.answer === id && resolve(data.value));
+        port.postMessage({id, kind, data});
+      });
+    return [
+      await ask('read', {name: 'diary'}),
+      await ask('constructor', {}),
+      await ask('save', {name: 'diary', html: 'burnt'}),
+      await ask('save', null),
+      await ask('name', {name: 'diary', title: '', copy: false}),
+      await ask('publish', {name: 'x', title: 'x', html: 'spam'}),
+      await ask('pref', {key: 'meemoo_gist_token', value: 'theirs'}),
+    ];
+  });
+  expect(answers).toEqual([null, null, false, null, null, null, null]);
+  expect(questions).toHaveLength(2);
+  expect(await shell.evaluate(() => localStorage.getItem('meemoo.app.diary'))).toBe('dear diary');
+  expect(await shell.evaluate(() => localStorage.getItem('meemoo_gist_token'))).toBeNull();
+});
+
+test('one app does not reach another in a second window [trust]', async ({editor}) => {
+  const {page, shell} = editor;
+  await editor.open();
+  await shell.evaluate(
+    (text) => localStorage.setItem('meemoo.app.diary', text),
+    app(node('mm-ui-text', 'secret', 0, 0))
+  );
+  await editor.openText(evil(`window.go = (url) => (window.victim = window.open(url));`));
+  await expect.poll(() => page.evaluate(() => typeof (window as any).go)).toBe('function');
+  const url = new URL('/#local/diary', shell.url()).href;
+  const [second] = await Promise.all([
+    shell.waitForEvent('popup'),
+    page.evaluate((url) => void (window as any).go(url), url),
+  ]);
+  await expect(second.frameLocator('iframe').locator('#secret')).toBeAttached();
+  // Same origin as the frame in there, so it only takes a way to find it
+  expect(
+    await page.evaluate(() => {
+      const {victim} = window as any;
+      const attempt = (get: () => unknown) => {
+        try {
+          return String(get());
+        } catch (error) {
+          return (error as Error).name;
+        }
+      };
+      return [victim.closed, victim.length, attempt(() => victim[0]), attempt(() => victim.document)];
+    })
+  ).toEqual([false, 0, 'SecurityError', 'SecurityError']);
+  await second.close();
+});
+
+test('every app gets a frame of its own [trust]', async ({editor}) => {
+  const {page} = editor;
+  await editor.openText(evil(steal));
+  await expect.poll(() => stolen(page)).toBe(1);
+  await editor.openText(html('<mm-image-circle id="circle"></mm-image-circle>'));
+  await expect(editor.box('circle')).toBeVisible();
+  expect(await stolen(page)).toBeUndefined();
+});
+
+test('every app asks for the camera itself, although the browser would allow it [trust] [image-cam]', async ({
+  editor,
+}) => {
+  const {page} = editor;
   const questions: string[] = [];
   let answer = false;
   page.on('dialog', (dialog) => {
     questions.push(dialog.message());
     return answer ? dialog.accept() : dialog.dismiss();
   });
-  const open = async () => {
-    await page.goto('about:blank');
-    await editor.openText(
-      html('<x-thing id="t" data-module="https://elements.example/x-thing.js"></x-thing>')
-    );
-  };
-  await open();
+  const film = `navigator.mediaDevices.getUserMedia({video: true}).then(() => (window.filmed = 'yes'), (e) => (window.filmed = e.name));`;
+  // Also when it goes around our question: the frame itself has no right to it
+  const around = `const f = document.createElement('iframe'); document.body.append(f); f.contentWindow.navigator.mediaDevices.getUserMedia({video: true}).then(() => (window.around = 'yes'), (e) => (window.around = e.name));`;
+  const filmed = () => page.evaluate(() => (window as any).filmed);
+  await editor.openText(evil(film + around));
   await expect.poll(() => questions.length).toBe(1);
-  expect(questions[0]).toContain('https://elements.example');
-  await expect(page.locator('#t')).toHaveText('');
+  expect(questions[0]).toContain('“Test” wants to use your camera');
+  expect(await filmed()).toBe('NotAllowedError');
+  await expect.poll(() => page.evaluate(() => (window as any).around)).toBe('NotAllowedError');
 
   answer = true;
-  await open();
-  await expect(page.locator('#t')).toHaveText('it runs');
-  await expect(page.locator('[data-node=t][data-port=size]')).toBeVisible();
+  await editor.openText(evil(film));
+  await expect.poll(filmed).toBe('yes');
+  expect(questions).toHaveLength(2);
+  await editor.openText(evil(film));
+  await expect.poll(() => questions.length).toBe(3);
+  editor.expectError('camera is not allowed in this document');
+});
 
-  // Asked once per site
-  await open();
-  await expect(page.locator('#t')).toHaveText('it runs');
-  expect(questions.length).toBe(2);
+test('nobody else can frame the shell, or log in where apps run [trust]', async ({editor}) => {
+  const {page, shell} = editor;
+  const home = test.info().project.use.baseURL!;
+  const elsewhere = home.replace('localhost', '127.0.0.1');
+  await shell.goto(`${elsewhere}img/meemoo-icon-48.png`);
+  await shell.evaluate((src) => {
+    document.body.append(Object.assign(document.createElement('iframe'), {src}));
+  }, home);
+  await expect(shell.frameLocator('iframe').locator('body')).toContainText('opens in its own window');
+  await shell.goto(`${elsewhere}#new`);
+  await expect(shell).toHaveURL(/localhost/);
+  await expect(page.locator('.canvas')).toBeVisible();
 });
 
 test('a login only counts if it was asked for here [trust] [gist]', async ({editor}) => {
   const {page} = editor;
   await page.goto('/?token=someone-elses#new');
   await expect(page.locator('.canvas')).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('meemoo_gist_token'))).toBeNull();
+  expect(await editor.shell.evaluate(() => localStorage.getItem('meemoo_gist_token'))).toBeNull();
+});
+
+test('an address that names no app opens an empty one [trust]', async ({editor}) => {
+  const page = await editor.page.context().newPage();
+  await page.goto('/');
+  await expect(page.locator('#app iframe').contentFrame().locator('mm-graph')).toBeAttached();
+  await page.close();
 });
 
 test('a broken app still opens [trust] [export-reopen]', async ({editor}) => {
@@ -153,4 +250,20 @@ test('a broken app still opens [trust] [export-reopen]', async ({editor}) => {
   );
   await expect(editor.box('dot')).toBeVisible();
   await expect(editor.page.locator('.loose')).toHaveCount(1);
+});
+
+test('without a second origin the frame has none, and all but the camera works [trust] [layout-once]', async ({
+  editor,
+}) => {
+  const {page, shell} = editor;
+  // Any other name for this machine: one that is not in src/origins.ts
+  await shell.goto(test.info().project.use.baseURL!.replace('localhost', 'meemoo.localhost') + '#new');
+  await editor.load(app(...pair, wire('hslider', 'value', 'circle', 'r')));
+  expect(await page.evaluate(() => origin)).toBe('null');
+  await expect.poll(() => editor.statuses()).toEqual(['connected']);
+  const before = await editor.place('circle');
+  await page.getByRole('button', {name: 'tidy', exact: true}).click();
+  await expect.poll(() => editor.place('circle')).not.toEqual(before);
+  await page.evaluate(() => void navigator.mediaDevices.getUserMedia({video: true}).catch(() => {}));
+  await expect(page.getByRole('status')).toContainText('don’t work at this address');
 });

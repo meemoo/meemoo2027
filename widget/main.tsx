@@ -10,7 +10,8 @@ import {standalone} from '../src/export/standalone.ts';
 import {tidy} from '../src/layout/tidy.ts';
 import {toHtml} from '../src/model/html.ts';
 import {openText} from '../src/model/open.ts';
-import {route} from '../src/router.ts';
+import {examples} from '../src/examples/index.ts';
+import {mayReplace, openApp} from '../src/storage/apps.ts';
 import {elementOf} from '../src/runtime/elements.ts';
 import {problems} from '../src/runtime/own.ts';
 import {doc, edit} from '../src/state/document.ts';
@@ -22,7 +23,10 @@ document.body.append(root);
 render(<App />, root);
 share(pi.state);
 sharePresence(pi.presence);
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', async () => {
+  const example = examples.find(({key}) => location.hash === `#example/${key}`);
+  if (example && mayReplace()) openApp(await example.read());
+});
 // Room for the canvas first: a widget often opens in a narrow pane
 panel.value = null;
 

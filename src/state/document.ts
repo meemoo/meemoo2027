@@ -91,6 +91,8 @@ const savedDoc = signal<Doc>(doc.peek());
 export const isDirty = computed(() => !shared.value && doc.value !== savedDoc.value);
 /** Saving takes a while: `saved` is what was saved, not what it has become since. */
 export const markSaved = (saved = doc.peek()) => (savedDoc.value = saved);
+/** Opened again with changes that were never saved. */
+export const markUnsaved = () => (savedDoc.value = emptyDoc());
 
 /** Starts over with another document, without a history. */
 export function replaceDoc(next: Doc) {

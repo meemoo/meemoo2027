@@ -13,12 +13,12 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 13 | 0 | 0 | 0 |
-| [Apps](#apps) | 8 | 1 | 0 | 5 |
+| [Apps](#apps) | 7 | 2 | 0 | 5 |
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 3 | 1 | 0 | 0 |
-| **all** | **117** | **13** | **2** | **7** |
+| **all** | **116** | **14** | **2** | **7** |
 
 ## How the parts relate
 
@@ -60,6 +60,8 @@ flowchart LR
 ### Apps
 
 - [ ] `gist` Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)
+- [ ] `trust` Host dist/ on run.meemoo.org too
+- [ ] `trust` Try the camera in the frame in Firefox and Safari
 
 ### Images
 
@@ -90,7 +92,7 @@ One element per node, grouped as in the library.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | cam<br>`image-cam` | webcam (HTML5 getUserMedia) | [mm-image-cam.js](elements/nodes/mm-image-cam.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| ✅ | cam<br>`image-cam` | webcam (HTML5 getUserMedia) | [mm-image-cam.js](elements/nodes/mm-image-cam.js) | [trust.spec.ts](tests/editor/trust.spec.ts) [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | paint<br>`image-paint` | paint on, trace, or cut out an image | [mm-image-paint.js](elements/nodes/mm-image-paint.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | 🟡 | transform<br>`image-transform` | scale, translate, and/or rotate image | [mm-image-transform.js](elements/nodes/mm-image-transform.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | fit<br>`image-fit` | scale and crop an image to fit the given size | [mm-image-fit.js](elements/nodes/mm-image-fit.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
@@ -198,7 +200,7 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | Equations on number inputs<br>`equation` | "=x*100" changes incoming values; without x it is just a value. | [mm-element.js](elements/mm-element.js) [expression.js](elements/lib/expression.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Wire runtime<br>`wire-runtime` *(new)* | &lt;mm-wire> connects ports, breaks feedback loops and reports its status. | [mm-graph.js](elements/mm-graph.js) [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Wiring plain HTML and foreign elements<br>`wire-html` *(new)* | Buttons, inputs, selects and elements with an mmManifest() have ports too. | [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
-| ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself: a canvas where there is room, a list on a phone. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
@@ -246,7 +248,7 @@ Arranging the graph automatically.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Tidy<br>`layout-once` *(new)* | ELK layout with real port positions, as one undoable step (L). | [tidy.ts](src/layout/tidy.ts) [elk.ts](src/layout/elk.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Tidy<br>`layout-once` *(new)* | ELK layout with real port positions, as one undoable step (L). | [tidy.ts](src/layout/tidy.ts) [elk.ts](src/layout/elk.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Keep tidy<br>`layout-continuous` *(new)* | Lays the canvas out again after every change of structure. | [tidy.ts](src/layout/tidy.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 
 ## List
@@ -277,7 +279,7 @@ Adding, moving, selecting and undoing.
 | ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app; waits for consent when it came from someone else. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [trust.ts](src/runtime/trust.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
 | ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
 
@@ -287,20 +289,20 @@ Saving, opening and sharing.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Save in the browser<br>`save-local` | Save, copy, list and delete; apps saved by 2012 are listed. | [apps.ts](src/storage/apps.ts) [savedApps.ts](src/storage/savedApps.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Save in the browser<br>`save-local` | Save, copy, list and delete; apps saved by 2012 are listed. | [apps.ts](src/storage/apps.ts) [savedApps.ts](src/shell/savedApps.ts) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Name, title, description<br>`app-info` | Edited in the app panel. | [appParts.tsx](src/panels/appParts.tsx) [commands.ts](src/state/commands.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [files.spec.ts](tests/editor/files.spec.ts) |
-| ✅ | Addresses<br>`router` | #example/, #local/, #gist/ and #new. | [router.ts](src/router.ts) [address.ts](src/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
-| 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/storage/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
-| ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/main.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Addresses<br>`router` | #example/, #local/, #gist/ and #new. | [router.ts](src/shell/router.ts) [address.ts](src/shell/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/shell/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/shell/main.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ➖ | Collaborate (TowTruck)<br>`collaborate` | Dropped: Mozilla TowTruck is gone. |  |  |
 | ➖ | Share to Facebook and Twitter<br>`share-social` | Dropped: share-link buttons; copy the address instead. |  |  |
 | ➖ | Install as a web app<br>`webapp-install` | Dropped: iframework.webapp was for the Firefox OS marketplace, and the appcache line was commented out. |  |  |
 | ➖ | Usage analytics<br>`analytics` | Dropped: already a commented-out stub in 2012. |  |  |
 | ➖ | "You need a modern browser"<br>`browser-check` | Dropped: the postMessage clone test with "Try anyway?"; only &lt;noscript> remains. |  |  |
-| ✅ | Apps run no code without consent<br>`trust` *(new)* | Markup, old JSON, own nodes, modules from elsewhere, pages and "run as page". | [allowed.ts](src/model/allowed.ts) [trust.ts](src/runtime/trust.ts) [mm-iframe.js](elements/nodes/mm-iframe.js) | [trust.spec.ts](tests/editor/trust.spec.ts) |
+| 🟡 | Apps run on another origin<br>`trust` *(new)* | Away from the login and saved apps, each in a frame of its own; the camera is allowed per app. | [bridge.ts](src/bridge.ts) [frame.ts](src/shell/frame.ts) [answers.ts](src/shell/answers.ts) [origins.ts](src/origins.ts) [allowed.ts](src/model/allowed.ts) | [trust.spec.ts](tests/editor/trust.spec.ts) |
 
 ## Images
 
@@ -310,7 +312,7 @@ Getting pictures in, around and out.
 | --- | --- | --- | --- | --- |
 | ✅ | Image shelf<br>`images-shelf` | Keep pictures for this visit; drag them to the canvas or a node. | [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) [images.ts](src/storage/images.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
 | ✅ | Drag a picture out of a node<br>`images-drag` | Onto the canvas, an image input or the shelf. | [dragImage.ts](src/view/dragImage.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
-| 🟡 | Public images on Imgur<br>`images-imgur` | Upload goes by way of the shelf. | [imgur.ts](src/storage/imgur.ts) [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
+| 🟡 | Public images on Imgur<br>`images-imgur` | Upload goes by way of the shelf. | [imgur.ts](src/shell/imgur.ts) [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
 | ✅ | Drop files<br>`drop-files` | Images, videos, text files and saved apps. | [dropFiles.ts](src/view/dropFiles.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
 | ✅ | Save a node’s image<br>`image-save` | PNG download from the title bar. | [image.js](elements/lib/image.js) [NodeBox.tsx](src/view/NodeBox.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
 | ✅ | Second window<br>`image-popout` | Mirrors a node’s image, for a projector. | [image.js](elements/lib/image.js) [NodeBox.tsx](src/view/NodeBox.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |

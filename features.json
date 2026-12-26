@@ -1051,13 +1051,12 @@
       "id": "node-code",
       "area": "canvas",
       "title": "Write nodes in the app",
-      "about": "Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app; waits for consent when it came from someone else.",
+      "about": "Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app.",
       "status": "done",
       "since": "1.0",
       "code": [
         "src/model/sources.ts",
         "src/runtime/own.ts",
-        "src/runtime/trust.ts",
         "src/panels/SourcePanel.tsx",
         "src/export/link.ts"
       ]
@@ -1089,7 +1088,7 @@
       "about": "Save, copy, list and delete; apps saved by 2012 are listed.",
       "status": "done",
       "since": "2012",
-      "code": ["src/storage/apps.ts", "src/storage/savedApps.ts"],
+      "code": ["src/storage/apps.ts", "src/shell/savedApps.ts"],
       "legacy": ["src/local-app.js", "src/local-app-view.js", "src/iframework.js"]
     },
     {
@@ -1139,7 +1138,7 @@
       "about": "#example/, #local/, #gist/ and #new.",
       "status": "done",
       "since": "2012",
-      "code": ["src/router.ts", "src/address.ts"],
+      "code": ["src/shell/router.ts", "src/shell/address.ts"],
       "legacy": ["src/router.js"]
     },
     {
@@ -1149,7 +1148,7 @@
       "about": "Open, publish, update and list gists; GitHub login through auth.meemoo.org.",
       "status": "partial",
       "since": "2012",
-      "code": ["src/storage/github.ts", "src/panels/AppPanel.tsx"],
+      "code": ["src/shell/github.ts", "src/panels/AppPanel.tsx"],
       "legacy": ["src/plugins/github-api.js", "src/iframework.js"],
       "todo": [
         "Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)"
@@ -1162,7 +1161,7 @@
       "about": "On closing the tab and on changing the address.",
       "status": "done",
       "since": "1.0",
-      "code": ["src/storage/apps.ts", "src/main.tsx"]
+      "code": ["src/storage/apps.ts", "src/shell/main.tsx"]
     },
     {
       "area": "apps",
@@ -1241,7 +1240,7 @@
       "about": "Upload goes by way of the shelf.",
       "status": "partial",
       "since": "2012",
-      "code": ["src/storage/imgur.ts", "src/panels/ImagesPanel.tsx"],
+      "code": ["src/shell/imgur.ts", "src/panels/ImagesPanel.tsx"],
       "legacy": ["src/plugins/images.js"],
       "todo": [
         "Try upload and delete against the real Imgur API and its old client id (never done on this branch)",
@@ -1426,11 +1425,18 @@
     {
       "id": "trust",
       "area": "apps",
-      "title": "Apps run no code without consent",
-      "about": "Markup, old JSON, own nodes, modules from elsewhere, pages and \"run as page\".",
-      "status": "done",
+      "title": "Apps run on another origin",
+      "about": "Away from the login and saved apps, each in a frame of its own; the camera is allowed per app.",
+      "status": "partial",
       "since": "1.0",
-      "code": ["src/model/allowed.ts", "src/runtime/trust.ts", "elements/nodes/mm-iframe.js"]
+      "code": [
+        "src/bridge.ts",
+        "src/shell/frame.ts",
+        "src/shell/answers.ts",
+        "src/origins.ts",
+        "src/model/allowed.ts"
+      ],
+      "todo": ["Host dist/ on run.meemoo.org too", "Try the camera in the frame in Firefox and Safari"]
     }
   ]
 }

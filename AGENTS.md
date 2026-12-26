@@ -20,6 +20,7 @@ Rules that keep the design intact:
    on the canvas is `z-index`, in the list it is `order`; groups are drawn, not nested.
 5. A theme is CSS plus the metrics in `themes/index.ts`. No theme checks in views,
    except through `metrics`. Layers decide which rule wins, never specificity.
-6. An app can come from anyone. Its markup must not run code without consent
-   (`src/model/allowed.ts`, `src/runtime/trust.ts`). `tests/editor/trust.spec.ts` attacks
-   both; add to it when you add a way in.
+6. An app can come from anyone, and its code runs. So the login and saved apps stay in
+   `src/shell/`, on another origin, and the editor reaches them only through
+   `src/bridge.ts`. Never trust a message there, and never add one that reads something
+   private. `tests/editor/trust.spec.ts` attacks this; add to it when you add a way out.

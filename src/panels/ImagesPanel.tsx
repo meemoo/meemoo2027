@@ -1,7 +1,8 @@
 import {copyImage} from '../../elements/lib/image.js';
 import {useEffect, useRef} from 'preact/hooks';
 import {dropKept, keepImage, shelf, type KeptImage} from '../storage/images.ts';
-import {deleteImage, publicImages, upload} from '../storage/imgur.ts';
+import {isWidget} from '../host.ts';
+import {ask} from '../shell.ts';
 import {dragImage} from '../view/dragImage.ts';
 import {press} from '../view/gestures.ts';
 
@@ -32,33 +33,15 @@ export function ImagesPanel() {
           <Kept key={image.id} image={image} />
         ))}
       </div>
-      <h2>Public images (Imgur)</h2>
-      <p class="mm-info">Anyone can see these. “Make public” uploads an image from above.</p>
-      <div class="image-list">
-        {publicImages.value.map((image) => (
-          <figure key={image.id}>
-            <img
-              src={image.linkThumb}
-              alt=""
-              crossOrigin="anonymous"
-              draggable={false}
-              onPointerDown={(event) => {
-                const source = event.currentTarget;
-                press(event, {drag: () => dragImage(source, image.link)});
-              }}
-            />
-            <figcaption>
-              <a class="icon-link" href={image.link} target="_blank" rel="noreferrer" aria-label="open" />
-              <button
-                type="button"
-                class="icon-trash"
-                aria-label="delete public image"
-                onClick={() => deleteImage(image)}
-              />
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+      {!isWidget && (
+        <>
+          <h2>Public images (Imgur)</h2>
+          <p class="mm-info">Anyone can see these. “Make public” uploads an image from above.</p>
+          <button type="button" class="icon-picture" onClick={() => ask('apps', null)}>
+            your public images
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -69,14 +52,17 @@ function Kept({image}: {image: KeptImage}) {
     image.source.draggable = false;
     host.current!.replaceChildren(image.source);
   }, [image]);
-  const publish = () => copyImage(image.source).toBlob((blob: Blob | null) => blob && upload(blob));
+  const publish = () =>
+    copyImage(image.source).toBlob((blob: Blob | null) => blob && ask('upload', {image: blob}));
   return (
     <figure>
       <span ref={host} onPointerDown={(event) => press(event, {drag: () => dragImage(image.source)})} />
       <figcaption>
-        <button type="button" class="icon-globe-1" title="make public on Imgur" onClick={publish}>
-          public
-        </button>
+        {!isWidget && (
+          <button type="button" class="icon-globe-1" title="make public on Imgur" onClick={publish}>
+            public
+          </button>
+        )}
         <button
           type="button"
           class="icon-trash"

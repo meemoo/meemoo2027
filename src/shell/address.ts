@@ -1,13 +1,12 @@
 // The address of the open app: #example/…, #local/…, #gist/… or #new.
-import {isWidget} from './host.ts';
-import {safeDecode} from './util.ts';
+import {safeDecode} from '../util.ts';
 
-let shown = '';
+/** What is open; null until the first app, as an address without `#…` asks for one too. */
+let shown: string | null = null;
 
 /** Changes the address without opening anything. */
 export function go(hash: string) {
   shown = `#${hash}`;
-  if (isWidget) return;
   if (location.hash !== shown) history.pushState(null, '', shown);
 }
 
@@ -19,5 +18,5 @@ export function requested(): {kind: string; name: string} | null {
 }
 /** The request is dealt with: opened, or refused. */
 export const settle = () => (shown = location.hash);
-export const refuse = () => history.replaceState(null, '', shown);
-export const isFirst = () => shown === '';
+export const refuse = () => history.replaceState(null, '', shown ?? '');
+export const isFirst = () => shown === null;

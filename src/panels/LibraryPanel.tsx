@@ -3,7 +3,6 @@ import {ownTag, template} from '../model/sources.ts';
 import type {LibraryItem} from '../runtime/library.data.ts';
 import {iconOf, library, search} from '../runtime/library.ts';
 import {ownNodes} from '../runtime/own.ts';
-import {trustText} from '../runtime/trust.ts';
 import {addSource} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
 import {openCode} from '../state/view.ts';
@@ -83,7 +82,6 @@ export function LibraryPanel() {
 function newNode() {
   const tag = ownTag(doc.peek().sources, 'my-node');
   const source = template(tag);
-  trustText(source);
   addSource(tag, source);
   openCode(tag, addInView(tag));
 }
