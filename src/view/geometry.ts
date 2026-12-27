@@ -17,6 +17,7 @@ import {portsSignal, type Port} from '../runtime/elements.ts';
 import {fileOf} from '../model/sources.ts';
 import {hasFile} from '../runtime/modules.ts';
 import {isOwn, problems} from '../runtime/own.ts';
+import {kindOf} from '../model/kinds.ts';
 import {isGroup, listOf} from '../model/order.ts';
 import {doc} from '../state/document.ts';
 import {elsewhere, hidden, inList, within} from '../state/view.ts';
@@ -182,8 +183,8 @@ export const hasContent = ({id, tag}: {id: string; tag: string}) =>
 
 const lidGap = 12;
 
-/** Whether the code of this kind of node can be seen. */
-export const hasCode = (tag: string) => isOwn(tag) || hasFile(fileOf(tag));
+/** Whether there is something to see under the lid of this kind of node: code, or wiring. */
+const hasInside = (tag: string) => isOwn(tag) || hasFile(fileOf(tag)) || Boolean(kindOf(doc.value, tag));
 
 /** The size of a closed box: as someone made it, or with room for what is on its lid. */
 export function lidSize(current: Doc, group: GroupDoc): {w: number; h: number} {
@@ -211,7 +212,7 @@ const contents = computed(() => {
   for (const node of current.nodes) {
     if (hidden.value.has(node.id) || elsewhere.value.has(node.id)) continue;
     const content = hasContent(node) ? node : {x: node.x, y: node.y, w: 0, h: 0};
-    result.set(node.id, {content, hasScrew: hasCode(node.tag), ...portViews(current, node.id)});
+    result.set(node.id, {content, hasScrew: hasInside(node.tag), ...portViews(current, node.id)});
   }
   for (const group of current.groups) {
     if (!group.collapsed || hidden.value.has(group.id) || elsewhere.value.has(group.id)) continue;

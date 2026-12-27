@@ -92,9 +92,9 @@ export function remove(doc: Doc, ids: Iterable<string>): Doc {
   });
 }
 
-/** A group without nodes has no place on the canvas: drop it. */
+/** A group without nodes has no place on the canvas: drop it. The definition of a kind has none anyway. */
 export function tidyGroups(doc: Doc): Doc {
-  const groups = doc.groups.filter((group) => membersOf(doc, group.id).nodes.length);
+  const groups = doc.groups.filter((group) => group.kind || membersOf(doc, group.id).nodes.length);
   return groups.length === doc.groups.length ? doc : {...doc, groups};
 }
 

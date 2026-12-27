@@ -1,5 +1,5 @@
 /* Buttons and fields as in Meemoo 2012 */
-@scope ([data-theme='meemoo-2012']) to (.lid > .world, mm-group.closed) {
+@scope ([data-theme='meemoo-2012']) to (.lid > .world, mm-group.closed, .mm-box:not(.entered)) {
   :scope {
     background: #eee;
     font:

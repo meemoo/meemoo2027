@@ -50,7 +50,7 @@
   height: 22px;
   pointer-events: auto;
 }
-.group-box .foot {
+:is(.group-box, .of-kind) > .foot {
   padding: 0 4px 4px 0;
   color: #444;
 }
@@ -72,6 +72,40 @@ mm-group.closed.blank,
 mm-group.closed > :not([lid]),
 .closed mm-group > :not([lid]) {
   display: none;
+}
+
+/* A box of a kind in the wiring: on a plate too */
+.of-kind > .node-content,
+.of-kind > .plate {
+  border: 0;
+  box-shadow: none;
+}
+.of-kind > .node-content {
+  background: none;
+}
+.node:not(.bare) > .node-content .mm-box,
+.mm-box.laid {
+  padding: 12px;
+  color: #000;
+  color-scheme: light;
+  font: medium serif;
+}
+.mm-box:not(.entered) > .mm-inside > *,
+.mm-box:not(.entered) mm-group > * {
+  flex: none;
+  order: var(--order);
+}
+
+/* Inside one: its elements stay in it, laid over the nodes that are drawn */
+.mm-box.entered {
+  display: contents;
+}
+.mm-box .away.away {
+  display: none;
+}
+.laid {
+  position: absolute;
+  overflow: auto;
 }
 
 /* Inside a box: over its edge, and its own ports at the sides */
@@ -171,7 +205,7 @@ mm-group.closed > :not([lid]),
 .group-title .group-label {
   min-width: 0;
 }
-.group-title .go-in {
+.group-title .group-label + .go-in {
   margin-left: auto;
 }
 

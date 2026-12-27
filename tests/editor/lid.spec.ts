@@ -50,6 +50,8 @@ async function openFilm(editor: Editor) {
     element('cam').start();
   });
   await expect.poll(() => running(page)).toMatchObject({started: 1, plays: true});
+  // They are larger now that their modules are here
+  await page.keyboard.press('f');
 }
 
 /** What must not change, whatever the view or the group. */

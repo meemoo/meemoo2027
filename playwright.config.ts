@@ -35,8 +35,16 @@ export default defineConfig({
       },
     },
     // Only where browsers are known to differ: moving what runs
-    {name: 'firefox', testMatch: 'editor/lid.spec.ts', use: {...devices['Desktop Firefox'], viewport}},
-    {name: 'webkit', testMatch: 'editor/lid.spec.ts', use: {...devices['Desktop Safari'], viewport}},
+    {
+      name: 'firefox',
+      testMatch: /editor\/(lid|kinds)\.spec\.ts/,
+      use: {...devices['Desktop Firefox'], viewport},
+    },
+    {
+      name: 'webkit',
+      testMatch: /editor\/(lid|kinds)\.spec\.ts/,
+      use: {...devices['Desktop Safari'], viewport},
+    },
   ],
   webServer: {
     command: process.env.BUILD ? `npx vite build && npx vite preview ${serve}` : `npx vite ${serve}`,

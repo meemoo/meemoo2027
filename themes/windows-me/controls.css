@@ -1,5 +1,5 @@
 /* Windows Me controls: two-pixel bevels */
-@scope ([data-theme='windows-me']) to (.lid > .world, mm-group.closed) {
+@scope ([data-theme='windows-me']) to (.lid > .world, mm-group.closed, .mm-box:not(.entered)) {
   :scope {
     --face: #d4d0c8;
     --raised: inset -1px -1px #404040, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #ece9e2;

@@ -20,7 +20,9 @@ function cornerOf(doc: Doc, item: Item): Spot {
  * in an order (an app of 2012) share a number: they follow their places on the canvas.
  */
 export function listOf(doc: Doc, group: string | undefined): Item[] {
-  const items = [...doc.nodes, ...doc.groups].filter((item) => item.group === group);
+  const items = [...doc.nodes, ...doc.groups].filter(
+    (item) => item.group === group && !(isGroup(item) && item.kind)
+  );
   const corners = new Map(items.map((item) => [item, cornerOf(doc, item)]));
   return items.sort((a, b) => {
     const [p, q] = [corners.get(a)!, corners.get(b)!];

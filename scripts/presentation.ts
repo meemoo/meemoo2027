@@ -121,6 +121,27 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   await page.context().close();
 }
 
+// A box made an element, twice
+{
+  const editor = await start('#new');
+  const {page} = editor;
+  await editor.openText(await readFile(`${out}looks/stop-motion.html`, 'utf8'));
+  await page.waitForTimeout(1200);
+  await film(page, page.locator('#start button'));
+  await page.getByRole('button', {name: 'make an element of camera'}).click();
+  const library = await editor.openPanel('library');
+  await library.getByText('your own', {exact: true}).click();
+  await library.getByRole('button', {name: 'camera', exact: true}).click();
+  await editor.closePanel();
+  await tab(page, 'tidy').click();
+  await page.waitForTimeout(5000);
+  await page.keyboard.press('f');
+  for (const one of await page.locator('my-camera #start button').all()) await one.click();
+  await page.waitForTimeout(700);
+  await shoot(page, 'kind');
+  await page.context().close();
+}
+
 // The code of a node, beside it
 {
   const page = await open('#example/hello');

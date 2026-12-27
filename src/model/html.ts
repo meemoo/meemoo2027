@@ -7,8 +7,21 @@
 // data-size="w,h".
 import {safeDecode} from '../util.ts';
 import {allowedAttributes, isOwnTag, isTag} from './allowed.ts';
-import {baseName, emptyDoc, isPlugged, nextColor, uniqueId, type Doc, type End, type Side} from './doc.ts';
+import {
+  baseName,
+  emptyDoc,
+  isPlugged,
+  nextColor,
+  uniqueId,
+  type Doc,
+  type GroupDoc,
+  type GroupPort,
+  type WireDoc,
+  type End,
+  type Side,
+} from './doc.ts';
 import {tidyGroups} from './edits.ts';
+import {insideOf, kindsFor, portNames} from './kinds.ts';
 import {isGroup, listOf} from './order.ts';
 import {inScope, outOfScope} from './style.ts';
 
@@ -36,7 +49,7 @@ const pair = (a: number, b: number) => `${round(a)},${round(b)}`;
 /** "<\/" means the same to CSS, and doesn't end the element. */
 const styleTag = (css: string, pad: string) =>
   css.trim() && `${pad}<style>\n${css.trim().replace(/<\/(?=style)/gi, '<\\/')}\n</style>\n`;
-const styleIn = (parent: Element) =>
+const styleIn = (parent: Element | DocumentFragment) =>
   [...parent.children]
     .filter((element) => element.localName === 'style')
     .map((element) => element.textContent ?? '');
@@ -62,12 +75,7 @@ export function toHtml(doc: Doc): string {
               label: item.label || undefined,
               collapsed: item.collapsed,
               'data-size': item.w && item.h ? pair(item.w, item.h) : undefined,
-              'data-ports':
-                item.ports
-                  .map(({side, node, port, label}) =>
-                    [side, node, port, label && encodeURIComponent(label)].filter(Boolean).join(':')
-                  )
-                  .join(' ') || undefined,
+              'data-ports': portsOf(item),
             },
             '\n' +
               (item.style ? styleTag(inScope(item.style), pad + '  ') : '') +
@@ -79,14 +87,54 @@ export function toHtml(doc: Doc): string {
       })
       .join('');
   };
-  const wires = doc.wires.map((wire) => {
-    const ends: Attributes = {};
-    if (isPlugged(wire.from)) Object.assign(ends, {from: wire.from.node, out: wire.from.port});
-    else ends['data-from'] = pair(wire.from.x, wire.from.y);
-    if (isPlugged(wire.to)) Object.assign(ends, {to: wire.to.node, in: wire.to.port});
-    else ends['data-to'] = pair(wire.to.x, wire.to.y);
-    return '  ' + tag('mm-wire', {...ends, color: wire.color}) + '\n';
-  });
+  const portsOf = (group: GroupDoc) =>
+    group.ports
+      .map(({side, node, port, label}) =>
+        [side, node, port, label && encodeURIComponent(label)].filter(Boolean).join(':')
+      )
+      .join(' ') || undefined;
+  const wiresOf = (wires: WireDoc[], pad: string) =>
+    wires
+      .map((wire) => {
+        const ends: Attributes = {};
+        if (isPlugged(wire.from)) Object.assign(ends, {from: wire.from.node, out: wire.from.port});
+        else ends['data-from'] = pair(wire.from.x, wire.from.y);
+        if (isPlugged(wire.to)) Object.assign(ends, {to: wire.to.node, in: wire.to.port});
+        else ends['data-to'] = pair(wire.to.x, wire.to.y);
+        return pad + tag('mm-wire', {...ends, color: wire.color}) + '\n';
+      })
+      .join('');
+  // What an element is made of, before what uses it
+  const kinds = kindsFor(
+    doc,
+    doc.groups.flatMap(({kind}) => kind ?? [])
+  );
+  const templates = kinds.map(
+    (kind) =>
+      '  ' +
+      tag(
+        'template',
+        {
+          'data-box': kind.kind,
+          id: kind.id === kind.kind ? undefined : kind.id,
+          'data-title': kind.label || undefined,
+          // By the names they have as attributes and events
+          'data-ports': portsOf({
+            ...kind,
+            ports: portNames(kind.ports).map(({name, ...port}) => ({
+              ...port,
+              label: name === port.port ? undefined : name,
+            })),
+          }),
+        },
+        '\n' +
+          (kind.style ? styleTag(inScope(kind.style), '    ') : '') +
+          inGroup(kind.id, 2) +
+          wiresOf(insideOf(doc, kind).wires, '    ') +
+          '  '
+      ) +
+      '\n'
+  );
   // Inert here: the editor runs them, and an exported page has them linked in
   const sources = Object.entries(doc.sources).map(
     ([name, source]) =>
@@ -103,7 +151,12 @@ export function toHtml(doc: Doc): string {
       'data-url': url || undefined,
       'data-parents': parents.join(' ') || undefined,
     },
-    '\n' + styleTag(style, '  ') + sources.join('') + inGroup(undefined, 1) + wires.join('')
+    '\n' +
+      styleTag(style, '  ') +
+      sources.join('') +
+      templates.join('') +
+      inGroup(undefined, 1) +
+      wiresOf(insideOf(doc).wires, '  ')
   );
 }
 
@@ -143,7 +196,15 @@ export function fromHtml(html: string): Doc {
     return id;
   };
   let order = 0;
-  const read = (parent: Element, group?: string) => {
+  const readPorts = (element: Element): GroupPort[] =>
+    (element.getAttribute('data-ports') ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((text) => {
+        const [side, node, port, label] = text.split(':');
+        return {side: side as Side, node, port, ...(label && {label: safeDecode(label)})};
+      });
+  const read = (parent: Element | DocumentFragment, group?: string) => {
     for (const element of parent.children) {
       const name = element.localName;
       const own =
@@ -163,6 +224,23 @@ export function fromHtml(html: string): Doc {
           to: plug('to', 'in', 'data-to'),
           color: element.getAttribute('color') || nextColor(doc),
         });
+      } else if (name === 'template') {
+        const kind = element.getAttribute('data-box') ?? '';
+        if (!isOwnTag(kind) || doc.groups.some((group) => group.kind === kind)) continue;
+        const id = claim(element, kind);
+        const {content} = element as HTMLTemplateElement;
+        const style = styleIn(content).map(outOfScope).join('\n\n');
+        doc.groups.push({
+          id,
+          kind,
+          label: element.getAttribute('data-title') ?? '',
+          collapsed: false,
+          lid: false,
+          order: order++,
+          ports: readPorts(element),
+          ...(style && {style: style + '\n'}),
+        });
+        read(content, id);
       } else if (name === 'mm-group') {
         const id = claim(element, 'group');
         const [w, h] = numbers(element.getAttribute('data-size'));
@@ -176,18 +254,7 @@ export function fromHtml(html: string): Doc {
           ...(w && h && {w, h}),
           group,
           order: order++,
-          ports: (element.getAttribute('data-ports') ?? '')
-            .split(' ')
-            .filter(Boolean)
-            .map((text) => {
-              const [side, node, port, label] = text.split(':');
-              return {
-                side: side as Side,
-                node,
-                port,
-                ...(label && {label: safeDecode(label)}),
-              };
-            }),
+          ports: readPorts(element),
         });
         read(element, id);
       } else if (isTag(name)) {

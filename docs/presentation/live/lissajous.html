@@ -17,16 +17,16 @@
 <body>
 
 <mm-graph layout="lid" data-title="Lissajous" data-description="One clock, two sines, one curve. Press draw, then change the ratios." data-author="meemoo" data-url="lissajous">
-  <mm-ui-button id="draw" lid label="draw" key="d" data-at="62,549" data-size="180,70"></mm-ui-button>
-  <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop data-at="352,285" data-size="240,200"></mm-time-tween>
-  <mm-ui-hslider id="ratio-x" lid value="3" min="1" max="9" step="1" data-at="372,691" data-size="220,50"></mm-ui-hslider>
-  <mm-ui-hslider id="ratio-y" lid value="4" min="1" max="9" step="1" data-at="372,929" data-size="220,50"></mm-ui-hslider>
-  <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" data-at="702,441" data-size="160,110"></mm-image-circle>
-  <mm-image-transform id="paper" width="400" height="400" data-at="982,522" data-size="220,220"></mm-image-transform>
-  <mm-image-trails id="curve" lid data-at="1312,365" data-size="420,420"></mm-image-trails>
+  <mm-ui-button id="draw" lid label="draw" key="d" data-at="62,590" data-size="180,70"></mm-ui-button>
+  <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop data-at="352,321" data-size="240,200"></mm-time-tween>
+  <mm-ui-hslider id="ratio-x" lid value="3" min="1" max="9" step="1" data-at="372,732" data-size="220,50"></mm-ui-hslider>
+  <mm-ui-hslider id="ratio-y" lid value="4" min="1" max="9" step="1" data-at="372,993" data-size="220,50"></mm-ui-hslider>
+  <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" data-at="702,486" data-size="160,110"></mm-image-circle>
+  <mm-image-transform id="paper" width="400" height="400" data-at="982,563" data-size="220,220"></mm-image-transform>
+  <mm-image-trails id="curve" lid data-at="1312,406" data-size="420,420"></mm-image-trails>
   <mm-group id="sines" label="two sines" collapsed data-ports="in:across:x:time in:across:y:x%20ratio in:down:x:time%20too in:down:y:y%20ratio out:across:equals:x out:down:equals:y">
-    <mm-util-math id="across" equation="180*sin(x*y)" data-at="702,721" data-size="200,40"></mm-util-math>
-    <mm-util-math id="down" equation="180*cos(x*y)" data-at="1122,721" data-size="200,40"></mm-util-math>
+    <mm-util-math id="across" equation="180*sin(x*y)" data-at="702,807" data-size="200,40"></mm-util-math>
+    <mm-util-math id="down" equation="180*cos(x*y)" data-at="1122,807" data-size="200,40"></mm-util-math>
   </mm-group>
   <mm-wire from="draw" out="bang" to="clock" in="start" color="#FF9292"></mm-wire>
   <mm-wire from="draw" out="bang" to="curve" in="clear" color="#00C2EE"></mm-wire>

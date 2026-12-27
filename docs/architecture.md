@@ -192,6 +192,16 @@ mm-graph {
 - **Inside:** `within` in `src/state/view.ts` is the group someone is in, each person their own.
   `elsewhere` holds what is not in it: the canvas, the list, layout and new nodes all go by
   that. Wires that cross its border end at the box's own ports (`borderPorts`).
+- **Named boxes:** a group with a `kind`, such as `my-camera`, is the definition of an
+  element; `src/model/kinds.ts`. It lies in the same flat lists as all else, in no other
+  group, and shows nowhere by itself. A node with that tag is one use of it.
+  - `elements/mm-box.js` is the element: a graph of its own, whose ports are ports of nodes
+    inside. A saved page has the definition as `<template data-box="my-camera">`.
+  - In the editor `src/runtime/boxes.ts` makes every running one follow the definition. It
+    changes only what changed, so an edit restarts nothing in any of them.
+  - Inside one (`via` says which), `src/view/KindInside.tsx` lays its own elements over
+    the nodes that are drawn. They never leave it, so its wires hold.
+  - What differs between two of a kind is what has a port, and that is kept as an attribute.
 - **The screw of a saved page** (`elements/mm-screw.js`) opens the editor and hands it the app as
   it was written. Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's:
   text for the frame, once, and nothing goes back. `mm-screw { display: none }` hides it.

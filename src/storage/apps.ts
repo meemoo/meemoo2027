@@ -82,11 +82,12 @@ export async function publishApp() {
 export function insertAsGroup(text: string, name: string) {
   const part = openText(text);
   const id = 'inserted';
-  const wrap = <T extends {group?: string}>(item: T): T => ({...item, group: item.group ?? id});
+  const wrap = <T extends {group?: string; kind?: string}>(item: T): T =>
+    item.kind ? item : {...item, group: item.group ?? id};
   insert(
     {
       ...part,
-      nodes: part.nodes.map(wrap),
+      nodes: part.nodes.map((node) => ({...node, group: node.group ?? id})),
       groups: [
         {
           id,

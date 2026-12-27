@@ -1,6 +1,7 @@
 // The app with its lid on: as it looks as a page, in here. The elements are the
 // ones that run in the wiring; only what the editor draws around them is gone.
 import {useEffect} from 'preact/hooks';
+import type {GroupDoc} from '../model/doc.ts';
 import {cssFor} from '../model/style.ts';
 import {setOnLid} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
@@ -13,19 +14,19 @@ import {Hole, Screw} from './Screw.tsx';
 export function LidStyles() {
   const {info, groups} = doc.value;
   // Inside a box nothing around it has a say
-  const around = new Set(path.value.slice(0, -1).map((group) => group.id));
+  const outside = new Set(path.value.slice(0, -1).map((step) => step.group));
+  const rootOf = ({id, kind}: GroupDoc) =>
+    kind
+      ? `${kind}:not(.entered)`
+      : `:is(.canvas.lid mm-group, mm-group.closed, mm-group.closed mm-group, .mm-box:not(.entered) mm-group)#${CSS.escape(id)}`;
   return (
     <>
       {lidOn.value && !within.value && <LidStyle css={info.style} root=".canvas.lid" />}
       {groups.map(
-        ({id, style}) =>
-          style &&
-          !around.has(id) && (
-            <LidStyle
-              key={id}
-              css={style}
-              root={`:is(.canvas.lid mm-group, mm-group.closed, mm-group.closed mm-group)#${CSS.escape(id)}`}
-            />
+        (group) =>
+          group.style &&
+          (group.kind || !outside.has(group.id)) && (
+            <LidStyle key={group.id} css={group.style} root={rootOf(group)} />
           )
       )}
     </>
@@ -77,21 +78,20 @@ export const WindowScrew = () =>
 
 /** The way back out of a box. */
 export function Path() {
-  const groups = path.value;
-  if (!groups.length) return null;
-  const steps = [{id: null, label: doc.value.info.title || 'app'}, ...groups];
+  if (!path.value.length) return null;
+  const steps = [{group: null, via: [], label: doc.value.info.title || 'app'}, ...path.value];
   return (
     <nav class="path" aria-label="boxes around this one">
-      {steps.map(({id, label}, index) => {
+      {steps.map(({label, ...place}, index) => {
         const isHere = index === steps.length - 1;
         return (
-          <span key={id ?? ''}>
+          <span key={index}>
             <button
               type="button"
               class="plain"
               aria-current={isHere ? 'page' : undefined}
               disabled={isHere}
-              onClick={() => goInto(id)}
+              onClick={() => goInto(place)}
             >
               {label || 'group'}
             </button>

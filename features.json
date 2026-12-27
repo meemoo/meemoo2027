@@ -834,6 +834,33 @@
       "code": ["src/state/view.ts", "src/view/camera.ts", "src/view/Lid.tsx", "src/view/BorderPorts.tsx"]
     },
     {
+      "area": "groups",
+      "id": "box-kind",
+      "title": "A box is an element",
+      "about": "Make an element of a group, such as <my-camera>, and use it as often as you like. Its ports are attributes, methods and events.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/model/kinds.ts", "elements/mm-box.js", "src/runtime/boxes.ts"]
+    },
+    {
+      "area": "groups",
+      "id": "box-kind-edit",
+      "title": "Change all of a kind",
+      "about": "Go into one of them and change its wiring: the others follow, and nothing in them restarts.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/runtime/boxes.ts", "src/view/KindInside.tsx"]
+    },
+    {
+      "area": "groups",
+      "id": "box-module",
+      "title": "Save a box as a module",
+      "about": "my-camera.js makes <my-camera> an element in any page.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/export/standalone.ts", "src/export/download.ts"]
+    },
+    {
       "area": "runtime",
       "id": "page-screw",
       "title": "The screw of a saved page",

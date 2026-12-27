@@ -1,7 +1,7 @@
 import {useState} from 'preact/hooks';
 import {ownTag, template} from '../model/sources.ts';
 import type {LibraryItem} from '../runtime/library.data.ts';
-import {iconOf, library, search} from '../runtime/library.ts';
+import {iconOf, infoOf, library, search} from '../runtime/library.ts';
 import {ownNodes} from '../runtime/own.ts';
 import {addSource} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
@@ -55,6 +55,16 @@ export function LibraryPanel() {
                     item={{tag, title: tag.replace(/^my-/, ''), description: 'written in this app'}}
                   />
                 ))}
+                {doc.value.groups.flatMap(({kind, label}) =>
+                  kind ? (
+                    <Item
+                      key={kind}
+                      item={{tag: kind, title: label || kind, description: infoOf(kind).description}}
+                    />
+                  ) : (
+                    []
+                  )
+                )}
                 <button type="button" class="library-item plain" title="write a node" onClick={newNode}>
                   <span class="module-icon module-icon-own icon-plus" />
                   new

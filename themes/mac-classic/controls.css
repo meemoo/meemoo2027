@@ -1,5 +1,5 @@
 /* System 7 controls, black and white */
-@scope ([data-theme='mac-classic']) to (.lid > .world, mm-group.closed) {
+@scope ([data-theme='mac-classic']) to (.lid > .world, mm-group.closed, .mm-box:not(.entered)) {
   :scope {
     background: #fff;
     color: #000;

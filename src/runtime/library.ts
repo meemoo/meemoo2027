@@ -1,5 +1,7 @@
 // The library menu, and what a node is called.
 import {can} from '../host.ts';
+import {kindOf} from '../model/kinds.ts';
+import {doc} from '../state/document.ts';
 import type {NodeInfo} from './elements.ts';
 import {everything, type LibraryItem} from './library.data.ts';
 
@@ -13,6 +15,8 @@ const byTag = new Map(items.map((item) => [item.tag, item]));
 /** What to call a kind of node, also before its module has loaded. */
 export function infoOf(tag: string): NodeInfo {
   if (tag === 'mm-iframe') return {title: 'iframe', description: 'a page as a node'};
+  const kind = kindOf(doc.value, tag);
+  if (kind) return {title: kind.label || tag, description: `<${tag}>, a box made in this app`};
   return byTag.get(tag) ?? {title: iconOf(tag), description: `<${tag}>`};
 }
 
@@ -35,4 +39,5 @@ export function search(query: string, among: LibraryItem[] = items): LibraryItem
 }
 
 /** Class suffix of a node's icon: "image-circle". */
-export const iconOf = (tag: string) => tag.replace(/^mm-/, '');
+export const iconOf = (tag: string) =>
+  kindOf(doc.peek(), tag) ? 'subgraph-subgraph' : tag.replace(/^mm-/, '');

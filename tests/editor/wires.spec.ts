@@ -80,6 +80,8 @@ test('pulling a plug moves a wire or leaves it loose [wire-unplug]', async ({edi
 test('a wire is removed by double-click, Delete, or in the popover [wire-remove]', async ({editor}) => {
   const {page} = editor;
   await editor.load(wired);
+  // It lies still once its nodes have their ports
+  await expect.poll(() => editor.statuses()).toEqual(['connected']);
   // A spot on the wire itself, half way along
   const middle = () =>
     page.locator('.wire-hit').evaluate((path: SVGPathElement) => {

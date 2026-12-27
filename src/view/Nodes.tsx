@@ -3,9 +3,10 @@
 // moves when it changes groups, and never else.
 import {render, type RefObject} from 'preact';
 import {useLayoutEffect, useRef} from 'preact/hooks';
+import {insideOf} from '../model/kinds.ts';
 import {listOf} from '../model/order.ts';
 import {doc, nodeById} from '../state/document.ts';
-import {elsewhere, lidOn, path, raise, stack} from '../state/view.ts';
+import {around, elsewhere, lidOn, raise, stack} from '../state/view.ts';
 import {NodeBox} from './NodeBox.tsx';
 import {boxes} from './geometry.ts';
 import {pressItem} from './moving.ts';
@@ -24,10 +25,11 @@ export function Nodes({root}: {root: RefObject<HTMLElement | null>}) {
   /** Where each node is drawn. Ours to move, which is why Preact renders into them one by one. */
   const places = useRef(new Map<string, HTMLElement>()).current;
   const frames = useRef(new Map<string, HTMLElement>()).current;
-  const {nodes, groups} = doc.value;
+  // What is in the definition of a kind runs in the boxes of that kind, not here
+  const {nodes, groups} = insideOf(doc.value);
   // Read here, so that a change of any brings us back
   const [isLid, closed, order, outside] = [lidOn.value, boxes.value, stack.value, elsewhere.value];
-  const steps = path.value;
+  const way = around.value;
 
   useLayoutEffect(() => {
     for (const {id} of groups) {
@@ -69,9 +71,8 @@ export function Nodes({root}: {root: RefObject<HTMLElement | null>}) {
       places.delete(id);
     }
     // For the lid: what is on it, and in which order. That of a box is only that box
-    const around = new Set(steps.map((group) => group.id));
     const isOn = (id: string, lid: boolean) =>
-      isLid && around.size ? around.has(id) || (lid && !outside.has(id)) : lid;
+      isLid && way.size ? way.has(id) || (lid && !outside.has(id)) : lid;
     for (const group of [undefined, ...groups.map((item) => item.id)]) {
       listOf(doc.peek(), group).forEach(({id, lid}, index) => {
         const at = places.get(id) ?? frames.get(id)!;

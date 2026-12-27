@@ -2,9 +2,10 @@
 // its lid for content.
 import type {GroupDoc} from '../model/doc.ts';
 import {updateGroup} from '../model/edits.ts';
-import {setGroupLabel, toggleGroup} from '../state/commands.ts';
-import {groupById} from '../state/document.ts';
-import {inList, raise, selection, stack} from '../state/view.ts';
+import {freeTag} from '../model/kinds.ts';
+import {nameBox, setGroupLabel, toggleGroup} from '../state/commands.ts';
+import {doc, groupById} from '../state/document.ts';
+import {inList, raise, selection, stack, via} from '../state/view.ts';
 import {classes, stop} from '../util.ts';
 import {Grip} from './Grip.tsx';
 import {OnLid} from './Lid.tsx';
@@ -52,6 +53,7 @@ export function GroupFrames() {
                 }}
                 onChange={(event) => setGroupLabel(id, event.currentTarget.value)}
               />
+              <MakeKind id={id} label={group.label} />
               <GoIn id={id} label={group.label} />
               <OnLid id={id} lid={group.lid} />
             </header>
@@ -63,6 +65,22 @@ export function GroupFrames() {
   );
 }
 
+/** Makes an element of this box, to be used again. */
+const MakeKind = ({id, label}: {id: string; label: string}) => (
+  <button
+    type="button"
+    class="go-in plain"
+    title={`make an element of this box: <${freeTag(doc.value, label || 'box')}>`}
+    aria-label={`make an element of ${label || 'group'}`}
+    onPointerDown={stop}
+    onClick={() => nameBox(id)}
+  >
+    <svg viewBox="0 0 18 14" aria-hidden="true">
+      <path d="M5 2L1 7L5 12M13 2L17 7L13 12M10.5 1L7.5 13" />
+    </svg>
+  </button>
+);
+
 /** The window becomes this box. */
 const GoIn = ({id, label}: {id: string; label: string}) => (
   <button
@@ -71,7 +89,7 @@ const GoIn = ({id, label}: {id: string; label: string}) => (
     title="go into this box (double-click)"
     aria-label={`go into ${label || 'group'}`}
     onPointerDown={stop}
-    onClick={() => goInto(id)}
+    onClick={() => goInto({group: id, via: via.peek()})}
   >
     <svg viewBox="0 0 14 14" aria-hidden="true">
       <path d="M1 5V1H5M9 1H13V5M13 9V13H9M5 13H1V9" />
@@ -103,10 +121,11 @@ export function GroupBox({group}: {group: GroupDoc}) {
       onPointerDownCapture={() => raise(id)}
       onPointerDown={(event) => pressItem(event, id, true)}
     >
-      <header class="node-title" onDblClick={() => goInto(id)}>
+      <header class="node-title" onDblClick={() => goInto({group: id, via: via.peek()})}>
         {inList.value && <Grip id={id} name={label} />}
         <span class="module-icon module-icon-subgraph-subgraph" />
         <span class="node-name">{label}</span>
+        <MakeKind id={id} label={group.label} />
         <GoIn id={id} label={group.label} />
         <OnLid id={id} lid={group.lid} />
       </header>

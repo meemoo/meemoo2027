@@ -1,4 +1,5 @@
 import {useEffect, useLayoutEffect, useRef} from 'preact/hooks';
+import {insideOf} from '../model/kinds.ts';
 import {tidy} from '../layout/tidy.ts';
 import {doc, markSaved} from '../state/document.ts';
 import {
@@ -18,6 +19,7 @@ import {classes, stop} from '../util.ts';
 import {BorderPorts} from './BorderPorts.tsx';
 import {GroupBox, GroupFrames} from './Groups.tsx';
 import {LooseEnds} from './LooseEnds.tsx';
+import {KindInside, KindNodes} from './KindInside.tsx';
 import {LidStyles} from './Lid.tsx';
 import {Nodes} from './Nodes.tsx';
 import {Pointers} from './People.tsx';
@@ -81,7 +83,8 @@ export function Canvas() {
   useWheel(ref);
 
   const {x, y, zoom} = viewport.value;
-  const {groups, wires} = doc.value;
+  const {groups} = doc.value;
+  const {wires} = insideOf(doc.value);
   const lid = lidOn.value;
   const area = marquee.value;
   return (
@@ -131,6 +134,7 @@ export function Canvas() {
           groups
             .filter(({id, collapsed}) => collapsed && !hidden.value.has(id) && !elsewhere.value.has(id))
             .map((group) => <GroupBox key={group.id} group={group} />)}
+        <KindNodes />
         {/* A new session means new elements, even where ids are the same */}
         <mm-graph
           key={session.value}
@@ -145,6 +149,7 @@ export function Canvas() {
             <LiveWires wires={wires} />
           </div>
         </mm-graph>
+        <KindInside />
         <LidStyles />
         {!lid && (
           <>

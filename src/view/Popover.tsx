@@ -1,9 +1,9 @@
 import {isPlugged, isSameGroupPort, nextColor, wireId, type GroupPort} from '../model/doc.ts';
 import {putWire} from '../model/edits.ts';
 import {fits, portsSignal} from '../runtime/elements.ts';
-import {removeItems, setPublished} from '../state/commands.ts';
+import {removeItems, setPortName, setPublished} from '../state/commands.ts';
 import {doc, edit, groupById, nodeById} from '../state/document.ts';
-import {popover} from '../state/view.ts';
+import {elsewhere, popover} from '../state/view.ts';
 import {PortValue} from './PortValue.tsx';
 import {wiresAt} from './Ports.tsx';
 import {wireColor} from './wiring.ts';
@@ -75,7 +75,7 @@ export function PortPopover() {
 /** Wiring without dragging: every port that fits, by node. */
 function Connect({node, port, side, type}: GroupPort & {type: string}) {
   const choices = doc.value.nodes.flatMap(({id}) => {
-    if (id === node) return [];
+    if (id === node || elsewhere.value.has(id)) return [];
     const {inputs, outputs} = portsSignal(id).value;
     const ports = (side === 'in' ? outputs : inputs).filter((other) =>
       side === 'in' ? fits(other.type, type) : fits(type, other.type)
@@ -125,14 +125,29 @@ function Connect({node, port, side, type}: GroupPort & {type: string}) {
 function Publish(port: GroupPort) {
   const group = groupById.value.get(nodeById.value.get(port.node)?.group ?? '');
   if (!group) return null;
+  const published = group.ports.find((item) => isSameGroupPort(item, port));
+  const where = group.kind ? `<${group.kind}>` : `“${group.label || 'group'}”`;
   return (
-    <label class="popover-publish">
-      <input
-        type="checkbox"
-        checked={group.ports.some((item) => isSameGroupPort(item, port))}
-        onChange={(event) => setPublished(group.id, port, event.currentTarget.checked)}
-      />
-      show on “{group.label || 'group'}”
-    </label>
+    <>
+      <label class="popover-publish">
+        <input
+          type="checkbox"
+          checked={Boolean(published)}
+          onChange={(event) => setPublished(group.id, port, event.currentTarget.checked)}
+        />
+        show on {where}
+      </label>
+      {published && (
+        <label class="popover-publish">
+          as{' '}
+          <input
+            type="text"
+            aria-label={`name on ${where}`}
+            value={published.label ?? port.port}
+            onChange={(event) => setPortName(group.id, port, event.currentTarget.value)}
+          />
+        </label>
+      )}
+    </>
   );
 }

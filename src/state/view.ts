@@ -1,8 +1,8 @@
 // What one person looks at: nothing here is saved or shared.
 import {computed, signal} from '@preact/signals';
 import {storage} from '../host.ts';
-import {shownIn, type GroupDoc, type PortRef, type Side, type Spot} from '../model/doc.ts';
-import {doc, groupById} from './document.ts';
+import {shownIn, type PortRef, type Side, type Spot} from '../model/doc.ts';
+import {doc, groupById, nodeById} from './document.ts';
 
 /** One below the other, or anywhere on the canvas. Each person chooses; the document has both. */
 export type Mode = 'list' | 'canvas';
@@ -17,27 +17,49 @@ export function setMode(next: Mode) {
   storage.setItem(modeKey, next);
 }
 
-const entered = signal<string | null>(null);
-/** The box someone is in: a group, or null for the app. */
-export const within = computed(() =>
-  entered.value !== null && groupById.value.has(entered.value) ? entered.value : null
-);
-/** The groups from the app to there. */
-export const path = computed(() => {
-  const groups: GroupDoc[] = [];
-  for (let id = within.value ?? undefined; id;) {
+/**
+ * Where someone is: in a group, or null for the app. Inside a box of a kind, `via` is which
+ * one: the node, and those it is in, from the app inwards.
+ */
+export interface Place {
+  group: string | null;
+  via: string[];
+}
+export interface Step extends Place {
+  label: string;
+}
+const entered = signal<Place>({group: null, via: []});
+
+/** The boxes from the app to where someone is; none if something on the way is gone. */
+export const path = computed((): Step[] => {
+  const steps: Step[] = [];
+  const via = [...entered.value.via];
+  let id = entered.value.group ?? undefined;
+  while (id) {
     const group = groupById.value.get(id);
-    if (!group || groups.includes(group)) break;
-    groups.unshift(group);
-    id = group.group;
+    if (!group || steps.some((step) => step.group === id && step.via.length === via.length)) return [];
+    const node = group.kind ? nodeById.value.get(via.at(-1) ?? '') : undefined;
+    if (group.kind && node?.tag !== group.kind) return [];
+    steps.unshift({group: id, via: [...via], label: node?.id ?? group.label});
+    if (node) via.pop();
+    id = node ? node.group : group.group;
   }
-  return groups;
+  return via.length ? [] : steps;
 });
-export function enter(group: string | null) {
+/** The group someone is in, which may be the definition of a kind; null for the app. */
+export const within = computed(() => path.value.at(-1)?.group ?? null);
+/** The nodes someone went in by. */
+export const via = computed(() => path.value.at(-1)?.via ?? []);
+/** All that is around where someone is. */
+export const around = computed(
+  () => new Set([...path.value.flatMap((step) => step.group ?? []), ...via.value])
+);
+
+export function enter(place: Place | null) {
   popover.value = null;
   quickAdd.value = null;
   select([]);
-  entered.value = group;
+  entered.value = place ?? {group: null, via: []};
 }
 
 const showing = computed(() => {

@@ -84,7 +84,7 @@
     <tr><td>Preact and signals, no jQuery</td><td>No jQuery, jQuery UI, Backbone or Underscore left.</td></tr>
     <tr><td>Features cataloged and mapped</td><td><code>features.json</code>, checked against code and tests.</td></tr>
     <tr><td>Four themes for the editor</td><td>Meemoo 2012, Mac Classic, Windows Me, Blender Nodes.</td></tr>
-    <tr><td>Basic Playwright suite</td><td>231 tests, 149 of them also against the built site.</td></tr>
+    <tr><td>Basic Playwright suite</td><td>249 tests, 167 of them also against the built site.</td></tr>
   </table>
 </div></article></section>
 
@@ -132,6 +132,20 @@
   <figure><img src="shots/group-closed.webp" alt="A collapsed group"><figcaption>Closed: its lid, working, and the ports that cross its border. The screw opens it.</figcaption></figure>
   <figure><img src="shots/group-open.webp" alt="The same group, expanded"><figcaption>Open: its wiring, in place. The empty hole closes it. Or go in, and the window becomes this box.</figcaption></figure>
   <p style="grid-column: 1 / -1">A subgraph was a second graph hidden in a node. A group is only a label on nodes in the same graph, so collapsing one changes nothing about the data flow. What shows in the app is another matter: <b>every node and group is on the lid of its box, or not.</b></p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>a box is an element</header><div class="two wide-left">
+  <figure><img src="shots/kind.webp" alt="Two camera boxes, both running, one wired to an animation"><figcaption>Make an element of a box, and use it again. Go into one and change its wiring: the other follows, and neither camera restarts.</figcaption></figure>
+  <div>
+    <p>Its ports are its interface. From outside nobody can tell whether wiring or code is under the lid:</p>
+<pre>&lt;<b>my-camera</b> id="camera" width="240"&gt;
+&lt;/my-camera&gt;
+
+camera.width = 120;
+camera.start();
+camera.addEventListener('image', …);</pre>
+    <p style="margin-top:14px">Save it as <code>my-camera.js</code>, and it is an element in any page.</p>
+  </div>
 </div></article></section>
 
 <section class="slide"><article class="node"><header>tidy</header><div class="two">
@@ -191,7 +205,7 @@
 
 <section class="slide"><article class="node"><header>a map, not a wish list</header><div class="two">
   <div>
-    <p class="big">156 features: 134 done, 13 partial, 2 to do, 7 dropped.</p>
+    <p class="big">159 features: 137 done, 13 partial, 2 to do, 7 dropped.</p>
     <p><code>features.json</code> links every feature to its code, its 2012 source and its tests. <code>FEATURES.md</code> is made from it: a map for reading, a checklist for working.</p>
     <p><code>npm run check</code> fails when a path is gone, when something marked done has no test, or when a node is missing from the catalog. So neither people nor agents can let it drift quietly.</p>
   </div>

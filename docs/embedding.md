@@ -42,17 +42,19 @@ the last one to apply it wins.
 A flat object, one key per thing, so that people who change different things
 never meet. Anything that keeps such an object equal for everyone will do.
 
-| Key                              | Value                                                                                           |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `node:<id>`                      | `{tag, x, y, w, h, lid?, order?, attrs: {name: "text"}, group?}`                                |
-| `wire:<id>`                      | `{from: {node, port}, to: {node, port}, color?}`; a loose end is `{x, y}`                       |
-| `group:<id>`                     | `{label, collapsed, lid?, style?, w?, h?, order?, ports: [{side, node, port, label?}], group?}` |
-| `code:<tag>`                     | the module of a node written in this app, for a tag like `my-circle`                            |
-| `info:title`, `info:description` | text                                                                                            |
-| `info:style`                     | the app's own CSS, for its lid                                                                  |
+| Key                              | Value                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `node:<id>`                      | `{tag, x, y, w, h, lid?, order?, attrs: {name: "text"}, group?}`                                       |
+| `wire:<id>`                      | `{from: {node, port}, to: {node, port}, color?}`; a loose end is `{x, y}`                              |
+| `group:<id>`                     | `{label, collapsed, lid?, style?, w?, h?, kind?, order?, ports: [{side, node, port, label?}], group?}` |
+| `code:<tag>`                     | the module of a node written in this app, for a tag like `my-circle`                                   |
+| `info:title`, `info:description` | text                                                                                                   |
+| `info:style`                     | the app's own CSS, for its lid                                                                         |
 
 - `lid: false` keeps something off the lid of its group or the app: it runs out of sight. A
   `style` is CSS for the lid of that group.
+- A group with a `kind`, a tag like `my-camera`, defines that element and doesn't show itself. Nodes
+  with that tag are uses of it; its `ports`, by `label` or `port`, are theirs.
 - Tags are the file names in `elements/nodes/`; each file declares its ports.
   Attribute names are kebab-case (`translate-x`), port names in wires are not
   (`translateX`).

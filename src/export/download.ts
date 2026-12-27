@@ -1,7 +1,7 @@
 import {download} from '../../elements/lib/image.js';
 import {doc, markSaved} from '../state/document.ts';
 import {say} from '../state/view.ts';
-import {standalone} from './standalone.ts';
+import {elementModule, standalone} from './standalone.ts';
 
 const sizeOf = (html: string) => `${Math.round(html.length / 1024)} KB`;
 
@@ -24,6 +24,17 @@ export async function downloadApp() {
   download(new Blob([html], {type: 'text/html'}), `${name}.html`);
   markSaved(saved);
   say(`Saved ${name}.html, ${sizeOf(html)}: a page that runs by itself`);
+}
+
+/** Saves a box as a module that makes it an element in any page. */
+export async function downloadElement(tag: string) {
+  try {
+    const module = await elementModule(doc.peek(), tag);
+    download(new Blob([module], {type: 'text/javascript'}), `${tag}.js`);
+    say(`Saved ${tag}.js, ${sizeOf(module)}: any page that loads it has <${tag}>`);
+  } catch (error) {
+    say(`The element could not be made: ${(error as Error).message}`);
+  }
 }
 
 /** Runs the exported page in a new tab, on this same origin where apps run. */

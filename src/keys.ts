@@ -24,7 +24,7 @@ const isEditing = (event: Event) =>
 
 /** To the box around this one. */
 const goOut = () => {
-  if (within.peek()) goInto(path.peek().at(-2)?.id ?? null);
+  if (within.peek()) goInto(path.peek().at(-2) ?? {group: null, via: []});
 };
 
 window.addEventListener('keydown', (event) => {

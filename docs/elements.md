@@ -130,3 +130,21 @@ voice is made ahead as a `clip`, so that all of them start on the same sample: s
     library functions as `parts`.
 
 `npm run check` tests rule 10 and the port declarations of every node.
+
+## Elements made of elements
+
+A box from the editor is an element too. “Save my-camera.js” in the source panel makes a
+module for any page:
+
+```html
+<script type="module" src="my-camera.js"></script>
+<my-camera id="camera" width="240"></my-camera>
+```
+
+```js
+camera.width = 120;
+camera.start();
+camera.addEventListener('image', ({detail}) => context.drawImage(detail, 0, 0));
+```
+
+By hand, `defineBox()` in `elements/mm-box.js` does the same from markup; its head says how.

@@ -1,6 +1,6 @@
 import {computed} from '@preact/signals';
 import {useEffect, useState} from 'preact/hooks';
-import {downloadApp, previewApp} from '../export/download.ts';
+import {downloadApp, downloadElement, previewApp} from '../export/download.ts';
 import {can} from '../host.ts';
 import type {GroupDoc} from '../model/doc.ts';
 import {fork} from '../model/edits.ts';
@@ -44,9 +44,9 @@ export function SourcePanel() {
           <option value="">the app (HTML)</option>
           <optgroup label="lids: how it looks">
             <option value={styleFile}>the app ({styleFile})</option>
-            {doc.value.groups.map(({id, label}) => (
+            {doc.value.groups.map(({id, label, kind}) => (
               <option key={id} value={`${styleFile} ${id}`}>
-                {label || id} ({styleFile})
+                {kind ? `<${kind}>` : label || id} ({styleFile})
               </option>
             ))}
           </optgroup>
@@ -154,8 +154,8 @@ function StyleFile({group}: {group?: GroupDoc}) {
       <p class="mm-info">
         {group ? (
           <>
-            How the lid of “{group.label || 'group'}” looks, and nothing outside it. The box itself is{' '}
-            <code>:scope</code>.
+            How the lid of {group.kind ? `every <${group.kind}>` : `“${group.label || 'group'}”`} looks, and
+            nothing outside it. The box itself is <code>:scope</code>.
           </>
         ) : (
           'How the app looks with its lid on, and as a page.'
@@ -188,7 +188,18 @@ function StyleFile({group}: {group?: GroupDoc}) {
             show the lid
           </button>
         )}
-        <RunAsPage />
+        {group?.kind && can.download ? (
+          <button
+            type="button"
+            class="icon-export"
+            title={`a module that makes <${group.kind}> an element in any page`}
+            onClick={() => downloadElement(group.kind!)}
+          >
+            save {group.kind}.js
+          </button>
+        ) : (
+          <RunAsPage />
+        )}
       </div>
     </>
   );

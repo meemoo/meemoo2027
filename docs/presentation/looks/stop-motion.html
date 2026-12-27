@@ -1,0 +1,17 @@
+<mm-graph layout="lid" data-title="Stop-motion">
+  <mm-ui-button id="capture" lid label="capture" data-at="40,300" data-size="160,60"></mm-ui-button>
+  <mm-group id="camera" label="camera" lid data-ports="in:fit:width">
+    <style>@scope {
+:scope { background: #223; color: #fff; }
+mm-ui-button button { border-radius: 20px; }
+}</style>
+    <mm-ui-button id="start" lid label="start camera" data-at="340,200" data-size="180,50"></mm-ui-button>
+    <mm-image-cam id="cam" width="320" height="240" data-at="620,120" data-size="260,260"></mm-image-cam>
+    <mm-image-fit id="fit" lid width="240" height="180" data-at="1000,160" data-size="240,200"></mm-image-fit>
+  </mm-group>
+  <mm-variable-animation id="film" lid data-at="1400,140" data-size="260,340"></mm-variable-animation>
+  <mm-wire from="start" out="bang" to="cam" in="start"></mm-wire>
+  <mm-wire from="cam" out="stream" to="fit" in="image"></mm-wire>
+  <mm-wire from="capture" out="bang" to="cam" in="send"></mm-wire>
+  <mm-wire from="cam" out="image" to="film" in="push"></mm-wire>
+</mm-graph>

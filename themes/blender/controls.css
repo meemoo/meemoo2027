@@ -1,5 +1,5 @@
 /* Blender's dark widgets */
-@scope ([data-theme='blender']) to (.lid > .world, mm-group.closed) {
+@scope ([data-theme='blender']) to (.lid > .world, mm-group.closed, .mm-box:not(.entered)) {
   :scope {
     background: #1d1d1d;
     color: #e6e6e6;

@@ -1,8 +1,10 @@
 // Parts of documents: what copying takes, and adding one document to another.
-import {allIds, freshId, isPlugged, membersOf, wireId, type Doc, type End} from './doc.ts';
+import {allIds, freshId, isPlugged, membersOf, wireId, type Doc, type End, type GroupDoc} from './doc.ts';
 import {putWire, tidyGroups} from './edits.ts';
 import {lastOrder} from './order.ts';
 import {renameIn} from './style.ts';
+import {freeTag, insideOf, kindOf, kindsFor} from './kinds.ts';
+import {same} from './patch.ts';
 import {neededSources, ownTag, retag} from './sources.ts';
 
 /** The part of a document that copying takes: chosen nodes, groups, wires between them. */
@@ -10,6 +12,13 @@ export function pick(doc: Doc, ids: Iterable<string>): Doc {
   const chosen = new Set(ids);
   for (const id of [...chosen]) {
     const members = membersOf(doc, id);
+    for (const member of [...members.nodes, ...members.groups]) chosen.add(member);
+  }
+  // The definitions of what is chosen come along
+  const tags = doc.nodes.filter((node) => chosen.has(node.id)).map((node) => node.tag);
+  for (const kind of kindsFor(doc, tags)) {
+    chosen.add(kind.id);
+    const members = membersOf(doc, kind.id);
     for (const member of [...members.nodes, ...members.groups]) chosen.add(member);
   }
   const inside = (end: End) => (isPlugged(end) ? chosen.has(end.node) : false);
@@ -54,9 +63,50 @@ function freeTags(doc: Doc, part: Doc): Doc {
   return {...part, nodes, sources};
 }
 
+/**
+ * Definitions with the same tag: an equal one is not needed twice, and another
+ * gets a tag of its own.
+ */
+function freeKinds(doc: Doc, part: Doc): Doc {
+  for (const kind of part.groups.filter((group) => group.kind)) {
+    const here = kindOf(doc, kind.kind!);
+    if (!here && !Object.hasOwn(doc.sources, kind.kind!)) continue;
+    if (here && same(shapeOf(doc, here), shapeOf(part, kind))) {
+      const gone = membersOf(part, kind.id);
+      const ids = new Set([kind.id, ...gone.nodes, ...gone.groups]);
+      const {wires} = insideOf(part, kind);
+      part = {
+        ...part,
+        nodes: part.nodes.filter((node) => !ids.has(node.id)),
+        groups: part.groups.filter((group) => !ids.has(group.id)),
+        wires: part.wires.filter((wire) => !wires.includes(wire)),
+      };
+      continue;
+    }
+    const tag = freeTag({...doc, groups: [...doc.groups, ...part.groups]}, kind.label || 'box');
+    part = {
+      ...part,
+      nodes: part.nodes.map((node) => (node.tag === kind.kind ? {...node, tag} : node)),
+      groups: part.groups.map((group) => (group === kind ? {...group, kind: tag} : group)),
+    };
+  }
+  return part;
+}
+/** A definition without what differs from one document to the next: orders and wire ids. */
+const shapeOf = (doc: Doc, kind: GroupDoc) => {
+  const {nodes, groups, wires} = insideOf(doc, kind);
+  return {
+    nodes: nodes.map(({order: _, ...node}) => node),
+    groups: groups.map(({order: _, ...group}) => group),
+    wires: wires.map(({from, to}) => ({from, to})),
+    ports: kind.ports,
+    style: kind.style ?? '',
+  };
+};
+
 /** Adds another document's content, into a group or not, with new ids where they clash. */
 export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc: Doc; ids: string[]} {
-  part = freeTags(doc, part);
+  part = freeKinds(doc, freeTags(doc, part));
   const names = new Map<string, string>();
   const taken = new Set(allIds(doc));
   for (const {id} of [...part.nodes, ...part.groups]) {
@@ -89,7 +139,7 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc:
       ...part.groups.map((item) => ({
         ...item,
         id: rename(item.id),
-        group: group(item.group),
+        group: item.kind ? undefined : group(item.group),
         order: item.order + shift,
         ports: item.ports.map((port) => ({...port, node: rename(port.node)})),
         ...(item.style && {style: renameIn(item.style, rename)}),
@@ -106,6 +156,8 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc:
   }
   return {
     doc: next,
-    ids: [...part.nodes, ...part.groups].filter((item) => !item.group).map((item) => rename(item.id)),
+    ids: [...part.nodes, ...part.groups]
+      .filter((item) => !item.group && !('kind' in item && item.kind))
+      .map((item) => rename(item.id)),
   };
 }

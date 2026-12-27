@@ -1,7 +1,9 @@
 import {useState} from 'preact/hooks';
 import {can} from '../host.ts';
 import {baseName, type NodeDoc} from '../model/doc.ts';
+import {kindOf} from '../model/kinds.ts';
 import {fileOf} from '../model/sources.ts';
+import {doc} from '../state/document.ts';
 import {classInfo, elementOf, type LiveNode, type NodeInfo} from '../runtime/elements.ts';
 import {iconOf, infoOf} from '../runtime/library.ts';
 import {hasFile} from '../runtime/modules.ts';
@@ -16,7 +18,7 @@ import {hasContent} from './geometry.ts';
 /** About this node: what its page says, what its class says if it isn't ours, or what the library says. */
 const describe = (tag: string, element: LiveNode | undefined): NodeInfo => ({
   ...infoOf(tag),
-  ...(!tag.startsWith('mm-') && classInfo(element)),
+  ...(!tag.startsWith('mm-') && !kindOf(doc.value, tag) && classInfo(element)),
   ...element?.instanceInfo,
 });
 

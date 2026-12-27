@@ -57,6 +57,8 @@ export interface GroupDoc {
   lid: boolean;
   /** CSS for its own lid. */
   style?: string;
+  /** The tag of the elements this is the definition of; see kinds.ts. */
+  kind?: string;
   /** Size of its lid in the wiring; without it, one that fits what is on it. */
   w?: number;
   h?: number;
@@ -172,9 +174,12 @@ export function membersOf(doc: Doc, group: string): {nodes: string[]; groups: st
  */
 export function shownIn(doc: Doc, item: {group?: string}, root: string | null): string | null | undefined {
   let closed: string | null = null;
+  if ('kind' in item && item.kind) return undefined;
   for (let id = item.group; id !== (root ?? undefined);) {
     const group = doc.groups.find((candidate) => candidate.id === id);
     if (!group) return root === null ? closed : undefined;
+    // The definition of a kind is only seen from inside
+    if (group.kind) return undefined;
     if (group.collapsed) closed = group.id;
     id = group.group;
   }

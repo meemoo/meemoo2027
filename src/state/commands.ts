@@ -27,7 +27,9 @@ import {
 import {ancestorIn, itemById, listOf, orderByFlow, placeAt} from '../model/order.ts';
 import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
+import {kindOf, makeKind, mayHold, namePort} from '../model/kinds.ts';
 import {merge, pick} from '../model/parts.ts';
+import {lidSize} from '../view/geometry.ts';
 import {doc, edit, groupById, nodeById, replaceDoc, shared} from './document.ts';
 import {
   enter,
@@ -40,6 +42,8 @@ import {
   selection,
   session,
   within,
+  path,
+  say,
 } from './view.ts';
 
 /** Opens an app. `arrange` lays it out first: nodes of 2012 were smaller. */
@@ -92,6 +96,13 @@ export function addNodeAt(
   index?: number
 ): string {
   let id = '';
+  const home = groupById
+    .peek()
+    .get(path.peek().findLast((step) => groupById.peek().get(step.group!)?.kind)?.group ?? '');
+  if (home && kindOf(doc.peek(), tag) && !mayHold(doc.peek(), home, tag)) {
+    say('A box can’t be made of itself');
+    return '';
+  }
   edit((current) => {
     const added = addNode(current, tag, {group: within.peek() ?? undefined, ...at});
     id = added.id;
@@ -223,6 +234,17 @@ export function setGroupLabel(id: string, label: string) {
   edit((current) => updateGroup(current, id, {label}));
 }
 
+/** Makes a kind of element of a group, with one of it in the same place. */
+export function nameBox(id: string) {
+  const group = groupById.peek().get(id);
+  if (!group) return;
+  const made = makeKind(doc.peek(), id, lidSize(doc.peek(), group));
+  if (!made) return;
+  edit(() => made.doc);
+  select([made.node]);
+  say(`This box is an element now, <${made.tag}>. Add more of it from the library.`);
+}
+
 /** Keeps a port on its group even when it has no wire to the outside, or no longer. */
 export function setPublished(group: string, port: GroupPort, published: boolean) {
   edit((current) => {
@@ -232,6 +254,9 @@ export function setPublished(group: string, port: GroupPort, published: boolean)
     return others ? updateGroup(current, group, {ports: published ? [...others, port] : others}) : current;
   });
 }
+
+export const setPortName = (group: string, port: GroupPort, name: string) =>
+  edit((current) => namePort(current, group, port, name));
 
 /** Adds the code of a new kind of node to the app. */
 export function addSource(tag: string, source: string) {

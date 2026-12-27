@@ -1,13 +1,14 @@
 // Where new nodes come from, where they go, and how large they start.
 import {endOf, isPlugged, type Side, type Spot, type WireDoc} from '../model/doc.ts';
 import {srcToTag} from '../model/json.ts';
+import {kindOf} from '../model/kinds.ts';
 import {listOf} from '../model/order.ts';
 import type {LibraryItem} from '../runtime/library.data.ts';
 import {addNodeAt, indexAfter} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
 import {inList, selection, viewport, within} from '../state/view.ts';
 import {canvasRef, reveal} from './camera.ts';
-import {canvasBoxes, canvasFrames, list, overlaps} from './geometry.ts';
+import {canvasBoxes, canvasFrames, lidSize, list, overlaps} from './geometry.ts';
 
 /** What an address becomes: an image, an element from elsewhere, or a page. */
 export function addressToNode(address: string): {tag: string; attrs: Attrs} | null {
@@ -132,6 +133,8 @@ const sizes: Record<string, [number, number]> = {
   'mm-iframe': [340, 260],
 };
 export const sizeFor = (tag: string) => {
+  const kind = kindOf(doc.peek(), tag);
+  if (kind) return lidSize(doc.peek(), kind);
   const [w, h] = sizes[tag] ?? [200, 180];
   return {w, h};
 };

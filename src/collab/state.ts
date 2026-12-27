@@ -4,7 +4,7 @@
 //
 //   "node:circle": {tag, x, y, w, h, lid?, order?, group?, attrs: {r: "60"}}
 //   "wire:wire-1": {from: {node, port} or {x, y}, to: …, color}
-//   "group:group": {label, collapsed, lid?, style?, w?, h?, order?, group?, ports: []}
+//   "group:group": {label, collapsed, lid?, style?, w?, h?, kind?, order?, group?, ports: []}
 //   "code:my-circle": "import …"
 //   "info:title": "…"
 import {allowedAttributes, isOwnTag, isTag} from '../model/allowed.ts';
@@ -114,6 +114,7 @@ export function read(shared: Shared, before: Doc = emptyDoc()): Doc {
           label: text(value.label) ?? '',
           collapsed: value.collapsed === true,
           group: text(value.group),
+          ...(text(value.kind) && isOwnTag(value.kind) && {kind: value.kind}),
           order: number(value.order, unordered),
           ports: Array.isArray(value.ports)
             ? value.ports.filter((port: any) => port?.node && port.port && port.side)
