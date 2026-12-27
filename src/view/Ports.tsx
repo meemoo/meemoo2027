@@ -1,19 +1,22 @@
+import {useRef} from 'preact/hooks';
 import {theme} from '../../themes/index.ts';
 import {samePort, type Side} from '../model/doc.ts';
+import type {BayRow} from '../model/bay.ts';
 import {baseType} from '../runtime/elements.ts';
-import {doc} from '../state/document.ts';
-import {inList, popover, select} from '../state/view.ts';
+import {setRowName} from '../state/commands.ts';
+import {allWires, inList, popover, select} from '../state/view.ts';
+import {lookingInto} from '../state/scene.ts';
 import {classes, stop} from '../util.ts';
 import {PortValue} from './PortValue.tsx';
 import {anchorOf, type Box, type PortView} from './geometry.ts';
 import {press} from './gestures.ts';
-import {canPlug, dragWire, wireDrag} from './wiring.ts';
+import {canPlug, dragWire, takesOneWire, wireDrag} from './wiring.ts';
 
 export const wiresAt = (side: Side, node: string, port: string) =>
-  doc.value.wires.filter((wire) => samePort(side === 'in' ? wire.to : wire.from, {node, port}));
+  allWires.value.filter((wire) => samePort(side === 'in' ? wire.to : wire.from, {node, port}));
 
 function PortRow({view}: {view: PortView}) {
-  const {side, node, port, label} = view;
+  const {side, node, port, label, bay} = view;
   const wires = wiresAt(side, node, port.name);
   const drag = wireDrag.value;
   const target = drag?.target?.node === node && drag.target.port === port.name && drag.side === side;
@@ -24,8 +27,8 @@ function PortRow({view}: {view: PortView}) {
     event.stopPropagation();
     if (event.button) return;
     // In themes without separate plugs, pulling at a plugged input unplugs it
-    if (side === 'in' && wires.length && (inList.peek() || theme.peek().metrics.wire !== 'cable'))
-      return unplug(event);
+    const isPulled = side === 'in' && (inList.peek() || theme.peek().metrics.wire !== 'cable');
+    if (wires.length && (isPulled || takesOneWire(node, port.name))) return unplug(event);
     press(event, {drag: () => dragWire(event, side === 'in' ? 'out' : 'in', {node, port: port.name}, null)});
   };
   /** Beside the hole a finger scrolls the list. */
@@ -49,8 +52,9 @@ function PortRow({view}: {view: PortView}) {
       class={classes(
         `port port-${side} type-${baseType(port.type)}`,
         plugged && 'plugged',
-        drag && (canPlug(drag, side, port.type) ? 'fits' : 'fades'),
-        target && 'target'
+        drag && (canPlug(drag, side, {node, port: port.name}, port.type) ? 'fits' : 'fades'),
+        target && 'target',
+        bay && !bay.row && 'new-port'
       )}
       data-port={port.name}
       data-side={side}
@@ -64,12 +68,50 @@ function PortRow({view}: {view: PortView}) {
         onPointerDown={newWire}
         onClick={open}
       />
-      <span class="label" onPointerDown={fromLabel} onClick={open}>
-        {label}
-      </span>
-      {side === 'in' && <PortValue node={node} port={port} />}
+      {bay?.row ? (
+        <RowName row={bay.row} />
+      ) : (
+        <span class="label" onPointerDown={fromLabel} onClick={open}>
+          <span>{label}</span>
+        </span>
+      )}
+      {side === 'in' && !bay && <PortValue node={node} port={port} />}
+      {bay?.value && <PortValue {...bay.value} />}
       {plugged && <span class="plug" title="pull to unplug" onPointerDown={unplug} />}
     </div>
+  );
+}
+
+/** What a port of the box is called outside. */
+function RowName({row}: {row: BayRow}) {
+  const before = useRef(row.label);
+  const {label} = row;
+  return (
+    <input
+      type="text"
+      class="label plain"
+      aria-label={`name of ${label}`}
+      title={label}
+      spellcheck={false}
+      readOnly={Boolean(lookingInto.value)}
+      value={label}
+      onPointerDown={stop}
+      onFocus={() => (before.current = label)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        const field = event.currentTarget;
+        if (event.key === 'Escape') field.value = before.current;
+        if (event.key === 'Enter' || event.key === 'Escape') field.blur();
+      }}
+      onBlur={(event) => {
+        const field = event.currentTarget;
+        if (field.value === before.current) return;
+        const {value} = field;
+        // What it is called in the end may be another name
+        field.value = before.current;
+        setRowName(row, value);
+      }}
+    />
   );
 }
 

@@ -1,7 +1,7 @@
 import {MmElement} from '../mm-element.js';
 
-// Passes data on. Inside a group it makes a tidy port: publish its input or
-// output on the group and wire everything else to the relay.
+// Passes data on. In a plain group, where a port is one port inside, it makes
+// one of several: wire it to the patch bay, and everything else to the relay.
 export class MmUtilRelay extends MmElement {
   static info = {
     title: 'relay',

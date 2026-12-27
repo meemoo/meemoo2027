@@ -1,8 +1,7 @@
 import {heldBy} from '../collab/people.ts';
-import type {NodeDoc} from '../model/doc.ts';
+import {localId, type NodeDoc} from '../model/doc.ts';
 import {updateNode} from '../model/edits.ts';
-import {kindOf} from '../model/kinds.ts';
-import {doc} from '../state/document.ts';
+import {kindHere} from '../state/scene.ts';
 import {
   around,
   via,
@@ -36,7 +35,7 @@ export function NodeBox({node, isDrawnOnly = false}: {node: NodeDoc; isDrawnOnly
   // On the lid of the app, or of a closed box, nothing is drawn around it
   const isAround = around.value.has(id);
   const lid = lidOn.value || hidden.value.has(id) || isAround;
-  const kind = kindOf(doc.value, node.tag);
+  const kind = kindHere(node.tag);
   return (
     <div
       class={classes(
@@ -71,7 +70,7 @@ export function NodeBox({node, isDrawnOnly = false}: {node: NodeDoc; isDrawnOnly
       {!lid && box && <PortRows box={box} />}
       {!lid && box && <CodeScrew id={id} tag={node.tag} foot={box.foot} />}
       {!lid && box && content && (
-        <ResizeHandle box={box} name={id} resize={(before, size) => updateNode(before, id, size)} />
+        <ResizeHandle box={box} name={localId(id)} resize={(before, size) => updateNode(before, id, size)} />
       )}
     </div>
   );
@@ -80,23 +79,27 @@ export function NodeBox({node, isDrawnOnly = false}: {node: NodeDoc; isDrawnOnly
 /** The lid of a node is its content; under it is code. That opens beside it. */
 function CodeScrew({id, tag, foot}: {id: string; tag: string; foot: Rect}) {
   if (!foot.h) return null;
-  const kind = kindOf(doc.value, tag);
+  const kind = kindHere(tag);
   if (kind)
     return (
       <div class="foot" style={placed(foot)}>
         <Screw
-          label={`take the lid off ${id}`}
-          title={`take the lid off: wiring inside, of every <${tag}>`}
+          label={`take the lid off ${localId(id)}`}
+          title={
+            tag.startsWith('mm-')
+              ? 'take the lid off: wiring inside, to look at'
+              : `take the lid off: wiring inside, of every <${tag}>`
+          }
           inside="wiring"
           onClick={() => goInto({group: kind.id, via: [...via.peek(), id]})}
         />
       </div>
     );
   if (panel.value === 'source' && openFile.value.node === id && openFile.value.tag === tag)
-    return <Hole label={`put the lid on ${id}`} onClick={() => (panel.value = null)} />;
+    return <Hole label={`put the lid on ${localId(id)}`} onClick={() => (panel.value = null)} />;
   return (
     <div class="foot" style={placed(foot)}>
-      <Screw label={`take the lid off ${id}`} inside="code" onClick={() => openCode(tag, id)} />
+      <Screw label={`take the lid off ${localId(id)}`} inside="code" onClick={() => openCode(tag, id)} />
     </div>
   );
 }

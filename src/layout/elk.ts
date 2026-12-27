@@ -2,10 +2,11 @@
 // should move. ELK gets every box with its real port positions, and expanded
 // groups as nested graphs.
 import type {ELK, ElkNode} from 'elkjs/lib/elk-api.js';
+import {isOfBay} from '../model/bay.ts';
 import {isPlugged, membersOf, type Doc} from '../model/doc.ts';
-import {groupById, nodeById} from '../state/document.ts';
-import {elsewhere, hidden, within} from '../state/view.ts';
-import {canvasBoxes, groupPad, type Box} from '../view/geometry.ts';
+import {groupById, nodeById} from '../state/scene.ts';
+import {allWires, elsewhere, hidden, within} from '../state/view.ts';
+import {bayBox, canvasBoxes, groupPad, type Box} from '../view/geometry.ts';
 
 /** By way of a blob: a frame without an origin may not start one from an address. */
 async function startWorker(): Promise<Worker> {
@@ -86,7 +87,8 @@ function toElk(current: Doc): ElkNode {
     // "Model order" is reading order on the canvas
     return items.sort((a, b) => a.x - b.x || a.y - b.y).map((item) => item.node);
   };
-  const edges = current.wires.flatMap(({id, from, to}) => {
+  const bayWires = allWires.peek().filter(isOfBay);
+  const edges = [...current.wires, ...bayWires].flatMap(({id, from, to}) => {
     if (!isPlugged(from) || !isPlugged(to)) return [];
     if (elsewhere.peek().has(from.node) || elsewhere.peek().has(to.node)) return [];
     const boxOf = (node: string) => hidden.peek().get(node) ?? node;
@@ -100,10 +102,22 @@ function toElk(current: Doc): ElkNode {
       },
     ];
   });
+  /** The patch bay stands at both ends, so that what is wired to it comes near. */
+  const bays = (['in', 'out'] as const).flatMap((half) => {
+    const box = bayBox(half);
+    if (
+      !box ||
+      !bayWires.some(({from, to}) => [from, to].some((end) => isPlugged(end) && end.node === box.id))
+    )
+      return [];
+    const node = boxToElk(box);
+    const layer = half === 'in' ? 'FIRST' : 'LAST';
+    return [{...node, layoutOptions: {...node.layoutOptions, 'elk.layered.layering.layerConstraint': layer}}];
+  });
   return {
     id: 'root',
     layoutOptions: options,
-    children: childrenOf(within.peek() ?? undefined),
+    children: [...bays, ...childrenOf(within.peek() ?? undefined)],
     edges,
   };
 }

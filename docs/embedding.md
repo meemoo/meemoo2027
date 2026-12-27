@@ -54,7 +54,8 @@ never meet. Anything that keeps such an object equal for everyone will do.
 - `lid: false` keeps something off the lid of its group or the app: it runs out of sight. A
   `style` is CSS for the lid of that group.
 - A group with a `kind`, a tag like `my-camera`, defines that element and doesn't show itself. Nodes
-  with that tag are uses of it; its `ports`, by `label` or `port`, are theirs.
+  with that tag are uses of it; its `ports`, by `label` or `port`, are theirs. Ids of what is in it
+  start with the tag: `node:my-camera/start`.
 - Tags are the file names in `elements/nodes/`; each file declares its ports.
   Attribute names are kebab-case (`translate-x`), port names in wires are not
   (`translateX`).

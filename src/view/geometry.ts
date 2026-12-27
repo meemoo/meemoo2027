@@ -8,19 +8,18 @@ import {
   type Doc,
   type End,
   type GroupDoc,
-  type PortRef,
   type Side,
   type Spot,
   type WireDoc,
 } from '../model/doc.ts';
-import {portsSignal, type Port} from '../runtime/elements.ts';
+import {bayId, bayRows, newPort, type BayRow} from '../model/bay.ts';
+import {findPort, portsSignal, providePorts, type Port} from '../runtime/elements.ts';
 import {fileOf} from '../model/sources.ts';
 import {hasFile} from '../runtime/modules.ts';
 import {isOwn, problems} from '../runtime/own.ts';
-import {kindOf} from '../model/kinds.ts';
 import {isGroup, listOf} from '../model/order.ts';
-import {doc} from '../state/document.ts';
-import {elsewhere, hidden, inList, within} from '../state/view.ts';
+import {allWires, bay, elsewhere, hidden, inList, via, within} from '../state/view.ts';
+import {groupById, kindHere, lookingInto, scene} from '../state/scene.ts';
 import {held, lanesOf, layOutList, listRoom} from './list.ts';
 
 export interface Rect extends Spot {
@@ -33,6 +32,8 @@ export interface PortView {
   side: Side;
   port: Port;
   label: string;
+  /** Of the patch bay: what it is there, and whose value it shows. The port at the end is none yet. */
+  bay?: {row?: BayRow; value?: {node: string; port: Port}};
 }
 /** What a node, or a collapsed group, consists of; `content` is its place on the canvas. */
 export interface Contents {
@@ -147,34 +148,77 @@ function portViews(current: Doc, node: string): {inputs: PortView[]; outputs: Po
   return {inputs: list('in', inputs), outputs: list('out', outputs)};
 }
 
-/** Ports of a collapsed group: the published ones, and those with a wire to the outside. */
-function groupPorts(current: Doc, group: string): {inputs: PortView[]; outputs: PortView[]} {
-  const members = new Set(membersOf(current, group).nodes);
-  const result = {inputs: [] as PortView[], outputs: [] as PortView[]};
-  const add = (side: Side, node: string, name: string, label?: string) => {
-    const views = side === 'in' ? result.inputs : result.outputs;
-    if (views.some((view) => view.node === node && view.port.name === name)) return;
-    const {inputs, outputs} = portsSignal(node).value;
-    const port = (side === 'in' ? inputs : outputs).find((item) => item.name === name) ?? placeholder(name);
-    const clash = views.some((view) => view.label === (label ?? name));
-    views.push({
-      node,
-      side,
-      port,
-      label: label ?? (clash ? `${node}.${name}` : name),
-    });
+/** Ports of a collapsed group. */
+function groupPorts(current: Doc, group: GroupDoc): {inputs: PortView[]; outputs: PortView[]} {
+  const views = bayRows(current, group).map(({side, label, ends: [{node, port}]}) => ({
+    node,
+    side,
+    port: findPort(node, side, port) ?? placeholder(port),
+    label,
+  }));
+  return {
+    inputs: views.filter(({side}) => side === 'in'),
+    outputs: views.filter(({side}) => side === 'out'),
   };
-  for (const {side, node, port, label} of current.groups.find((item) => item.id === group)?.ports ?? []) {
-    if (members.has(node)) add(side, node, port, label);
-  }
-  for (const {from, to} of current.wires) {
-    const fromInside = isPlugged(from) && members.has(from.node);
-    const toInside = isPlugged(to) && members.has(to.node);
-    if (fromInside === toInside) continue;
-    if (fromInside) add('out', from.node, from.port);
-    else if (toInside) add('in', to.node, to.port);
-  }
-  return result;
+}
+
+/**
+ * The patch bay. From in here the ins are where wires start, so to a wire they are
+ * outputs, and the outs are inputs.
+ */
+const bayViews = computed(() => {
+  const isKind = Boolean(groupById.value.get(within.value ?? '')?.kind);
+  const user = via.value.at(-1);
+  const half = (of: Side): PortView[] => {
+    const [node, side] = [bayId[of], of === 'in' ? 'out' : 'in'] as const;
+    const views = bay.value
+      .filter((row) => row.side === of)
+      .map((row): PortView => {
+        const [end] = row.ends;
+        const inner = findPort(end.node, of, end.port) ?? placeholder(end.port);
+        const port = {...inner, name: row.id, label: row.label};
+        // In a kind the value is that of this one; in a group it is that of the port inside
+        const value =
+          of === 'out'
+            ? undefined
+            : !isKind
+              ? {node: end.node, port: inner}
+              : user
+                ? {node: user, port}
+                : undefined;
+        return {node, side, port, label: row.label, bay: {row, value}};
+      });
+    if (within.value && !lookingInto.value)
+      views.push({node, side, port: placeholder(newPort), label: 'new port', bay: {}});
+    return views;
+  };
+  return {in: half('in'), out: half('out')};
+});
+const portsOf = (views: PortView[]) => views.map(({port}) => port);
+providePorts(
+  bayId.in,
+  computed(() => ({inputs: [], outputs: portsOf(bayViews.value.in), ui: false}))
+);
+providePorts(
+  bayId.out,
+  computed(() => ({inputs: portsOf(bayViews.value.out), outputs: [], ui: false}))
+);
+/** One half of it, with its top left here. Null if the box has no such ports. */
+function placeBay(half: Side, {x, y, w}: {x: number; y: number; w: number}, metrics: Metrics): Box | null {
+  const views = bayViews.value[half];
+  if (!views.length) return null;
+  const {pad} = metrics;
+  return placeBox(
+    bayId[half],
+    {
+      content: {x: x + pad, y: y + aboveContent(views.length, metrics), w: w - 2 * pad, h: 0},
+      inputs: half === 'out' ? views : [],
+      outputs: half === 'in' ? views : [],
+      hasScrew: false,
+    },
+    metrics,
+    inList.value ? 'left' : 'right'
+  );
 }
 
 /** Whether a node has content: some are only their ports. What is wrong with its code shows there too. */
@@ -184,7 +228,7 @@ export const hasContent = ({id, tag}: {id: string; tag: string}) =>
 const lidGap = 12;
 
 /** Whether there is something to see under the lid of this kind of node: code, or wiring. */
-const hasInside = (tag: string) => isOwn(tag) || hasFile(fileOf(tag)) || Boolean(kindOf(doc.value, tag));
+const hasInside = (tag: string) => isOwn(tag) || hasFile(fileOf(tag)) || Boolean(kindHere(tag));
 
 /** The size of a closed box: as someone made it, or with room for what is on its lid. */
 export function lidSize(current: Doc, group: GroupDoc): {w: number; h: number} {
@@ -207,7 +251,7 @@ function lidContent(current: Doc, group: string): {w: number; h: number} {
 
 /** All visible nodes and collapsed groups, by id. */
 const contents = computed(() => {
-  const current = doc.value;
+  const current = {...scene.value, wires: allWires.value};
   const result = new Map<string, Contents>();
   for (const node of current.nodes) {
     if (hidden.value.has(node.id) || elsewhere.value.has(node.id)) continue;
@@ -226,7 +270,7 @@ const contents = computed(() => {
     result.set(group.id, {
       content: {x, y, ...lidSize(current, group)},
       hasScrew: true,
-      ...groupPorts(current, group.id),
+      ...groupPorts(current, group),
     });
   }
   return result;
@@ -240,23 +284,22 @@ export const canvasBoxes = computed(() => {
 
 export const list = computed(() =>
   layOutList(
-    doc.value,
+    scene.value,
     contents.value,
     theme.value.metrics,
     listRoom.value,
     held.value,
-    within.value ?? undefined
+    within.value ?? undefined,
+    placeBay
   )
 );
-/** Their boxes as they show now. */
-export const boxes = computed(() => (inList.value ? list.value.boxes : canvasBoxes.value));
 
 /** Below there is room for the corner with the hole of the screw. */
 export const groupPad = {side: 16, top: 34, bottom: 32};
 
 /** Frames of the visible expanded groups on the canvas, by id: always around their members. */
 export const canvasFrames = computed(() => {
-  const current = doc.value;
+  const current = scene.value;
   const result = new Map<string, Rect>();
   const frameOf = (id: string): Rect | undefined => {
     if (result.has(id)) return result.get(id);
@@ -287,35 +330,34 @@ export const canvasFrames = computed(() => {
 
 export const groupFrames = computed(() => (inList.value ? list.value.frames : canvasFrames.value));
 
-/** Room beside the wiring of a box for the names of its ports. */
-const border = {gap: 90, step: 28, width: 130};
-export interface BorderPort extends PortView {
-  at: Spot;
-}
-/** Inside a box: its own ports, at its sides, each level with the port it stands for. Not in the list. */
-export const borderPorts = computed((): BorderPort[] => {
-  const box = within.value;
-  if (!box || inList.value) return [];
-  const {inputs, outputs} = groupPorts(doc.value, box);
-  const {x, w} = union([
+/** How far the patch bay is from what is in the box, and how wide its halves are. */
+const bayRoom = {gap: 110, in: 220, out: 190};
+/** On the canvas it stands at both sides of what is in the box, halfway up. */
+const bayBoxes = computed(() => {
+  const {x, y, w, h} = union([
     ...[...canvasBoxes.value.values()].map((item) => item.frame),
     ...canvasFrames.value.values(),
   ]);
-  const place = (views: PortView[], at: number) => {
-    let next = -Infinity;
-    return views
-      .map((view) => ({view, y: anchorOf({node: view.node, port: view.port.name}, view.side)?.y ?? 0}))
-      .sort((a, b) => a.y - b.y)
-      .map(({view, y}) => {
-        next = Math.max(next + border.step, y);
-        return {...view, at: {x: at, y: next}};
-      });
+  const {metrics} = theme.value;
+  const place = (half: Side, left: number) => {
+    const box = placeBay(half, {x: left, y: 0, w: bayRoom[half]}, metrics);
+    return (
+      box && placeBay(half, {x: left, y: Math.round(y + (h - box.frame.h) / 2), w: bayRoom[half]}, metrics)
+    );
   };
-  return [...place(inputs, x - border.gap), ...place(outputs, x + w + border.gap)];
+  return [place('in', x - bayRoom.gap - bayRoom.in), place('out', x + w + bayRoom.gap)].filter(
+    (box) => box !== null
+  );
 });
-const borderSpot = (side: Side, {node, port}: PortRef): Spot | null =>
-  borderPorts.value.find((view) => view.side === side && view.node === node && view.port.name === port)?.at ??
-  null;
+/** All boxes as they show now: of nodes, closed groups, and the patch bay. */
+export const boxes = computed(() =>
+  inList.value
+    ? list.value.boxes
+    : bayBoxes.value.length
+      ? new Map([...canvasBoxes.value, ...bayBoxes.value.map((box) => [box.id, box] as const)])
+      : canvasBoxes.value
+);
+export const bayBox = (half: Side) => boxes.value.get(bayId[half]);
 
 /** Where an end is drawn, and on which box. */
 export function anchorOf(
@@ -340,16 +382,13 @@ interface WireView {
   /** In the list: how far left of its ports a wire runs. */
   lane?: number;
 }
-/** Visible wires. One that runs inside a collapsed group is not. */
+/** Visible wires. One that runs inside a collapsed group is not, nor one across the border of the box someone is in. */
 export const wireViews = computed((): WireView[] => {
   const result: WireView[] = [];
   const loose = new Map<string, number>();
-  for (const wire of doc.value.wires) {
+  for (const wire of allWires.value) {
     let from = anchorOf(wire.from, 'out');
     let to = anchorOf(wire.to, 'in');
-    // To or from the outside of the box: by way of its own port
-    if (from && !to && isPlugged(wire.from)) to = borderSpot('out', wire.from);
-    if (to && !from && isPlugged(wire.to)) from = borderSpot('in', wire.to);
     if (!from || !to) continue;
     if (inList.value && !(isPlugged(wire.from) && isPlugged(wire.to))) {
       // Loose ends have a place on the canvas only: here they stay beside their port
@@ -381,12 +420,6 @@ export const bounds = computed(() =>
   union([
     ...[...boxes.value.values()].map((box) => box.frame),
     ...groupFrames.value.values(),
-    ...borderPorts.value.map(({side, at: {x, y}}) => ({
-      x: side === 'in' ? x - border.width : x,
-      y,
-      w: border.width,
-      h: 0,
-    })),
     ...wireViews.value.flatMap(({from, to}) => [
       {...from, w: 0, h: 0},
       {...to, w: 0, h: 0},

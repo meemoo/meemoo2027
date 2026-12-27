@@ -3,19 +3,18 @@
 // nothing else in them restarts.
 import {effect, signal} from '@preact/signals';
 import {MmBox} from '../../elements/mm-box.js';
-import type {Doc, GroupDoc, NodeDoc} from '../model/doc.ts';
-import {isPlugged} from '../model/doc.ts';
-import {insideOf, kindOf, portNames, type Inside} from '../model/kinds.ts';
+import type {Doc, NodeDoc} from '../model/doc.ts';
+import {isPlugged, localId} from '../model/doc.ts';
+import {insideOf, kindOf, portNames, type Definition} from '../model/kinds.ts';
 import {listOf} from '../model/order.ts';
 import {doc} from '../state/document.ts';
-import {loadElement, type LiveNode} from './elements.ts';
+import {baseType, loadElement, type LiveNode, type Port} from './elements.ts';
 import {isOwn, loadOwn, revisionOf} from './own.ts';
 
 export interface LiveBox extends LiveNode {
   graph: HTMLElement & {node(id: string): LiveNode | null};
 }
 
-type Definition = Inside & {kind: GroupDoc};
 /** The definition of each tag as it is now: the same object until something in it changes. */
 const definitions = new Map<string, Definition>();
 let readFrom: Doc | null = null;
@@ -66,19 +65,21 @@ function makeClass(tag: string) {
     wires = new Map<string, HTMLElement>();
     seen: object | null = null;
     names = '';
+    /** Ports of nodes inside that got their value from this box, by name. */
+    fed = new Map<string, string[]>();
 
     override get ends() {
       const definition = definitionOf(doc.peek(), tag);
       const ends = {
-        ins: {} as Record<string, [string, string]>,
-        outs: {} as Record<string, [string, string]>,
+        ins: {} as Record<string, [string, string][]>,
+        outs: {} as Record<string, [string, string][]>,
       };
       for (const {side, name, node, port} of portNames(definition?.kind.ports ?? []))
-        ends[side === 'in' ? 'ins' : 'outs'][name] = [node, port];
+        (ends[side === 'in' ? 'ins' : 'outs'][name] ??= []).push([localId(node), port]);
       return ends;
     }
 
-    override fill() {
+    override _fill() {
       this.follow();
     }
     override connected() {
@@ -99,7 +100,7 @@ function makeClass(tag: string) {
       for (const {id} of groups) {
         if (this.frames.has(id)) continue;
         const frame = document.createElement('mm-group');
-        frame.id = id;
+        frame.id = localId(id);
         this.frames.set(id, frame);
       }
       const holder = (group?: string) =>
@@ -130,7 +131,7 @@ function makeClass(tag: string) {
       const wanted = new Map(
         wires.flatMap(({id, from, to}) =>
           isPlugged(from) && isPlugged(to)
-            ? [[id, {from: from.node, out: from.port, to: to.node, in: to.port}] as const]
+            ? [[id, {from: localId(from.node), out: from.port, to: localId(to.node), in: to.port}] as const]
             : []
         )
       );
@@ -160,10 +161,38 @@ function makeClass(tag: string) {
       const names = JSON.stringify(kind.ports);
       if (names !== this.names) {
         this.names = names;
-        this.listen();
+        this._listen();
+        this.feed();
         this.dispatchEvent(new CustomEvent('mm-ports', {bubbles: true}));
       }
       filled.value++;
+    }
+
+    /** A port inside that is newly wired to one of the box gets what that has; a port that is new has what is inside. */
+    feed() {
+      const before = this.fed;
+      const inputs = this.inputs as Record<string, Port>;
+      const values = this.values as Record<string, unknown>;
+      this.fed = new Map();
+      for (const [name, ends] of Object.entries(this.ends.ins)) {
+        const known = before.get(name);
+        this.fed.set(
+          name,
+          ends.map((end) => end.join(' '))
+        );
+        for (const end of ends) {
+          if (known?.includes(end.join(' '))) continue;
+          const port = inputs[name];
+          const text = this.getAttribute(kebab(name));
+          const inner = this.node(end[0])?.values?.[end[1]];
+          // Not ready yet: it is given its value once it is
+          if (!port || baseType(port.type) === 'bang') continue;
+          if (known && text !== null) this._to([end], () => this._receiveAttribute(name, text));
+          else if (known && values[name] !== undefined)
+            this._to([end], () => this.receive(name, values[name]));
+          else if (inner !== undefined) values[name] = inner;
+        }
+      }
     }
 
     /** Makes the element of a node, or gives it what is new. */
@@ -194,7 +223,7 @@ function makeClass(tag: string) {
 
     start(node: NodeDoc, runtimeTag: string, runs: string, holder: Element) {
       const element = document.createElement(runtimeTag) as LiveNode;
-      element.id = node.id;
+      element.id = localId(node.id);
       element.toggleAttribute('lid', node.lid);
       for (const [name, value] of Object.entries(node.attrs)) element.setAttribute(name, value);
       const before = this.nodes.get(node.id)?.element;
@@ -209,8 +238,9 @@ function makeClass(tag: string) {
     renew(element: LiveNode, before: NodeDoc, after: NodeDoc) {
       const isSetHere = (attribute: string) =>
         Object.entries(this.ends.ins).some(
-          ([name, [id, port]]) =>
-            id === after.id && kebab(port) === attribute && this.hasAttribute(kebab(name))
+          ([name, ends]) =>
+            this.hasAttribute(kebab(name)) &&
+            ends.some(([id, port]) => id === localId(after.id) && kebab(port) === attribute)
         );
       for (const name of new Set([...Object.keys(before.attrs), ...Object.keys(after.attrs)])) {
         const value = after.attrs[name];

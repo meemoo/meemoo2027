@@ -1,7 +1,8 @@
 import {setTheme, theme, themes} from '../../themes/index.ts';
 import {autoLayout, tidyView} from '../layout/tidy.ts';
 import {groupSelected, ungroupSelected} from '../state/commands.ts';
-import {canRedo, canUndo, groupById, nodeById, redo, undo} from '../state/document.ts';
+import {canRedo, canUndo, redo, undo} from '../state/document.ts';
+import {groupById, nodeById} from '../state/scene.ts';
 import {inList, viewport, selection} from '../state/view.ts';
 import {fit, showAs, zoomBy} from '../view/camera.ts';
 

@@ -10,7 +10,7 @@
 }
 
 /* image */
-.module-icon-image-cam {
+.module-icon-camera {
   background-position: 0 0;
 }
 .module-icon-image-paint {
@@ -212,6 +212,20 @@
 }
 .module-icon-audio-reverb {
   background: url('/img/library/audio-reverb.svg') 0 0 / 50px;
+}
+
+/* made since, in the same colors */
+.module-icon-video-camera {
+  background: url('/img/library/video-camera.svg') 0 0 / 50px;
+}
+.module-icon-image-blend {
+  background: url('/img/library/image-blend.svg') 0 0 / 50px;
+}
+.module-icon-image-file {
+  background: url('/img/library/image-file.svg') 0 0 / 50px;
+}
+.module-icon-ui-select {
+  background: url('/img/library/ui-select.svg') 0 0 / 50px;
 }
 
 /* nodes without a drawing of their own borrow one */

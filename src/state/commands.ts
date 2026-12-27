@@ -3,15 +3,16 @@
 import {batch} from '@preact/signals';
 import {
   emptyDoc,
-  isSameGroupPort,
+  localId,
+  scopeOf,
   membersOf,
   type Doc,
-  type GroupPort,
   type Info,
   type NodeDoc,
   type Side,
   type WireDoc,
 } from '../model/doc.ts';
+import {isOfBay, nameRow, plugBay, unplugBay, type BayRow} from '../model/bay.ts';
 import {
   addNode,
   makeGroup,
@@ -27,11 +28,14 @@ import {
 import {ancestorIn, itemById, listOf, orderByFlow, placeAt} from '../model/order.ts';
 import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
-import {kindOf, makeKind, mayHold, namePort} from '../model/kinds.ts';
+import {adopt, kindOf, makeKind, mayHold} from '../model/kinds.ts';
 import {merge, pick} from '../model/parts.ts';
 import {lidSize} from '../view/geometry.ts';
-import {doc, edit, groupById, nodeById, replaceDoc, shared} from './document.ts';
+import {doc, edit, isRefused, replaceDoc, shared} from './document.ts';
+import {elementOf} from '../runtime/elements.ts';
+import {builtInBox, groupById, lookingInto, nodeById} from './scene.ts';
 import {
+  allWires,
   enter,
   opened,
   openFile,
@@ -50,7 +54,7 @@ import {
 export function load(next: Doc, arrange = false) {
   batch(() => {
     // With others it is a step like any other, so that anyone can take it back
-    if (shared.peek()) edit(() => next);
+    if (shared.peek()) edit(() => next, '', true);
     else {
       replaceDoc(next);
       enter(null);
@@ -65,12 +69,15 @@ export function load(next: Doc, arrange = false) {
 }
 
 export const setInfo = (change: Partial<Info>) =>
-  edit((current) => ({...current, info: {...current.info, ...change}}), 'info');
+  edit((current) => ({...current, info: {...current.info, ...change}}), 'info', true);
 
 /** The CSS of a lid: the app's, or a group's. */
 export const setStyle = (style: string, group?: string) =>
-  edit((current) =>
-    group ? updateGroup(current, group, {style}) : {...current, info: {...current.info, style}}
+  edit(
+    (current) =>
+      group ? updateGroup(current, group, {style}) : {...current, info: {...current.info, style}},
+    '',
+    true
   );
 
 /** Puts a node or group on the lid of the box it is in, or takes it off. */
@@ -96,6 +103,7 @@ export function addNodeAt(
   index?: number
 ): string {
   let id = '';
+  if (isRefused()) return id;
   const home = groupById
     .peek()
     .get(path.peek().findLast((step) => groupById.peek().get(step.group!)?.kind)?.group ?? '');
@@ -116,12 +124,61 @@ export function addNodeAt(
   return id;
 }
 
-export const setValue = (id: string, attribute: string, value: string | null) =>
-  edit((current) => setAttr(current, id, attribute, value), `${id}.${attribute}`);
+/**
+ * Keeps a value of a node. In a box of the library it only goes to the one that
+ * is looked into: to try, not to keep.
+ */
+export function setValue(id: string, attribute: string, value: string | null) {
+  if (doc.peek().nodes.some((node) => node.id === id))
+    return edit((current) => setAttr(current, id, attribute, value), `${id}.${attribute}`, true);
+  const element = elementOf(id);
+  if (!element || element.getAttribute(attribute) === value) return;
+  if (value === null) element.removeAttribute(attribute);
+  else element.setAttribute(attribute, value);
+}
+
+/** Turns the box of the library someone is in into one of the app, to be changed. */
+export function makeVariation() {
+  const box = lookingInto.peek();
+  const place = path.peek().findLast((step) => step.group === box?.id);
+  const node = place?.via.at(-1);
+  if (!box || !node) return;
+  if (!doc.peek().nodes.some((item) => item.id === node))
+    return say('This one is in another box of the library: make a variation of that first');
+  let tag = '';
+  batch(() => {
+    edit(
+      (current) => {
+        const made = adopt(current, node, builtInBox(box.kind!)!);
+        tag = made.tag;
+        return made.doc;
+      },
+      '',
+      true
+    );
+    enter({group: kindOf(doc.peek(), tag)!.id, via: place!.via});
+  });
+  say(`This is your own now, <${tag}>. The others stay as they were.`);
+}
 
 export function removeItems(ids: Iterable<string>) {
-  edit((current) => remove(current, ids));
+  const gone = new Set(ids);
+  const plugs = allWires.peek().filter((wire) => gone.has(wire.id) && isOfBay(wire));
+  edit((current) =>
+    remove(
+      plugs.reduce((next, wire) => unplugBay(next, within.peek()!, wire), current),
+      gone
+    )
+  );
 }
+/** Puts a wire in, or one that is there somewhere else. The patch bay of a box takes them too. */
+export const plug = (wire: WireDoc) =>
+  edit((current) => {
+    const before = allWires.peek().find((item) => item.id === wire.id);
+    return isOfBay(wire) || (before && isOfBay(before))
+      ? plugBay(current, within.peek()!, wire, before)
+      : putWire(current, wire);
+  });
 export const removeSelected = () => removeItems(selection.peek());
 
 export function groupSelected() {
@@ -154,14 +211,14 @@ export function toggleGroup(id: string) {
 
 /** Returns what is wrong with the name, or nothing. */
 export function rename(id: string, name: string): string | undefined {
-  const next = name.trim().replace(/\s+/g, '-');
-  if (!next || next === id) return;
-  if (!/^[\p{L}_][\p{L}\p{N}_-]*$/u.test(next))
+  const next = scopeOf(id) + name.trim().replace(/\s+/g, '-');
+  if (next === scopeOf(id) || next === id || isRefused()) return;
+  if (!/^[\p{L}_][\p{L}\p{N}_-]*$/u.test(localId(next)))
     return 'Names use letters, digits, - and _, and start with a letter';
   const taken = [...doc.peek().nodes, ...doc.peek().groups, ...doc.peek().wires].some(
     (item) => item.id === next
   );
-  if (taken) return `There is already a “${next}”`;
+  if (taken) return `There is already a “${localId(next)}”`;
   edit((current) => renameNode(current, id, next));
   select([next]);
 }
@@ -205,6 +262,7 @@ export const copyText = () => {
 };
 
 export function insert(part: Doc, dx = 0, dy = 0) {
+  if (isRefused()) return;
   let ids: string[] = [];
   edit((current) => {
     const merged = merge(current, part, dx, dy, within.peek() ?? undefined);
@@ -245,20 +303,11 @@ export function nameBox(id: string) {
   say(`This box is an element now, <${made.tag}>. Add more of it from the library.`);
 }
 
-/** Keeps a port on its group even when it has no wire to the outside, or no longer. */
-export function setPublished(group: string, port: GroupPort, published: boolean) {
-  edit((current) => {
-    const others = current.groups
-      .find((item) => item.id === group)
-      ?.ports.filter((item) => !isSameGroupPort(item, port));
-    return others ? updateGroup(current, group, {ports: published ? [...others, port] : others}) : current;
-  });
-}
-
-export const setPortName = (group: string, port: GroupPort, name: string) =>
-  edit((current) => namePort(current, group, port, name));
+/** Names a port of the box someone is in. */
+export const setRowName = (row: BayRow, name: string) =>
+  edit((current) => nameRow(current, within.peek()!, row, name));
 
 /** Adds the code of a new kind of node to the app. */
 export function addSource(tag: string, source: string) {
-  edit((current) => ({...current, sources: {...current.sources, [tag]: source}}));
+  edit((current) => ({...current, sources: {...current.sources, [tag]: source}}), '', true);
 }

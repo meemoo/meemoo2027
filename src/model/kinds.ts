@@ -8,13 +8,14 @@ import {
   freshId,
   allIds,
   isPlugged,
-  isSameGroupPort,
+  localId,
   membersOf,
   type Doc,
   type End,
   type GroupDoc,
   type GroupPort,
   type NodeDoc,
+  type Side,
   type WireDoc,
 } from './doc.ts';
 import {ownTag} from './sources.ts';
@@ -76,9 +77,10 @@ export const mayHold = (doc: Doc, kind: GroupDoc, tag: string) =>
   !kindsFor(doc, [tag]).some((other) => other.kind === kind.kind);
 
 /** What a box has already, as an element. */
-const reserved = 'id class style title lid slot graph node ends fill listen values inputs outputs emit'.split(
-  ' '
-);
+const reserved =
+  'id class style title lid slot graph node ends values inputs outputs emit picture canvas saveImage popout'.split(
+    ' '
+  );
 
 const camel = (label: string) => {
   const name = label
@@ -87,16 +89,40 @@ const camel = (label: string) => {
     .replace(/^\d+/, '');
   return name && name[0].toLowerCase() + name.slice(1);
 };
-/** The names of ports to the outside, each only once: they become attributes and events. */
-export function portNames(ports: GroupPort[]): (GroupPort & {name: string})[] {
-  const taken = {in: new Set(reserved), out: new Set<string>()};
+const nameOf = ({side, port, label}: GroupPort) => {
+  const name = camel(label || port) || port;
+  return side === 'in' && reserved.includes(name) ? `${name}2` : name;
+};
+const numbered = (taken: Set<string>, wanted: string) => {
+  let name = wanted;
+  for (let n = 2; taken.has(name); n++) name = `${wanted}${n}`;
+  return name;
+};
+/**
+ * The ports of a kind, by the names they have as attributes and events. Those with the
+ * same name are one port outside, wired to several inside.
+ */
+export const portNames = (ports: GroupPort[]): (GroupPort & {name: string})[] =>
+  ports.map((port) => ({...port, name: nameOf(port)}));
+/** The ports of a group, each of which gets a name of its own. */
+function uniqueNames(ports: GroupPort[]): (GroupPort & {name: string})[] {
+  const taken = {in: new Set<string>(), out: new Set<string>()};
   return ports.map((port) => {
-    const wanted = camel(port.label || port.port) || port.port;
-    let name = wanted;
-    for (let n = 2; taken[port.side].has(name); n++) name = `${wanted}${n}`;
+    const name = numbered(taken[port.side], nameOf(port));
     taken[port.side].add(name);
     return {...port, name};
   });
+}
+/** A name for a port that no other of this kind has. */
+export const freePortName = (group: GroupDoc, port: GroupPort) =>
+  numbered(
+    new Set(portNames(group.ports).flatMap(({side, name}) => (side === port.side ? [name] : []))),
+    nameOf(port)
+  );
+/** A port of a kind, called this. */
+export function portNamed(name: string, {side, node, port}: GroupPort): GroupPort {
+  const plain = {side, node, port};
+  return nameOf(plain) === name ? plain : {...plain, label: name};
 }
 
 export const freeTag = (doc: Doc, name: string) =>
@@ -137,12 +163,24 @@ export function makeKind(
     if (!ports.some((port) => port.side === side && port.node === end.node && port.port === end.port))
       ports.push({side, ...end});
   }
-  const named = portNames(ports);
+  const named = uniqueNames(ports);
   // The box keeps the id of the group, which CSS may use; its definition goes by the tag
   const node = id;
   const home = freshId(allIds(doc), tag);
-  const moved = <T extends {group?: string}>(item: T): T =>
-    item.group === id ? {...item, group: home} : item;
+  const inside = new Set([...membersOf(doc, id).nodes, ...membersOf(doc, id).groups]);
+  const name = (old: string) => (inside.has(old) ? `${tag}/${localId(old)}` : old);
+  const moved = <T extends {id: string; group?: string}>(item: T): T =>
+    inside.has(item.id)
+      ? {
+          ...item,
+          id: name(item.id),
+          group: item.group === id ? home : item.group && name(item.group),
+          ...('ports' in item && {
+            ports: (item.ports as GroupPort[]).map((port) => ({...port, node: name(port.node)})),
+          }),
+        }
+      : item;
+  const renamed = (end: End) => (isPlugged(end) ? {...end, node: name(end.node)} : end);
   const through = (end: End, side: 'in' | 'out'): End => {
     if (!isPlugged(end)) return end;
     const port = named.find((item) => item.side === side && item.node === end.node && item.port === end.port);
@@ -177,7 +215,11 @@ export function makeKind(
               group: undefined,
               w: undefined,
               h: undefined,
-              ports: named.map(({name, ...port}) => ({...port, ...(name !== port.port && {label: name})})),
+              ports: named.map(({name: label, ...port}) => ({
+                ...port,
+                node: name(port.node),
+                ...(label !== port.port && {label}),
+              })),
             }
           : moved(item)
       ),
@@ -186,45 +228,126 @@ export function makeKind(
           ? isHere(wire.from)
             ? {...wire, from: through(wire.from, 'out')}
             : {...wire, to: through(wire.to, 'in')}
-          : wire
+          : {...wire, from: renamed(wire.from), to: renamed(wire.to)}
       ),
     },
   };
 }
 
-/** Gives a port on a group another name. For a kind that is its interface: whoever uses it follows. */
-export function namePort(doc: Doc, id: string, port: GroupPort, label: string): Doc {
+const isUseOf = (doc: Doc, kind: string) => {
+  const uses = new Set(doc.nodes.filter((node) => node.tag === kind).map((node) => node.id));
+  return (id: string) => uses.has(id);
+};
+
+/** Gives a group these ports. What a kind has no more, those who use it lose: wires and values. */
+export function setPorts(doc: Doc, id: string, ports: GroupPort[]): Doc {
   const group = doc.groups.find((item) => item.id === id);
-  const at = group?.ports.findIndex((item) => isSameGroupPort(item, port)) ?? -1;
-  if (!group || at < 0) return doc;
-  const {label: _, ...plain} = group.ports[at];
-  const name = label.trim();
-  const ports = group.ports.with(at, name && name !== port.port ? {...plain, label: name} : plain);
+  if (!group) return doc;
   const groups = doc.groups.map((item) => (item === group ? {...group, ports} : item));
   if (!group.kind) return {...doc, groups};
-  const [before, after] = [portNames(group.ports), portNames(ports)];
-  const renamed = (side: 'in' | 'out', old: string) => {
-    const index = before.findIndex((item) => item.side === side && item.name === old);
-    return index < 0 ? old : after[index].name;
-  };
-  const uses = new Set(doc.nodes.filter((node) => node.tag === group.kind).map((node) => node.id));
-  const move = (end: End, side: 'in' | 'out'): End =>
-    isPlugged(end) && uses.has(end.node) ? {...end, port: renamed(side, end.port)} : end;
-  const attributes = new Map(before.map((item, i) => [kebab(item.name), kebab(after[i].name)]));
+  const key = ({side, name}: {side: Side; name: string}) => `${side} ${name}`;
+  const left = new Set(portNames(ports).map(key));
+  const gone = new Set(
+    portNames(group.ports)
+      .map(key)
+      .filter((name) => !left.has(name))
+  );
+  if (!gone.size) return {...doc, groups};
+  const isUse = isUseOf(doc, group.kind);
+  const isGone = (end: End, side: Side) =>
+    isPlugged(end) && isUse(end.node) && gone.has(key({side, name: end.port}));
+  const attributes = new Set(
+    [...gone].flatMap((name) => (name.startsWith('in ') ? kebab(name.slice(3)) : []))
+  );
   return {
     ...doc,
     groups,
     nodes: doc.nodes.map((node) =>
-      uses.has(node.id)
+      isUse(node.id) && Object.keys(node.attrs).some((name) => attributes.has(name))
+        ? {
+            ...node,
+            attrs: Object.fromEntries(Object.entries(node.attrs).filter(([name]) => !attributes.has(name))),
+          }
+        : node
+    ),
+    wires: doc.wires.filter((wire) => !isGone(wire.from, 'out') && !isGone(wire.to, 'in')),
+  };
+}
+
+/** Gives a port of a kind another name. That is its interface: whoever uses it follows. */
+export function namePort(doc: Doc, id: string, side: Side, before: string, label: string): Doc {
+  const group = doc.groups.find((item) => item.id === id);
+  if (!group?.kind) return doc;
+  const isIt = (port: GroupPort) => port.side === side && nameOf(port) === before;
+  const first = group.ports.find(isIt);
+  if (!first) return doc;
+  const {label: _, ...plain} = first;
+  const others = {...group, ports: group.ports.filter((port) => !isIt(port))};
+  const after = freePortName(others, label.trim() ? {...plain, label} : plain);
+  if (after === before) return doc;
+  const ports = group.ports.map((port) => (isIt(port) ? portNamed(after, port) : port));
+  const isUse = isUseOf(doc, group.kind);
+  const move = (end: End): End =>
+    isPlugged(end) && isUse(end.node) && end.port === before ? {...end, port: after} : end;
+  const attribute = (name: string) => (side === 'in' && name === kebab(before) ? kebab(after) : name);
+  return {
+    ...doc,
+    groups: doc.groups.map((item) => (item === group ? {...group, ports} : item)),
+    nodes: doc.nodes.map((node) =>
+      isUse(node.id)
         ? {
             ...node,
             attrs: Object.fromEntries(
-              Object.entries(node.attrs).map(([key, value]) => [attributes.get(key) ?? key, value])
+              Object.entries(node.attrs).map(([name, value]) => [attribute(name), value])
             ),
           }
         : node
     ),
-    wires: doc.wires.map((wire) => ({...wire, from: move(wire.from, 'out'), to: move(wire.to, 'in')})),
+    wires: doc.wires.map((wire) =>
+      side === 'in' ? {...wire, to: move(wire.to)} : {...wire, from: move(wire.from)}
+    ),
   };
 }
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
+
+/** A definition that is not in a document, such as a box of the library, to look at. */
+export type Definition = Inside & {kind: GroupDoc};
+
+/** Gives an app its own version of a definition, and makes one node of that kind. */
+export function adopt(
+  doc: Doc,
+  node: string,
+  {kind, nodes, groups, wires}: Definition
+): {doc: Doc; tag: string} {
+  const tag = freeTag(doc, kind.label || 'box');
+  const home = freshId(allIds(doc), tag);
+  const name = (id: string) => (id === kind.id ? home : `${tag}/${localId(id)}`);
+  const end = (value: End) => (isPlugged(value) ? {...value, node: name(value.node)} : value);
+  const taken = doc.wires.map((wire) => wire.id);
+  const ids = wires.map(({id}) => {
+    const fresh = freshId(taken, id.replace(/-\d+$/, ''));
+    taken.push(fresh);
+    return fresh;
+  });
+  const item = <T extends {id: string; group?: string}>(value: T): T => ({
+    ...value,
+    id: name(value.id),
+    group: value.group && name(value.group),
+  });
+  const group = (value: GroupDoc) => ({
+    ...item(value),
+    ports: value.ports.map((port) => ({...port, node: name(port.node)})),
+  });
+  return {
+    tag,
+    doc: {
+      ...doc,
+      nodes: [...doc.nodes.map((one) => (one.id === node ? {...one, tag} : one)), ...nodes.map(item)],
+      groups: [...doc.groups, {...group(kind), kind: tag}, ...groups.map(group)],
+      wires: [
+        ...doc.wires,
+        ...wires.map((wire, i) => ({...wire, id: ids[i], from: end(wire.from), to: end(wire.to)})),
+      ],
+    },
+  };
+}

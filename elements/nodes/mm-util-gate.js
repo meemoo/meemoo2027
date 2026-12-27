@@ -7,6 +7,8 @@ export class MmUtilGate extends MmElement {
     open: {type: 'boolean', description: 'let all data through', default: false},
     one: {type: 'bang', description: 'let the next data through'},
     prev: {type: 'bang', description: 'send the previous data'},
+    send: {type: 'bang', description: 'send the previous data, or the first that comes if there is none yet'},
+    cancel: {type: 'bang', description: 'no longer wait for data to let through'},
   };
   static outputs = {data: {type: 'all'}};
   static css = `mm-util-gate { display: block; padding: 4px; }`;
@@ -25,6 +27,15 @@ export class MmUtilGate extends MmElement {
 
   onOne() {
     this.letOne = true;
+  }
+
+  onSend() {
+    if (this.values.data === undefined) this.letOne = true;
+    else this.onPrev();
+  }
+
+  onCancel() {
+    this.letOne = false;
   }
 
   onPrev() {

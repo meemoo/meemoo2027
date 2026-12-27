@@ -2,7 +2,7 @@
 import {sizeOf} from '../../elements/lib/image.js';
 import {kebab, sendTo, type Port} from '../runtime/elements.ts';
 import {setValue} from '../state/commands.ts';
-import {nodeById} from '../state/document.ts';
+import {nodeById} from '../state/scene.ts';
 
 /** What every control for a value gets. */
 export interface ValueProps {

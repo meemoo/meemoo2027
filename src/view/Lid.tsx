@@ -1,10 +1,11 @@
 // The app with its lid on: as it looks as a page, in here. The elements are the
 // ones that run in the wiring; only what the editor draws around them is gone.
 import {useEffect} from 'preact/hooks';
-import type {GroupDoc} from '../model/doc.ts';
+import {localId, type GroupDoc} from '../model/doc.ts';
 import {cssFor} from '../model/style.ts';
-import {setOnLid} from '../state/commands.ts';
+import {makeVariation, setOnLid} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
+import {lookingInto} from '../state/scene.ts';
 import {lidOn, path, setLid, within} from '../state/view.ts';
 import {stop} from '../util.ts';
 import {goInto} from './camera.ts';
@@ -18,7 +19,7 @@ export function LidStyles() {
   const rootOf = ({id, kind}: GroupDoc) =>
     kind
       ? `${kind}:not(.entered)`
-      : `:is(.canvas.lid mm-group, mm-group.closed, mm-group.closed mm-group, .mm-box:not(.entered) mm-group)#${CSS.escape(id)}`;
+      : `:is(.canvas.lid mm-group, mm-group.closed, mm-group.closed mm-group, .mm-box:not(.entered) mm-group)#${CSS.escape(localId(id))}`;
   return (
     <>
       {lidOn.value && !within.value && <LidStyle css={info.style} root=".canvas.lid" />}
@@ -50,7 +51,7 @@ export const OnLid = ({id, lid}: {id: string; lid: boolean}) => (
     type="button"
     class="on-lid plain"
     aria-pressed={lid}
-    aria-label={`${id} on the lid`}
+    aria-label={`${localId(id)} on the lid`}
     title={lid ? 'on the lid: shows in the app' : 'not on the lid: runs out of sight'}
     onPointerDown={stop}
     onClick={() => setOnLid(id, !lid)}
@@ -99,6 +100,19 @@ export function Path() {
           </span>
         );
       })}
+      {lookingInto.value && (
+        <>
+          <small>to look at and try</small>
+          <button
+            type="button"
+            class="plain vary"
+            title="your own version of it, in place of this one"
+            onClick={makeVariation}
+          >
+            make variation
+          </button>
+        </>
+      )}
     </nav>
   );
 }

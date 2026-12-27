@@ -12,7 +12,8 @@ import {infoOf} from '../runtime/library.ts';
 import {hasFile, readFile} from '../runtime/modules.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, type Problem} from '../runtime/own.ts';
 import {addSource, setStyle} from '../state/commands.ts';
-import {doc, edit, groupById, nodeById} from '../state/document.ts';
+import {doc, edit, isRefused} from '../state/document.ts';
+import {builtInBox, groupById, nodeById} from '../state/scene.ts';
 import {lidOn, openCode, openFile, say, select, setLid, styleFile} from '../state/view.ts';
 import {CodeEditor} from './CodeEditor.tsx';
 
@@ -89,7 +90,7 @@ function AppFile() {
     try {
       const next = openText(text);
       // As a patch, so that the elements of other nodes stay where they are
-      edit((current) => apply(current, diff(current, next)));
+      edit((current) => apply(current, diff(current, next)), '', true);
       setText(null);
       setProblem('');
       say('Applied');
@@ -241,18 +242,21 @@ function NodeFile({tag}: {tag: string}) {
       return;
     }
     // A built-in node: this one becomes a kind of its own
+    if (isRefused()) return;
     const from = openFile.peek().node;
     const node = (from && nodeById.peek().get(from)) || doc.peek().nodes.find((item) => item.tag === tag);
     if (node?.tag !== tag) return say('Add this node to the app first');
     const made = fork(doc.peek(), node.id, draft);
     if (!(await attempt(made.doc.sources, made.tag))) return;
-    edit((current) => fork(current, node.id, draft).doc);
+    edit((current) => fork(current, node.id, draft).doc, '', true);
     say(`“${node.id}” is now your own kind of node, ${made.tag}. The others stay as they were.`);
     select([node.id]);
     openCode(doc.peek().nodes.find((item) => item.id === node.id)!.tag, node.id);
   };
 
   const problem = failure ?? (own ? problems.value[tag] : undefined);
+  // A box is changed by its wiring
+  const isBox = !own && Boolean(builtInBox(tag));
   return (
     <>
       {text !== '' && (
@@ -262,7 +266,7 @@ function NodeFile({tag}: {tag: string}) {
           value={text}
           problem={problem}
           onChange={(value) => setDraft(value === saved ? null : value)}
-          onApply={applyDraft}
+          onApply={() => isBox || applyDraft()}
         />
       )}
       {problem && (
@@ -271,28 +275,34 @@ function NodeFile({tag}: {tag: string}) {
           {problem.message}
         </p>
       )}
-      <div class="controls">
-        <button
-          type="button"
-          class="icon-ok"
-          disabled={draft === null}
-          title="Ctrl/⌘ Enter"
-          onClick={applyDraft}
-        >
-          {own ? 'apply changes' : 'make it my own'}
-        </button>
-        <button
-          type="button"
-          class="icon-cw"
-          disabled={draft === null}
-          onClick={() => {
-            setDraft(null);
-            setFailure(undefined);
-          }}
-        >
-          revert
-        </button>
-      </div>
+      {isBox ? (
+        <p class="mm-info">
+          This one is a box: take its lid off to see it wired, and to make your own of it.
+        </p>
+      ) : (
+        <div class="controls">
+          <button
+            type="button"
+            class="icon-ok"
+            disabled={draft === null}
+            title="Ctrl/⌘ Enter"
+            onClick={applyDraft}
+          >
+            {own ? 'apply changes' : 'make it my own'}
+          </button>
+          <button
+            type="button"
+            class="icon-cw"
+            disabled={draft === null}
+            onClick={() => {
+              setDraft(null);
+              setFailure(undefined);
+            }}
+          >
+            revert
+          </button>
+        </div>
+      )}
     </>
   );
 }

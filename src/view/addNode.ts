@@ -87,6 +87,10 @@ export function addInView(tag: string, attrs: Attrs = {}) {
   return addAt(tag, {x: middle.x - w / 2 + shift, y: middle.y - h / 2 + shift}, attrs);
 }
 
+/** Adds what someone chose in the library: here, or in the middle of the view. */
+export const addItem = (item: LibraryItem, at?: Spot) =>
+  at ? addAt(item.tag, at, attrsOf(item)) : addInView(item.tag, attrsOf(item));
+
 /** Attributes a node from the library starts with. */
 export const attrsOf = (item: LibraryItem): Attrs => (item.src ? {src: item.src} : {});
 
@@ -112,7 +116,7 @@ const sizes: Record<string, [number, number]> = {
   'mm-time-metronome': [160, 80],
   'mm-time-countdown': [160, 80],
   'mm-time-tween': [220, 200],
-  'mm-image-cam': [320, 360],
+  'mm-camera': [300, 460],
   'mm-image-paint': [520, 520],
   'mm-image-mapper': [420, 460],
   'mm-image-layers': [360, 420],

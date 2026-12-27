@@ -12,6 +12,8 @@
 // it is like any node: inputs are attributes, properties and methods, outputs
 // are events. Each <my-camera> has a graph of its own, so ids inside are its own.
 //
+// One port may be several inside: {start: 'left.start right.start'}.
+//
 // Only what has a port differs from one to the next, and is kept with the app.
 // Load the elements it is made of first. In a saved page the boxes are
 // <template data-box="my-camera">, and this file defines them.
@@ -31,7 +33,7 @@ const portsIn = (node) => {
 };
 
 export class MmBox extends MmElement {
-  // Name → [id of a node inside, its port]
+  // Name → [id of a node inside, its port], of each that it is
   static ends = {ins: {}, outs: {}};
   static css = `
     .mm-box { display: flex; flex-direction: column; gap: 12px; }
@@ -41,9 +43,21 @@ export class MmBox extends MmElement {
     return this.constructor.ends;
   }
 
-  // Fills this.graph; an editor does so by itself
-  fill() {
-    this.graph.append(this.constructor.inside.content.cloneNode(true));
+  // Fills this.graph; an editor may do so by itself
+  _fill() {
+    const kind = this.constructor;
+    if (!kind.inside) {
+      kind.inside = document.createElement('template');
+      kind.inside.innerHTML = kind.source.html;
+      const {css} = kind.source;
+      if (css.trim()) {
+        const style = document.createElement('style');
+        // For its lid: an editor takes the layout away to show what is under it
+        style.textContent = `@scope (${this.localName}:has(> mm-graph[layout="lid"])) {\n${css}\n}`;
+        document.head.append(style);
+      }
+    }
+    this.graph.append(kind.inside.content.cloneNode(true));
   }
 
   setup() {
@@ -59,27 +73,27 @@ export class MmBox extends MmElement {
     this.graph.addEventListener('mm-ports', ({target}) => this._ready(target), true);
     this.graph.addEventListener('mm-receive', ({target, detail}) => this._heard(target, detail), true);
     this.graph.addEventListener('mm-persist', ({target, detail}) => this._kept(target, detail), true);
-    this.listen();
+    this._listen();
     this.append(this.graph);
-    this.fill();
+    this._fill();
   }
 
   // Outputs: again when their names change
-  listen() {
+  _listen() {
     this._heardOn?.abort();
     this._heardOn = new AbortController();
     const options = {capture: true, signal: this._heardOn.signal};
-    for (const [name, [id, port]] of Object.entries(this.ends.outs)) {
-      this.graph.addEventListener(
-        port,
-        (event) => {
-          if (event.target !== this.node(id)) return;
-          const native = !(event instanceof CustomEvent);
-          this.emit(name, native ? (port === 'click' ? true : event.target.value) : event.detail);
-        },
-        options
-      );
-    }
+    for (const [name, ends] of Object.entries(this.ends.outs))
+      for (const [id, port] of ends)
+        this.graph.addEventListener(
+          port,
+          (event) => {
+            if (event.target !== this.node(id)) return;
+            const native = !(event instanceof CustomEvent);
+            this.emit(name, native ? (port === 'click' ? true : event.target.value) : event.detail);
+          },
+          options
+        );
   }
 
   node(id) {
@@ -88,8 +102,9 @@ export class MmBox extends MmElement {
 
   _ports(side, of) {
     const ports = {};
-    for (const [name, [id, port]] of Object.entries(this.ends[side])) {
-      const found = portsIn(this.node(id))?.[of][port];
+    for (const [name, ends] of Object.entries(this.ends[side])) {
+      // It is of the kind that the first of them is
+      const [found] = ends.flatMap(([id, port]) => portsIn(this.node(id))?.[of][port] ?? []);
       // The default is what the box itself says
       if (found) ports[name] = {...found, default: undefined};
     }
@@ -102,14 +117,31 @@ export class MmBox extends MmElement {
     return this._ports('outs', 'outputs');
   }
   retained(name) {
-    const [id, port] = this.ends.outs[name] ?? [];
-    return this.node(id)?.retained?.(port);
+    for (const [id, port] of this.ends.outs[name] ?? []) {
+      const value = this.node(id)?.retained?.(port);
+      if (value !== undefined) return value;
+    }
+  }
+
+  // The first picture on its lid is that of the box: to save it, or show it in a window
+  get picture() {
+    const nodes = this.graph?.querySelectorAll('[lid]') ?? [];
+    return [...nodes].find((node) => node.canvas && node.closest('mm-graph') === this.graph);
+  }
+  get canvas() {
+    return this.picture?.canvas;
+  }
+  get saveImage() {
+    return this.picture && (() => this.picture.saveImage());
+  }
+  get popout() {
+    return this.picture && (() => this.picture.popout());
   }
 
   // Names of our inputs that are this port of a node inside
   _names(node, port) {
     return Object.entries(this.ends.ins)
-      .filter(([, [id, name]]) => (!port || name === port) && this.node(id) === node)
+      .filter(([, ends]) => ends.some(([id, name]) => (!port || name === port) && this.node(id) === node))
       .map(([name]) => name);
   }
 
@@ -118,16 +150,20 @@ export class MmBox extends MmElement {
   _ready(node) {
     const names = this._names(node);
     for (const name of names) {
-      const [, port] = this.ends.ins[name];
-      if (node.values?.[port] !== undefined) this.values[name] = node.values[port];
-      const text = this.getAttribute(kebab(name));
-      if (this._waiting.has(name)) {
-        const [value, wire] = this._waiting.get(name);
-        this._waiting.delete(name);
-        this.receive(name, value, wire);
-      } else if (text !== null && this.inputs[name]) this._receiveAttribute(name, text);
+      const ends = this.ends.ins[name].filter(([id]) => this.node(id) === node);
+      for (const end of ends) {
+        const key = end.join(' ');
+        const text = this.getAttribute(kebab(name));
+        if (node.values?.[end[1]] !== undefined) this.values[name] = node.values[end[1]];
+        if (this._waiting.has(key)) {
+          const [value, wire] = this._waiting.get(key);
+          this._waiting.delete(key);
+          this._to([end], () => this.receive(name, value, wire));
+        } else if (text !== null && this.inputs[name])
+          this._to([end], () => this._receiveAttribute(name, text));
+      }
     }
-    const isOut = Object.values(this.ends.outs).some(([id]) => this.node(id) === node);
+    const isOut = Object.values(this.ends.outs).some((ends) => ends.some(([id]) => this.node(id) === node));
     if (names.length || isOut) this.dispatchEvent(new CustomEvent('mm-ports', {bubbles: true}));
   }
 
@@ -151,13 +187,24 @@ export class MmBox extends MmElement {
     for (const {name, value, wire} of early) this.receive(name, value, wire);
   }
 
+  // What is received during `run` goes to these ends only
+  _to(ends, run) {
+    this._only = ends;
+    run();
+    this._only = null;
+  }
+
   receive(name, value, wire) {
     if (!this._isSetUp) return super.receive(name, value, wire);
-    const end = this.ends.ins[name];
-    if (!end) return;
+    const ends = this._only ?? this.ends.ins[name] ?? [];
+    // What this sets off may come back here, and is for all again
+    this._only = null;
+    for (const end of ends) this._pass(name, end, value, wire);
+  }
+  _pass(name, end, value, wire) {
     const node = this.node(end[0]);
     const port = portsIn(node)?.inputs[end[1]];
-    if (!port) return void this._waiting.set(name, [value, wire]);
+    if (!port) return void this._waiting.set(end.join(' '), [value, wire]);
     if (!isBang(port) && port.kind === 'field') {
       value = coerce(port.type, value);
       if (value === undefined) return;
@@ -168,12 +215,10 @@ export class MmBox extends MmElement {
   }
 
   unplugged(name) {
-    const [id, port] = this.ends.ins[name] ?? [];
-    this.node(id)?.unplugged?.(port);
+    for (const [id, port] of this.ends.ins[name] ?? []) this.node(id)?.unplugged?.(port);
   }
   wireRemoved(name, wire) {
-    const [id, port] = this.ends.ins[name] ?? [];
-    this.node(id)?.wireRemoved?.(port, wire);
+    for (const [id, port] of this.ends.ins[name] ?? []) this.node(id)?.wireRemoved?.(port, wire);
   }
 
   attributeChangedCallback(attribute, before, after) {
@@ -183,51 +228,50 @@ export class MmBox extends MmElement {
     if (after !== null) return this._receiveAttribute(name, after);
     // Back to what the box itself says
     delete this._equations[name];
-    const [id, port] = this.ends.ins[name];
-    const node = this.node(id);
-    const text = node.getAttribute(kebab(port));
-    if (text !== null) this.receive(name, text);
-    else if (node.inputs?.[port]?.default !== undefined) this.receive(name, node.inputs[port].default);
+    for (const end of this.ends.ins[name]) {
+      const node = this.node(end[0]);
+      const value = node?.getAttribute(kebab(end[1])) ?? node?.inputs?.[end[1]]?.default;
+      if (value !== undefined) this._to([end], () => this.receive(name, value));
+    }
   }
 }
 
 const endsOf = (ports = {}) =>
   Object.fromEntries(
-    Object.entries(ports).map(([name, path]) => {
-      const at = path.lastIndexOf('.');
-      return [name, [path.slice(0, at), path.slice(at + 1)]];
-    })
+    Object.entries(ports).map(([name, paths]) => [
+      name,
+      paths.split(' ').map((path) => {
+        const at = path.lastIndexOf('.');
+        return [path.slice(0, at), path.slice(at + 1)];
+      }),
+    ])
   );
 
-export function defineBox(tag, {title = tag, description = '', ins, outs, css = '', html}) {
-  const inside = document.createElement('template');
-  if (typeof html === 'string') inside.innerHTML = html;
-  else inside.content.append(html.cloneNode(true));
+/** The class of the element with this id, in markup. */
+const classIn = (html, id) => {
+  // A name in a box has letters, digits, - and _ only
+  const [, tag] = html.match(new RegExp(`<([a-z][\\w-]*)(?=\\s)[^>]*?\\sid="${id}"`)) ?? [];
+  return tag && customElements.get(tag);
+};
+
+export function defineBox(tag, {title = tag, description = '', ins = {}, outs = {}, css = '', html}) {
   const ends = {ins: endsOf(ins), outs: endsOf(outs)};
-  const portOf = (side, of, name) => {
-    const [id, port] = ends[side][name];
-    const node = inside.content.querySelector('#' + CSS.escape(id));
-    const kind = node && customElements.get(node.localName);
-    return kind?.[of]?.[port] ?? {type: 'all'};
-  };
   const typed = (side, of) =>
     Object.fromEntries(
-      Object.keys(ends[side]).map((name) => [name, {...portOf(side, of, name), default: undefined}])
+      Object.entries(ends[side]).map(([name, [[id, port]]]) => [
+        name,
+        {...(classIn(html, id)?.[of]?.[port] ?? {type: 'all'}), default: undefined},
+      ])
     );
-
   class Box extends MmBox {
     static info = {title, description};
     static ends = ends;
-    static inside = inside;
     static inputs = typed('ins', 'inputs');
     static outputs = typed('outs', 'outputs');
+    /** What it was made of, for whoever wants to look inside. */
+    static source = {title, ins, outs, css, html};
   }
   Box.define(tag);
-  if (css.trim()) {
-    const style = document.createElement('style');
-    style.textContent = `@scope (${tag}) {\n${css}\n}`;
-    document.head.append(style);
-  }
   return Box;
 }
 
@@ -238,12 +282,14 @@ export function defineBoxes(page) {
     const sides = {in: {}, out: {}};
     for (const text of ports.split(' ').filter(Boolean)) {
       const [side, node, port, label] = text.split(':');
-      sides[side][label ? decodeURIComponent(label) : port] = `${node}.${port}`;
+      const name = label ? decodeURIComponent(label) : port;
+      sides[side][name] = [sides[side][name], `${node}.${port}`].filter(Boolean).join(' ');
     }
-    const html = template.content.cloneNode(true);
-    const style = html.querySelector('style');
+    const inside = template.cloneNode(true);
+    const style = inside.content.querySelector('style');
     style?.remove();
     const css = style?.textContent.replace(/^\s*@scope\s*\{([\s\S]*)\}\s*$/, '$1') ?? '';
+    const html = inside.innerHTML;
     if (!customElements.get(box))
       defineBox(box, {title, description, ins: sides.in, outs: sides.out, css, html});
   }

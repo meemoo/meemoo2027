@@ -9,7 +9,7 @@ import {toHtml} from './model/html.ts';
 import {guardMedia} from './media.ts';
 import {ask, onTell} from './shell.ts';
 import {doc, isDirty, markUnsaved} from './state/document.ts';
-import {panel, say} from './state/view.ts';
+import {isArranging, panel, say} from './state/view.ts';
 import {insertAsGroup, openApp} from './storage/apps.ts';
 import {addInView, addressToNode} from './view/addNode.ts';
 
@@ -18,6 +18,8 @@ let wanted: Media[] = [];
 function requestMedia(media: Media[]) {
   if (!wanted.length)
     setTimeout(async () => {
+      // The app opens again as it is then, and is not arranged a second time
+      while (isArranging.peek()) await new Promise((done) => setTimeout(done, 50));
       const html = toHtml(await embedImages(doc.peek()));
       const media = [...new Set(wanted)];
       wanted = [];

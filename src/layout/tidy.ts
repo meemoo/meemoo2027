@@ -3,8 +3,9 @@ import {effect, signal} from '@preact/signals';
 import {storage} from '../host.ts';
 import {isPlugged, type Doc} from '../model/doc.ts';
 import {sortByFlow} from '../state/commands.ts';
-import {beginGesture, doc, receiving} from '../state/document.ts';
-import {inList, say, session, within} from '../state/view.ts';
+import {beginGesture, doc, receiving, isRefused} from '../state/document.ts';
+import {lookingInto} from '../state/scene.ts';
+import {allWires, inList, say, session, within} from '../state/view.ts';
 import {gesture} from '../view/gestures.ts';
 import {wireDrag} from '../view/wiring.ts';
 import {computeMoves, type Moves} from './elk.ts';
@@ -46,6 +47,7 @@ let running = false;
 /** Lays the canvas out once, as one undoable step. */
 export async function tidy(record = true) {
   if (running || doc.peek().nodes.length < 2) return;
+  if (lookingInto.peek()) return void (record && isRefused());
   running = true;
   try {
     let current = doc.peek();
@@ -92,7 +94,7 @@ const shape = () => {
   return JSON.stringify([
     session.value,
     visible.map(({id, frame, anchors}) => [id, frame.w, frame.h, anchors.size]),
-    doc.value.wires.map(({from, to}) => [isPlugged(from) && from, isPlugged(to) && to]),
+    allWires.value.map(({from, to}) => [isPlugged(from) && from, isPlugged(to) && to]),
     [...doc.value.nodes, ...doc.value.groups].map((item) => item.group ?? 0),
   ]);
 };

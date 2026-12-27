@@ -19,6 +19,7 @@ import {
   type WireDoc,
   type Info,
 } from '../model/doc.ts';
+import {renew} from '../model/old.ts';
 import {tidyGroups} from '../model/edits.ts';
 import {apply, diff, type Patch} from '../model/patch.ts';
 
@@ -83,15 +84,16 @@ export function read(shared: Shared, before: Doc = emptyDoc()): Doc {
         const attrs = Object.fromEntries(
           Object.entries(value.attrs ?? {}).map(([name, v]) => [name, String(v)])
         );
+        const now = renew(value.tag, attrs);
         const node: NodeDoc = {
           id,
-          tag: value.tag,
+          tag: now.tag,
           x: number(value.x, 100),
           y: number(value.y, 100),
           w: number(value.w, 200),
           h: number(value.h, 180),
           order: number(value.order, unordered),
-          attrs: allowedAttributes(attrs),
+          attrs: allowedAttributes(now.attrs),
           group: text(value.group),
           lid: value.lid !== false,
         };

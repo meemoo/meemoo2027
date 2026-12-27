@@ -1,8 +1,10 @@
 // What one person looks at: nothing here is saved or shared.
 import {computed, signal} from '@preact/signals';
 import {storage} from '../host.ts';
-import {shownIn, type PortRef, type Side, type Spot} from '../model/doc.ts';
-import {doc, groupById, nodeById} from './document.ts';
+import {bayRows, bayWires} from '../model/bay.ts';
+import {localId, shownIn, type PortRef, type Side, type Spot} from '../model/doc.ts';
+import {refuseWhen} from './document.ts';
+import {entered, groupById, lookingInto, nodeById, scene, type Place} from './scene.ts';
 
 /** One below the other, or anywhere on the canvas. Each person chooses; the document has both. */
 export type Mode = 'list' | 'canvas';
@@ -17,18 +19,9 @@ export function setMode(next: Mode) {
   storage.setItem(modeKey, next);
 }
 
-/**
- * Where someone is: in a group, or null for the app. Inside a box of a kind, `via` is which
- * one: the node, and those it is in, from the app inwards.
- */
-export interface Place {
-  group: string | null;
-  via: string[];
-}
 export interface Step extends Place {
   label: string;
 }
-const entered = signal<Place>({group: null, via: []});
 
 /** The boxes from the app to where someone is; none if something on the way is gone. */
 export const path = computed((): Step[] => {
@@ -40,7 +33,7 @@ export const path = computed((): Step[] => {
     if (!group || steps.some((step) => step.group === id && step.via.length === via.length)) return [];
     const node = group.kind ? nodeById.value.get(via.at(-1) ?? '') : undefined;
     if (group.kind && node?.tag !== group.kind) return [];
-    steps.unshift({group: id, via: [...via], label: node?.id ?? group.label});
+    steps.unshift({group: id, via: [...via], label: node ? localId(node.id) : group.label});
     if (node) via.pop();
     id = node ? node.group : group.group;
   }
@@ -55,6 +48,7 @@ export const around = computed(
   () => new Set([...path.value.flatMap((step) => step.group ?? []), ...via.value])
 );
 
+export type {Place};
 export function enter(place: Place | null) {
   popover.value = null;
   quickAdd.value = null;
@@ -65,8 +59,8 @@ export function enter(place: Place | null) {
 const showing = computed(() => {
   const closed = new Map<string, string>();
   const elsewhere = new Set<string>();
-  for (const item of [...doc.value.nodes, ...doc.value.groups]) {
-    const by = shownIn(doc.value, item, within.value);
+  for (const item of [...scene.value.nodes, ...scene.value.groups]) {
+    const by = shownIn(scene.value, item, within.value);
     if (by === undefined) elsewhere.add(item.id);
     else if (by) closed.set(item.id, by);
   }
@@ -76,6 +70,14 @@ const showing = computed(() => {
 export const hidden = computed(() => showing.value.closed);
 /** Items outside the box someone is in. */
 export const elsewhere = computed(() => showing.value.elsewhere);
+
+/** The ports of the box someone is in, as rows of its patch bay. */
+export const bay = computed(() => {
+  const group = groupById.value.get(within.value ?? '');
+  return group ? bayRows(scene.value, group) : [];
+});
+/** All there are to see: those of the scene, and in a box those from its patch bay. */
+export const allWires = computed(() => [...scene.value.wires, ...bayWires(bay.value)]);
 
 /** Whether the app shows as its page does, instead of its wiring. */
 export const lidOn = signal(false);
@@ -94,14 +96,16 @@ export const viewport = signal<Viewport>({x: 0, y: 0, zoom: 1});
 
 /** Changes when another app is opened. `arrange` asks for a layout first. */
 export const opened = signal<{arrange: boolean}>({arrange: false});
+/** Until that layout is done, or someone started working instead. */
+export const isArranging = signal(false);
 /** Counts apps opened from scratch: they get new elements, even where ids are the same. */
 export const session = signal(0);
 
 const chosen = signal<ReadonlySet<string>>(new Set());
 /** Ids of the selected nodes, groups and wires, as far as they (still) exist. */
 export const selection = computed<ReadonlySet<string>>(() => {
-  const {nodes, groups, wires} = doc.value;
-  const known = new Set([...nodes, ...groups, ...wires].map((item) => item.id));
+  const {nodes, groups} = scene.value;
+  const known = new Set([...nodes, ...groups, ...allWires.value].map((item) => item.id));
   const kept = [...chosen.value].filter((id) => known.has(id));
   return kept.length === chosen.value.size ? chosen.value : new Set(kept);
 });
@@ -141,3 +145,10 @@ export function say(text: string) {
   clearTimeout(messageTimer);
   messageTimer = window.setTimeout(() => (message.value = ''), 4000);
 }
+
+/** Looking into a box of the library: everything works, and nothing is changed. */
+refuseWhen(() => {
+  const box = lookingInto.peek();
+  if (box) say(`This is the ${box.label} of the library. Make a variation to change it.`);
+  return Boolean(box);
+});

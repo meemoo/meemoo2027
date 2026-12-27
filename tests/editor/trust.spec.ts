@@ -186,7 +186,7 @@ test('every app gets a frame of its own [trust]', async ({editor}) => {
   expect(await stolen(page)).toBeUndefined();
 });
 
-test('every app asks for the camera itself, although the browser would allow it [trust] [image-cam]', async ({
+test('every app asks for the camera itself, although the browser would allow it [trust] [camera]', async ({
   editor,
 }) => {
   const {page} = editor;

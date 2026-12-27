@@ -69,7 +69,8 @@
   }
   .node:has(
       .module-icon:is(
-        .module-icon-image-cam,
+        .module-icon-camera,
+        .module-icon-video-camera,
         .module-icon-image-in,
         .module-icon-video-player,
         .module-icon-audio-mic

@@ -6,7 +6,7 @@ import {ownNodes} from '../runtime/own.ts';
 import {addSource} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
 import {openCode} from '../state/view.ts';
-import {addAt, addInView, addressToNode, attrsOf} from '../view/addNode.ts';
+import {addInView, addItem, addressToNode} from '../view/addNode.ts';
 import {isOverCanvas, toCanvas} from '../view/camera.ts';
 import {press, type Drag} from '../view/gestures.ts';
 
@@ -16,7 +16,7 @@ export function LibraryPanel() {
   const submit = () => {
     const made = addressToNode(query);
     if (made) addInView(made.tag, made.attrs);
-    else if (results[0]) addInView(results[0].tag, attrsOf(results[0]));
+    else if (results[0]) addItem(results[0]);
     else return;
     setQuery('');
   };
@@ -109,7 +109,7 @@ function Item({item}: {item: LibraryItem}) {
       },
       end(event) {
         ghost.remove();
-        if (isOverCanvas(event)) addAt(tag, toCanvas(event), attrsOf(item));
+        if (isOverCanvas(event)) addItem(item, toCanvas(event));
       },
       cancel: () => ghost.remove(),
     };
@@ -120,7 +120,7 @@ function Item({item}: {item: LibraryItem}) {
       class="library-item plain"
       title={description}
       onPointerDown={(event) => event.button === 0 && press(event, {drag: carry})}
-      onClick={() => addInView(tag, attrsOf(item))}
+      onClick={() => addItem(item)}
     >
       <span class={`module-icon module-icon-${icon}`} />
       {title}

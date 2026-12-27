@@ -20,7 +20,8 @@ function* problemsOf(node: any, tag: string): Generator<string> {
     if (member && !String(member).includes('receive(name)'))
       yield `method ${name}() hides the input "${name}"`;
     const handler = 'on' + name[0].toUpperCase() + name.slice(1);
-    if (baseType(port) === 'bang' && typeof node.prototype[handler] !== 'function')
+    // A box hands its inputs to nodes in it
+    if (baseType(port) === 'bang' && !node.source && typeof node.prototype[handler] !== 'function')
       yield `bang "${name}" has no ${handler}()`;
   }
 }

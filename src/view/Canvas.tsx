@@ -6,6 +6,7 @@ import {
   elsewhere,
   hidden,
   inList,
+  isArranging,
   lidOn,
   opened,
   openFile,
@@ -16,7 +17,7 @@ import {
   within,
 } from '../state/view.ts';
 import {classes, stop} from '../util.ts';
-import {BorderPorts} from './BorderPorts.tsx';
+import {PatchBay} from './PatchBay.tsx';
 import {GroupBox, GroupFrames} from './Groups.tsx';
 import {LooseEnds} from './LooseEnds.tsx';
 import {KindInside, KindNodes} from './KindInside.tsx';
@@ -53,19 +54,24 @@ export function Canvas() {
   // someone started working meanwhile
   const {arrange} = opened.value;
   useEffect(() => {
+    isArranging.value = arrange;
     fit(true);
     const canvas = ref.current!;
     const before = doc.peek();
     const timer = setTimeout(async () => {
-      if (doc.peek() !== before) return;
+      if (doc.peek() !== before) return void (isArranging.value = false);
       if (arrange) {
         await tidy(false);
         markSaved();
+        isArranging.value = false;
       }
       // The list is at its top already, or someone has scrolled it
       if (!inList.peek()) fit(true);
     }, 350);
-    const leave = () => clearTimeout(timer);
+    const leave = () => {
+      clearTimeout(timer);
+      isArranging.value = false;
+    };
     canvas.addEventListener('pointerdown', leave, {once: true, capture: true});
     canvas.addEventListener('wheel', leave, {once: true, capture: true});
     return leave;
@@ -128,7 +134,7 @@ export function Canvas() {
       >
         {!lid && <GroupFrames />}
         {!lid && <Wires />}
-        {!lid && <BorderPorts />}
+        {!lid && <PatchBay />}
         {/* Before the nodes: the lid of a closed box is among those, and lies on it */}
         {!lid &&
           groups

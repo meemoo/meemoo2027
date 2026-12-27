@@ -142,6 +142,22 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   await page.context().close();
 }
 
+// Inside the camera of the library
+{
+  const editor = await start('#new', 'meemoo-2012', {width: 1700, height: 900});
+  const {page} = editor;
+  await editor.openText(`<mm-graph layout="lid" data-title="Stop-motion">
+      <mm-camera id="camera" lid data-at="0,0" data-size="300,460"></mm-camera></mm-graph>`);
+  await page.waitForTimeout(1200);
+  await film(page, page.locator('mm-camera #start button'));
+  await page.getByRole('button', {name: 'take the lid off camera', exact: true}).click();
+  await page.waitForTimeout(700);
+  await page.keyboard.press('f');
+  await page.waitForTimeout(400);
+  await shoot(page, 'camera-inside');
+  await page.context().close();
+}
+
 // The code of a node, beside it
 {
   const page = await open('#example/hello');

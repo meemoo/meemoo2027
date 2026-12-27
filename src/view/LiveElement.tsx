@@ -3,7 +3,8 @@ import type {NodeDoc} from '../model/doc.ts';
 import {elementOf, loadElement, register, type LiveNode} from '../runtime/elements.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, revisionOf} from '../runtime/own.ts';
 import {setValue} from '../state/commands.ts';
-import {doc, nodeById} from '../state/document.ts';
+import {doc} from '../state/document.ts';
+import {nodeById} from '../state/scene.ts';
 import {openCode} from '../state/view.ts';
 
 /** The real element. Attributes follow the document; its inside is its own. */

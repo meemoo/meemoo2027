@@ -203,15 +203,6 @@
     },
     {
       "area": "nodes",
-      "id": "image-cam",
-      "title": "cam",
-      "status": "done",
-      "since": "2012",
-      "code": ["elements/nodes/mm-image-cam.js"],
-      "legacy": ["src/nodes/image-cam.js"]
-    },
-    {
-      "area": "nodes",
       "id": "image-chromakey",
       "title": "chromakey",
       "status": "done",
@@ -508,6 +499,48 @@
       "since": "2012",
       "code": ["elements/nodes/mm-ui-button.js", "elements/lib/keys.js"],
       "legacy": ["src/nodes/ui-button.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "camera",
+      "title": "camera",
+      "about": "A box of small nodes. It takes the place of the cam of 2012, in old apps too.",
+      "status": "done",
+      "since": "2012",
+      "code": ["elements/nodes/mm-camera.js", "src/model/old.ts"],
+      "legacy": ["src/nodes/image-cam.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "video-camera",
+      "title": "camera source",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-video-camera.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-blend",
+      "title": "blend",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-image-blend.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "image-file",
+      "title": "choose image",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-image-file.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "ui-select",
+      "title": "select",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-ui-select.js"]
     },
     {
       "area": "nodes",
@@ -831,7 +864,7 @@
       "about": "The window becomes that box, with its ports at the sides. A path and Escape lead back.",
       "status": "done",
       "since": "1.0",
-      "code": ["src/state/view.ts", "src/view/camera.ts", "src/view/Lid.tsx", "src/view/BorderPorts.tsx"]
+      "code": ["src/state/view.ts", "src/view/camera.ts", "src/view/Lid.tsx", "src/view/PatchBay.tsx"]
     },
     {
       "area": "groups",
@@ -859,6 +892,24 @@
       "status": "done",
       "since": "1.0",
       "code": ["src/export/standalone.ts", "src/export/download.ts"]
+    },
+    {
+      "area": "groups",
+      "id": "box-library",
+      "title": "Boxes of the library",
+      "about": "The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/state/scene.ts", "src/state/commands.ts", "elements/nodes/mm-camera.js"]
+    },
+    {
+      "area": "groups",
+      "id": "box-ports",
+      "title": "The patch bay of a box",
+      "about": "Inside a box its ports are rows, the ins at the left and the outs at the right, wired like any other. A wire to it makes a port, one port may go to several nodes, and its name is edited there.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/model/bay.ts", "src/view/PatchBay.tsx", "src/view/geometry.ts"]
     },
     {
       "area": "runtime",
@@ -1010,10 +1061,10 @@
       "area": "groups",
       "id": "group-publish",
       "title": "Publish a port",
-      "about": "Show a port on the collapsed group without a wire: the input and output nodes of 2012.",
+      "about": "Give a group a port without a wire from outside, by wiring it to the patch bay inside: the input and output nodes of 2012.",
       "status": "done",
       "since": "2012",
-      "code": ["src/view/Popover.tsx", "src/view/geometry.ts"],
+      "code": ["src/model/bay.ts", "src/view/PatchBay.tsx"],
       "legacy": ["src/nodes/subgraph-input.js", "src/nodes/subgraph-output.js"]
     },
     {

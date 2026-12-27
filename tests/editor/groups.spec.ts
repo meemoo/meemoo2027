@@ -47,19 +47,6 @@ test('a group collapses to the ports that matter, and its nodes keep running [gr
   await expect(editor.box('circle')).toBeVisible();
 });
 
-test('a port is published on the group without a wire [group-publish]', async ({editor}) => {
-  const {page} = editor;
-  await editor.load(trio);
-  await editor.select('circle');
-  await page.keyboard.press('Control+g');
-  await editor.port('circle', 'in', 'fill').locator('.label').click();
-  await page.getByRole('checkbox', {name: /show on/}).check();
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', {name: 'put the lid on group'}).click();
-  await expect(page.locator('.group-box .port[data-port="fill"]')).toBeVisible();
-  await expect(page.locator('.group-box .port')).toHaveCount(2);
-});
-
 test('a group gets a name [group-label]', async ({editor}) => {
   const {page} = editor;
   await editor.load(trio);

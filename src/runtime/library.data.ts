@@ -14,9 +14,9 @@ export interface LibraryItem {
 export const everything: Record<string, LibraryItem[]> = {
   image: [
     {
-      tag: 'mm-image-cam',
-      title: 'cam',
-      description: 'HTML5 webcam with getUserMedia.',
+      tag: 'mm-camera',
+      title: 'camera',
+      description: 'webcam (cam) with snapshots and an onion skin: a box, take its lid off',
     },
     {
       tag: 'mm-image-paint',
@@ -32,6 +32,11 @@ export const everything: Record<string, LibraryItem[]> = {
       tag: 'mm-image-fit',
       title: 'fit',
       description: 'scale and crop an image to fit the given size. easy way to make thumbnails.',
+    },
+    {
+      tag: 'mm-image-blend',
+      title: 'blend',
+      description: 'one picture over another, with opacity: an onion skin',
     },
     {
       tag: 'mm-image-crop',
@@ -51,6 +56,16 @@ export const everything: Record<string, LibraryItem[]> = {
     },
     {tag: 'mm-image-text', title: 'text', description: 'draw text to a canvas'},
     {tag: 'mm-video-player', title: 'video', description: 'HTML5 video player'},
+    {
+      tag: 'mm-video-camera',
+      title: 'camera source',
+      description: 'only the picture of a camera, to build with',
+    },
+    {
+      tag: 'mm-image-file',
+      title: 'choose image',
+      description: 'a button to choose an image from this device',
+    },
     {
       tag: 'mm-image-in',
       title: 'image',
@@ -260,6 +275,7 @@ export const everything: Record<string, LibraryItem[]> = {
       title: 'checkbox',
       description: 'a checkbox to send boolean on/off',
     },
+    {tag: 'mm-ui-select', title: 'select', description: 'a menu to choose one of several'},
     {
       tag: 'mm-ui-xy',
       title: 'xy pad',

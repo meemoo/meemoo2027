@@ -1,8 +1,9 @@
 import {signal} from '@preact/signals';
 import {theme, type Metrics} from '../../themes/index.ts';
-import {isPlugged, type End, type Spot, type WireDoc} from '../model/doc.ts';
+import {bayOf} from '../model/bay.ts';
+import {isPlugged, localId, type End, type Spot, type WireDoc} from '../model/doc.ts';
 import {removeItems} from '../state/commands.ts';
-import {inList, raise, select, selection} from '../state/view.ts';
+import {bay, inList, raise, select, selection} from '../state/view.ts';
 import {classes} from '../util.ts';
 import {anchorOf, wireViews} from './geometry.ts';
 import {lanePath, wirePath} from './paths.ts';
@@ -75,7 +76,13 @@ export function Wires() {
   );
 }
 
-export const endName = (end: End) => (isPlugged(end) ? `${end.node}.${end.port}` : 'nothing yet');
+export function endName(end: End): string {
+  if (!isPlugged(end)) return 'nothing yet';
+  const half = bayOf(end.node);
+  if (!half) return `${localId(end.node)}.${end.port}`;
+  const row = bay.value.find((item) => item.side === half && item.id === end.port);
+  return row ? `${half} “${row.label}”` : `${half}, as a new port`;
+}
 const describe = (wire: WireDoc) => `${endName(wire.from)} → ${endName(wire.to)}\ndouble-click to remove`;
 
 /** The wire in hand, over everything. */

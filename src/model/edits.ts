@@ -3,6 +3,8 @@
 import {
   groupId,
   isPlugged,
+  localId,
+  scopeOf,
   membersOf,
   nodeId,
   startsOnLid,
@@ -14,8 +16,15 @@ import {
   type WireDoc,
 } from './doc.ts';
 import {arrange, isGroup, itemById, lastOrder, listOf} from './order.ts';
+import {homeOf, setPorts} from './kinds.ts';
 import {ownTag, retag} from './sources.ts';
 import {renameIn} from './style.ts';
+
+/** What ids of things in this group start with. */
+export const insideScope = (doc: Doc, group?: string) => {
+  const home = group && homeOf(doc, {group})?.kind;
+  return home ? `${home}/` : '';
+};
 
 export const updateNode = (doc: Doc, id: string, change: Partial<NodeDoc>): Doc => ({
   ...doc,
@@ -32,7 +41,7 @@ export function setAttr(doc: Doc, id: string, name: string, value: string | null
 }
 
 export function addNode(doc: Doc, tag: string, change: Partial<NodeDoc> = {}): {doc: Doc; id: string} {
-  const id = nodeId(doc, tag);
+  const id = nodeId(doc, tag, insideScope(doc, change.group));
   const node: NodeDoc = {
     id,
     tag,
@@ -75,19 +84,17 @@ export function remove(doc: Doc, ids: Iterable<string>): Doc {
     for (const member of [...members.nodes, ...members.groups]) gone.add(member);
   }
   const touches = (end: End) => isPlugged(end) && gone.has(end.node);
+  for (const {id, ports} of doc.groups)
+    if (ports.some((port) => gone.has(port.node)))
+      doc = setPorts(
+        doc,
+        id,
+        ports.filter((port) => !gone.has(port.node))
+      );
   return tidyGroups({
     ...doc,
     nodes: doc.nodes.filter((node) => !gone.has(node.id)),
-    groups: doc.groups
-      .filter((group) => !gone.has(group.id))
-      .map((group) =>
-        group.ports.some((port) => gone.has(port.node))
-          ? {
-              ...group,
-              ports: group.ports.filter((port) => !gone.has(port.node)),
-            }
-          : group
-      ),
+    groups: doc.groups.filter((group) => !gone.has(group.id)),
     wires: doc.wires.filter((wire) => !gone.has(wire.id) && !touches(wire.from) && !touches(wire.to)),
   });
 }
@@ -108,7 +115,7 @@ export function makeGroup(doc: Doc, ids: string[], label = 'group'): {doc: Doc; 
   const items = [...doc.nodes, ...doc.groups].filter((item) => chosen.has(item.id));
   const parents = new Set(items.map((item) => item.group));
   const group = parents.size === 1 ? [...parents][0] : undefined;
-  const id = groupId(doc);
+  const id = groupId(doc, scopeOf(ids[0] ?? ''));
   const order = Math.min(...items.map((item) => item.order));
   const move = <T extends {id: string; group?: string}>(item: T): T =>
     chosen.has(item.id) ? {...item, group: id} : item;
@@ -157,6 +164,9 @@ export function fork(doc: Doc, id: string, source: string): {doc: Doc; tag: stri
 /** Gives a node another id, everywhere it is mentioned. */
 export function renameNode(doc: Doc, from: string, to: string): Doc {
   if (from === to || !doc.nodes.some((node) => node.id === from)) return doc;
+  const scope = scopeOf(from);
+  const local = (id: string) => (id === localId(from) ? localId(to) : id);
+  const isNamedBy = (group: GroupDoc) => insideScope(doc, group.kind ? group.id : group.group) === scope;
   const rename = <T extends object>(ref: T): T =>
     'node' in ref && ref.node === from ? {...ref, node: to} : ref;
   return {
@@ -170,9 +180,10 @@ export function renameNode(doc: Doc, from: string, to: string): Doc {
     groups: doc.groups.map((group) => ({
       ...group,
       ports: group.ports.map(rename),
-      ...(group.style && {style: renameIn(group.style, (id) => (id === from ? to : id))}),
+      // CSS has the names of its own box only
+      ...(group.style && isNamedBy(group) && {style: renameIn(group.style, local)}),
     })),
-    info: {...doc.info, style: renameIn(doc.info.style, (id) => (id === from ? to : id))},
+    info: scope ? doc.info : {...doc.info, style: renameIn(doc.info.style, local)},
   };
 }
 

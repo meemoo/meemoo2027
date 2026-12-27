@@ -4,6 +4,7 @@ export class MmUiCheckbox extends MmElement {
   static info = {title: 'checkbox', author: 'meemoo', description: 'a checkbox to send boolean on/off'};
   static inputs = {
     value: {type: 'boolean', description: 'initial value'},
+    label: {type: 'string', description: 'text beside the box'},
     on: {type: 'bang', description: 'check the box'},
     off: {type: 'bang', description: 'uncheck the box'},
     toggle: {type: 'bang', description: 'toggle on/off'},
@@ -17,10 +18,14 @@ export class MmUiCheckbox extends MmElement {
   static css = `
     mm-ui-checkbox { display: block; padding: 4px; }
     mm-ui-checkbox input { width: 3em; height: 3em; }
+    mm-ui-checkbox label:has(span:not(:empty)) input { width: auto; height: auto; }
   `;
 
   setup() {
-    this.box = this.render('<input type="checkbox" data-ref="box" aria-label="value">').box;
+    const {box, text} = this.render(
+      '<label><input type="checkbox" data-ref="box" aria-label="value"> <span data-ref="text"></span></label>'
+    );
+    Object.assign(this, {box, text});
     this.box.addEventListener('change', () => {
       this.persist('value', this.box.checked);
       this.onSend();
@@ -30,6 +35,11 @@ export class MmUiCheckbox extends MmElement {
   onValue(value) {
     this.box.checked = value;
     this.onSend();
+  }
+
+  onLabel(label) {
+    this.text.textContent = label;
+    this.box.setAttribute('aria-label', label || 'value');
   }
 
   onOn() {

@@ -5,11 +5,11 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
-| [Nodes](#nodes) | 64 | 7 | 0 | 1 |
+| [Nodes](#nodes) | 68 | 7 | 0 | 1 |
 | [Runtime and export](#runtime-and-export) | 10 | 0 | 0 | 0 |
 | [Wires](#wires) | 7 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
-| [Groups](#groups) | 8 | 0 | 0 | 1 |
+| [Groups](#groups) | 10 | 0 | 0 | 1 |
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 18 | 0 | 0 | 0 |
@@ -18,7 +18,7 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 4 | 0 | 0 | 0 |
-| **all** | **137** | **13** | **2** | **7** |
+| **all** | **143** | **13** | **2** | **7** |
 
 ## How the parts relate
 
@@ -86,16 +86,19 @@ One element per node, grouped as in the library.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | cam<br>`image-cam` | webcam (HTML5 getUserMedia) | [mm-image-cam.js](elements/nodes/mm-image-cam.js) | [trust.spec.ts](tests/editor/trust.spec.ts) [media.spec.ts](tests/elements/media.spec.ts) |
+| ✅ | camera<br>`camera` | A box of small nodes. It takes the place of the cam of 2012, in old apps too. | [mm-camera.js](elements/nodes/mm-camera.js) [old.ts](src/model/old.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | paint<br>`image-paint` | paint on, trace, or cut out an image | [mm-image-paint.js](elements/nodes/mm-image-paint.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | 🟡 | transform<br>`image-transform` | scale, translate, and/or rotate image | [mm-image-transform.js](elements/nodes/mm-image-transform.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
-| ✅ | fit<br>`image-fit` | scale and crop an image to fit the given size | [mm-image-fit.js](elements/nodes/mm-image-fit.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | fit<br>`image-fit` | scale and crop an image to fit the given size | [mm-image-fit.js](elements/nodes/mm-image-fit.js) | [camera.spec.ts](tests/elements/camera.spec.ts) [draw.spec.ts](tests/elements/draw.spec.ts) |
+| ✅ | blend<br>`image-blend` *(new)* | one picture over another, as an onion skin does | [mm-image-blend.js](elements/nodes/mm-image-blend.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
 | ✅ | crop<br>`image-crop` | crop an image to x, y, width, height | [mm-image-crop.js](elements/nodes/mm-image-crop.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | rectangle<br>`image-rectangle` | draw a rectangle | [mm-image-rectangle.js](elements/nodes/mm-image-rectangle.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | circle<br>`image-circle` | draw a circle | [mm-image-circle.js](elements/nodes/mm-image-circle.js) | untested: no tagged test of its own; runtime tests draw with it |
 | ✅ | triangle<br>`image-triangle` | draw a triangle | [mm-image-triangle.js](elements/nodes/mm-image-triangle.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | text<br>`image-text` | draw text to a canvas | [mm-image-text.js](elements/nodes/mm-image-text.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | video<br>`video-player` | HTML5 video player | [mm-video-player.js](elements/nodes/mm-video-player.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| ✅ | camera source<br>`video-camera` *(new)* | the picture of a camera, and which cameras there are | [mm-video-camera.js](elements/nodes/mm-video-camera.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
+| ✅ | choose image<br>`image-file` *(new)* | an image from this device | [mm-image-file.js](elements/nodes/mm-image-file.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
 | 🟡 | image<br>`image-in` | hold a canvas or get image from url | [mm-image-in.js](elements/nodes/mm-image-in.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | mapper<br>`image-mapper` | projection mapping: warp images by their corners | [mm-image-mapper.js](elements/nodes/mm-image-mapper.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
@@ -138,7 +141,7 @@ One element per node, grouped as in the library.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| 🟡 | gate<br>`util-gate` | stop the data flow and let one through | [mm-util-gate.js](elements/nodes/mm-util-gate.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| 🟡 | gate<br>`util-gate` | stop the data flow and let one through | [mm-util-gate.js](elements/nodes/mm-util-gate.js) | [camera.spec.ts](tests/elements/camera.spec.ts) [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | throttle<br>`time-throttle` | too many fps? use throttle to limit data rate passing through flow. | [mm-time-throttle.js](elements/nodes/mm-time-throttle.js) | [time.spec.ts](tests/elements/time.spec.ts) |
 | ✅ | delay<br>`time-delay` | holds x values until the next one comes | [mm-time-delay.js](elements/nodes/mm-time-delay.js) | [time.spec.ts](tests/elements/time.spec.ts) |
 | ✅ | count<br>`util-count` | count the times that the data input is hit | [mm-util-count.js](elements/nodes/mm-util-count.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
@@ -163,7 +166,8 @@ One element per node, grouped as in the library.
 | ✅ | number<br>`ui-number` | a number box to save and send int/float | [mm-ui-number.js](elements/nodes/mm-ui-number.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | text<br>`ui-text` | a text box to save and send text | [mm-ui-text.js](elements/nodes/mm-ui-text.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | textarea<br>`ui-textarea` | a multiline text box to save and send text | [mm-ui-textarea.js](elements/nodes/mm-ui-textarea.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
-| ✅ | checkbox<br>`ui-checkbox` | a checkbox to send boolean on/off | [mm-ui-checkbox.js](elements/nodes/mm-ui-checkbox.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | checkbox<br>`ui-checkbox` | a checkbox to send boolean on/off | [mm-ui-checkbox.js](elements/nodes/mm-ui-checkbox.js) | [camera.spec.ts](tests/elements/camera.spec.ts) [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | select<br>`ui-select` *(new)* | a menu to choose one of several | [mm-ui-select.js](elements/nodes/mm-ui-select.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
 | ✅ | xy pad<br>`ui-xy` | sends coordinates as percentage | [mm-ui-xy.js](elements/nodes/mm-ui-xy.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | mouse<br>`ui-mouse` | sends mouse coordinates as percentage | [mm-ui-mouse.js](elements/nodes/mm-ui-mouse.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | motion<br>`ui-motion` | sends device motion (accelerometer) data as percentage | [mm-ui-motion.js](elements/nodes/mm-ui-motion.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
@@ -214,7 +218,7 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | An app has its own look<br>`app-style` *(new)* | CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [standalone.ts](src/export/standalone.ts) [html.ts](src/model/html.ts) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | The screw of a saved page<br>`page-screw` *(new)* | It opens the page's app in the editor, its lid off: view source for everyone. The app's CSS can hide it. | [mm-screw.js](elements/mm-screw.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
-| ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 
 ## Wires
 
@@ -247,11 +251,13 @@ Nesting nodes; the subgraphs of 2012.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | A box is an element<br>`box-kind` *(new)* | Make an element of a group, such as &lt;my-camera>, and use it as often as you like. Its ports are attributes, methods and events. | [kinds.ts](src/model/kinds.ts) [mm-box.js](elements/mm-box.js) [boxes.ts](src/runtime/boxes.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
-| ✅ | Change all of a kind<br>`box-kind-edit` *(new)* | Go into one of them and change its wiring: the others follow, and nothing in them restarts. | [boxes.ts](src/runtime/boxes.ts) [KindInside.tsx](src/view/KindInside.tsx) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
+| ✅ | Change all of a kind<br>`box-kind-edit` *(new)* | Go into one of them and change its wiring: the others follow, and nothing in them restarts. | [boxes.ts](src/runtime/boxes.ts) [KindInside.tsx](src/view/KindInside.tsx) | [camera.spec.ts](tests/editor/camera.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) |
 | ✅ | Save a box as a module<br>`box-module` *(new)* | my-camera.js makes &lt;my-camera> an element in any page. | [standalone.ts](src/export/standalone.ts) [download.ts](src/export/download.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
+| ✅ | Boxes of the library<br>`box-library` *(new)* | The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed. | [scene.ts](src/state/scene.ts) [commands.ts](src/state/commands.ts) [mm-camera.js](elements/nodes/mm-camera.js) | [bay.spec.ts](tests/editor/bay.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) |
+| ✅ | The patch bay of a box<br>`box-ports` *(new)* | Inside a box its ports are rows, the ins at the left and the outs at the right, wired like any other. A wire to it makes a port, one port may go to several nodes, and its name is edited there. | [bay.ts](src/model/bay.ts) [PatchBay.tsx](src/view/PatchBay.tsx) [geometry.ts](src/view/geometry.ts) | [bay.spec.ts](tests/editor/bay.spec.ts) |
 | ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Collapse a group<br>`group-collapse` | A box with the ports that matter; the nodes keep running. | [Groups.tsx](src/view/Groups.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
-| ✅ | Publish a port<br>`group-publish` | Show a port on the collapsed group without a wire: the input and output nodes of 2012. | [Popover.tsx](src/view/Popover.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Publish a port<br>`group-publish` | Give a group a port without a wire from outside, by wiring it to the patch bay inside: the input and output nodes of 2012. | [bay.ts](src/model/bay.ts) [PatchBay.tsx](src/view/PatchBay.tsx) | [bay.spec.ts](tests/editor/bay.spec.ts) |
 | ✅ | Name a group<br>`group-label` | Edited on the frame of the open group. | [Groups.tsx](src/view/Groups.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 | ✅ | Subgraphs of 2012<br>`group-import` | They become collapsed groups. A wire into a subgraph’s "label" input is not carried over. | [json.ts](src/model/json.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 | ➖ | View subgraph / back to parent<br>`subgraph-navigation` | Dropped: groups open in place, so there is one canvas. The subgraph, input and output library nodes are replaced by grouping and published ports. |  |  |
@@ -271,7 +277,7 @@ The same document as one column, for phones and for reading along.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | List or canvas<br>`list` *(new)* | One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running. | [list.ts](src/view/list.ts) [geometry.ts](src/view/geometry.ts) [camera.ts](src/view/camera.ts) [list.css](themes/base/list.css) | [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | List or canvas<br>`list` *(new)* | One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running. | [list.ts](src/view/list.ts) [geometry.ts](src/view/geometry.ts) [camera.ts](src/view/camera.ts) [list.css](themes/base/list.css) | [bay.spec.ts](tests/editor/bay.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Reorder the list<br>`list-reorder` *(new)* | By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas. | [reorder.ts](src/view/reorder.ts) [Grip.tsx](src/view/Grip.tsx) [order.ts](src/model/order.ts) | [list.spec.ts](tests/editor/list.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Tidy the list<br>`list-tidy` *(new)* | Orders it along the wires, as one undoable step (L). | [order.ts](src/model/order.ts) [tidy.ts](src/layout/tidy.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Add to the list<br>`list-add` *(new)* | After the selected node, where it is dropped, or beside a loose wire's other end; on the canvas it gets a free spot. | [addNode.ts](src/view/addNode.ts) [QuickAdd.tsx](src/view/QuickAdd.tsx) | [list.spec.ts](tests/editor/list.spec.ts) |
@@ -285,8 +291,8 @@ Adding, moving, selecting and undoing.
 | --- | --- | --- | --- | --- |
 | ✅ | Lid on, lid off<br>`lid` *(new)* | One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own. | [Lid.tsx](src/view/Lid.tsx) [Nodes.tsx](src/view/Nodes.tsx) [style.ts](src/model/style.ts) [mm-graph.js](elements/mm-graph.js) [lid.css](themes/base/lid.css) | [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Take the lid off a box<br>`box-open` *(new)* | Closed, a group shows its lid, working. Its screw opens it where it stands; the empty hole closes it. The mark beside a screw says what is inside: wiring, or code. | [Screw.tsx](src/view/Screw.tsx) [Groups.tsx](src/view/Groups.tsx) [Nodes.tsx](src/view/Nodes.tsx) [NodeBox.tsx](src/view/NodeBox.tsx) | [lid.spec.ts](tests/editor/lid.spec.ts) |
-| ✅ | Go into a box<br>`box-inside` *(new)* | The window becomes that box, with its ports at the sides. A path and Escape lead back. | [view.ts](src/state/view.ts) [camera.ts](src/view/camera.ts) [Lid.tsx](src/view/Lid.tsx) [BorderPorts.tsx](src/view/BorderPorts.tsx) | [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
-| ✅ | Add from the library<br>`node-add` | By click, drag, search or address. | [LibraryPanel.tsx](src/panels/LibraryPanel.tsx) [library.ts](src/runtime/library.ts) [library.data.ts](src/runtime/library.data.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Go into a box<br>`box-inside` *(new)* | The window becomes that box, with its ports at the sides. A path and Escape lead back. | [view.ts](src/state/view.ts) [camera.ts](src/view/camera.ts) [Lid.tsx](src/view/Lid.tsx) [PatchBay.tsx](src/view/PatchBay.tsx) | [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
+| ✅ | Add from the library<br>`node-add` | By click, drag, search or address. | [LibraryPanel.tsx](src/panels/LibraryPanel.tsx) [library.ts](src/runtime/library.ts) [library.data.ts](src/runtime/library.data.ts) [addNode.ts](src/view/addNode.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Double-click to add<br>`node-quick-add` *(new)* | A search box where you double-click. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Canvas.tsx](src/view/Canvas.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Move nodes<br>`node-move` | Drag one or several; arrows move by 1, with Shift by 10. | [moving.ts](src/view/moving.ts) [commands.ts](src/state/commands.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Sounds have drawings<br>`library-icons` *(new)* | An SVG for each, in the colors of the icons from 2012. | [icons.css](themes/base/icons.css) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |

@@ -108,7 +108,7 @@ mm-group.closed > :not([lid]),
   overflow: auto;
 }
 
-/* Inside a box: over its edge, and its own ports at the sides */
+/* Inside a box: over its edge */
 .canvas.inside {
   outline: 7px solid #d5d6d9;
   outline-offset: -7px;
@@ -133,6 +133,17 @@ mm-group.closed > :not([lid]),
   font: inherit;
   cursor: pointer;
 }
+.path small {
+  margin: 0 8px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.path .vary {
+  padding: 3px 9px;
+  color: #fff;
+  background: #0068aa;
+  border-radius: 9px;
+}
 .path button[aria-current] {
   opacity: 1;
   color: inherit;
@@ -147,33 +158,51 @@ mm-group.closed > :not([lid]),
 #app:has(> .path) > .canvas.lid {
   top: 84px;
 }
-.border-port {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 6px;
-  color: #222;
-  background: #d5d6d9;
-  border: 1px solid #7d7f86;
-  border-radius: 4px;
-  font-size: 11px;
-  white-space: nowrap;
+/* Both halves of its patch bay: rows as those of a node. Wires start at the
+   right of the ins, and end at the left of the outs. */
+.bay .node-title {
+  cursor: default;
 }
-.border-in {
-  translate: -100% -50%;
+.bay-out .node-title {
+  justify-content: flex-end;
 }
-.border-out {
-  flex-direction: row-reverse;
-  translate: 0 -50%;
+.canvas:not(.list) .bay-in .port {
+  flex-direction: row;
+  padding-left: 8px;
 }
-.border-port i {
-  width: 10px;
-  height: 10px;
-  border: 2px solid #77797f;
-  border-radius: 50%;
-  background: #333;
+.canvas:not(.list) .bay-in .hole {
+  order: 1;
+  margin-left: auto;
+}
+.bay .port .label {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.bay-in .port:not(.new-port) .label {
+  flex: 0 0 46%;
+}
+.bay input.label {
+  height: calc(var(--row) - 3px);
+  margin: 0;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: text;
+}
+.bay input.label:not(:read-only):is(:hover, :focus) {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+.bay input.label:read-only {
+  cursor: default;
+}
+.new-port .label {
+  padding-left: 3px;
+  font-style: italic;
+  opacity: 0.6;
 }
 
 .go-in {
@@ -365,4 +394,9 @@ mm-group.closed > :not([lid]),
   .screw-hole .back {
     transition: none;
   }
+}
+
+/* It fills its node; a margin of the theme would make it scroll */
+.world mm-ui-button > button {
+  margin: 0;
 }

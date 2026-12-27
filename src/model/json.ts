@@ -6,6 +6,7 @@ import {safeDecode} from '../util.ts';
 import {allowedAttributes, isTag} from './allowed.ts';
 import {baseName, emptyDoc, nextColor, uniqueId, wireId, type Doc, type End, type NodeDoc} from './doc.ts';
 import {putWire, tidyGroups} from './edits.ts';
+import {renew} from './old.ts';
 import {merge} from './parts.ts';
 
 interface LegacyNode {
@@ -113,16 +114,17 @@ export function fromJson(graph: LegacyGraph): Doc {
         if (text !== null && text !== '!') attrs[kebab(name)] = text;
       }
     }
+    const now = renew(element.tag, attrs);
     const id = uniqueId(
       [...doc.nodes, ...doc.groups].map((item) => item.id),
-      baseName(element.tag)
+      baseName(now.tag)
     );
     ids.set(legacyId, id);
     doc = {
       ...doc,
       nodes: [
         ...doc.nodes,
-        {id, tag: element.tag, x, y, w, h, order: 0, attrs: allowedAttributes(attrs), lid: true},
+        {id, tag: now.tag, x, y, w, h, order: 0, attrs: allowedAttributes(now.attrs), lid: true},
       ],
     };
   });

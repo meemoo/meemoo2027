@@ -13,10 +13,12 @@ import {
   type Spot,
   type WireDoc,
 } from '../model/doc.ts';
-import {putWire} from '../model/edits.ts';
+import {bayOf, newPort} from '../model/bay.ts';
 import {baseType, findPort, fits, isNumeric, portsSignal} from '../runtime/elements.ts';
-import {doc, edit} from '../state/document.ts';
-import {inList, quickAdd, select} from '../state/view.ts';
+import {plug} from '../state/commands.ts';
+import {doc} from '../state/document.ts';
+import {inList, quickAdd, select, within} from '../state/view.ts';
+import {groupById} from '../state/scene.ts';
 import {isOverCanvas, scrollAtEdges, toCanvas} from './camera.ts';
 import {anchorOf, canvasBoxes, wireViews} from './geometry.ts';
 import {elementUnder, type Drag} from './gestures.ts';
@@ -40,10 +42,22 @@ export function typeAt(end: End, side: Side): string {
   return isPlugged(end) ? (findPort(end.node, side, end.port)?.type ?? 'all') : 'all';
 }
 
-export function canPlug(drag: WireDrag, side: Side, type: string): boolean {
+/** In a plain group a port of the bay is one port inside, so its one wire can only go elsewhere. */
+export const takesOneWire = (node: string, port: string) =>
+  bayOf(node) !== null && port !== newPort && !groupById.value.get(within.value ?? '')?.kind;
+
+export function canPlug(drag: WireDrag, side: Side, {node, port}: PortRef, type: string): boolean {
   if (side !== drag.side) return false;
+  if (bayOf(node) && isPlugged(drag.fixed) && bayOf(drag.fixed.node)) return false;
+  if (takesOneWire(node, port)) {
+    const end = drag.wire && endOf(drag.wire, side);
+    if (!end || !isPlugged(end) || end.node !== node || end.port !== port) return false;
+  }
   return side === 'in' ? fits(drag.fixedType, type) : fits(type, drag.fixedType);
 }
+
+/** From inside, the ins are where wires start. */
+const isSideOf = (half: string, side: Side) => bayOf(half) !== side;
 
 /** The port under the pointer, or the best one of the node under it. */
 function findTarget(event: PointerEvent, drag: WireDrag): PortRef | null {
@@ -52,8 +66,14 @@ function findTarget(event: PointerEvent, drag: WireDrag): PortRef | null {
   if (port) {
     const {side, node, port: name} = port.dataset as {side: Side; node: string; port: string};
     const type = findPort(node, side, name)?.type ?? 'all';
-    return canPlug(drag, side, type) ? {node, port: name} : null;
+    return canPlug(drag, side, {node, port: name}, type) ? {node, port: name} : null;
   }
+  // Anywhere else on the bay: as a new port
+  const half = under?.closest<HTMLElement>('[data-bay]')?.dataset.bay;
+  if (half)
+    return canPlug(drag, drag.side, {node: half, port: newPort}, 'all') && isSideOf(half, drag.side)
+      ? {node: half, port: newPort}
+      : null;
   const node = under?.closest<HTMLElement>('[data-node]')?.dataset.node;
   if (!node || (isPlugged(drag.fixed) && drag.fixed.node === node)) return null;
   return bestPort(node, drag);
@@ -140,14 +160,12 @@ export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: Wire
       const {x, y} = inList.peek() ? looseSpot(fixed, side) : at;
       const end: End = target ?? {x: Math.round(x), y: Math.round(y)};
       const id = wire?.id ?? wireId(doc.peek());
-      edit((current) =>
-        putWire(current, {
-          id,
-          color: drag.color,
-          from: side === 'in' ? fixed : end,
-          to: side === 'in' ? end : fixed,
-        })
-      );
+      plug({
+        id,
+        color: drag.color,
+        from: side === 'in' ? fixed : end,
+        to: side === 'in' ? end : fixed,
+      });
       if (!target) select([id]);
     },
     cancel() {

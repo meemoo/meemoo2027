@@ -1,12 +1,13 @@
-import {isPlugged, isSameGroupPort, nextColor, wireId, type GroupPort} from '../model/doc.ts';
-import {putWire} from '../model/edits.ts';
+import {bayId, bayOf} from '../model/bay.ts';
+import {isPlugged, localId, nextColor, wireId, type PortRef, type Side} from '../model/doc.ts';
 import {fits, portsSignal} from '../runtime/elements.ts';
-import {removeItems, setPortName, setPublished} from '../state/commands.ts';
-import {doc, edit, groupById, nodeById} from '../state/document.ts';
-import {elsewhere, popover} from '../state/view.ts';
+import {plug, removeItems} from '../state/commands.ts';
+import {doc} from '../state/document.ts';
+import {elsewhere, popover, within} from '../state/view.ts';
 import {PortValue} from './PortValue.tsx';
 import {wiresAt} from './Ports.tsx';
-import {wireColor} from './wiring.ts';
+import {endName} from './Wires.tsx';
+import {takesOneWire, wireColor} from './wiring.ts';
 
 /** Details of one port: what it takes, its value, and its wires. */
 export function PortPopover() {
@@ -24,7 +25,7 @@ export function PortPopover() {
     <div
       class="popover"
       role="dialog"
-      aria-label={`${node} ${port.name}`}
+      aria-label={bayOf(node) ? endName({node, port: port.name}) : `${node} ${port.name}`}
       style={{left: `${open.x}px`, top: `${open.y + 12}px`}}
       onPointerDown={(event) => event.stopPropagation()}
     >
@@ -36,10 +37,10 @@ export function PortPopover() {
         onClick={() => (popover.value = null)}
       />
       <h2>
-        {port.name} ({port.type})
+        {port.label ?? (port.name || 'new port')} ({port.type})
       </h2>
       {port.description && <p>{port.description}</p>}
-      {side === 'in' && (
+      {side === 'in' && !bayOf(node) && (
         <div class="popover-value">
           <PortValue node={node} port={port} />
         </div>
@@ -49,7 +50,7 @@ export function PortPopover() {
           <h2>wires</h2>
           {wires.map((wire) => {
             const end = side === 'in' ? wire.from : wire.to;
-            const other = isPlugged(end) ? `${end.node}.${end.port}` : 'loose end';
+            const other = isPlugged(end) ? endName(end) : 'loose end';
             return (
               <div class="popover-wire" key={wire.id}>
                 <span class="wire-dot" style={{background: wireColor(wire)}} />
@@ -67,18 +68,20 @@ export function PortPopover() {
         </>
       )}
       <Connect node={node} port={port.name} side={side} type={port.type} />
-      <Publish node={node} port={port.name} side={side} />
     </div>
   );
 }
 
 /** Wiring without dragging: every port that fits, by node. */
-function Connect({node, port, side, type}: GroupPort & {type: string}) {
-  const choices = doc.value.nodes.flatMap(({id}) => {
-    if (id === node || elsewhere.value.has(id)) return [];
+function Connect({node, port, side, type}: PortRef & {side: Side; type: string}) {
+  if (takesOneWire(node, port)) return null;
+  const nodes = doc.value.nodes.map(({id}) => id).filter((id) => id !== node && !elsewhere.value.has(id));
+  if (within.value && !bayOf(node)) nodes.push(bayId.in, bayId.out);
+  const choices = nodes.flatMap((id) => {
     const {inputs, outputs} = portsSignal(id).value;
-    const ports = (side === 'in' ? outputs : inputs).filter((other) =>
-      side === 'in' ? fits(other.type, type) : fits(type, other.type)
+    const ports = (side === 'in' ? outputs : inputs).filter(
+      ({name, type: other}) =>
+        !takesOneWire(id, name) && (side === 'in' ? fits(other, type) : fits(type, other))
     );
     return ports.length ? [{id, ports}] : [];
   });
@@ -89,14 +92,14 @@ function Connect({node, port, side, type}: GroupPort & {type: string}) {
       {node, port},
       {node: other, port: name},
     ];
-    edit((current) =>
-      putWire(current, {
-        id: wireId(current),
-        color: nextColor(current),
-        from: side === 'in' ? there : here,
-        to: side === 'in' ? here : there,
-      })
-    );
+    plug({
+      id: wireId(doc.peek()),
+      color: nextColor(doc.peek()),
+      from: side === 'in' ? there : here,
+      to: side === 'in' ? here : there,
+    });
+    // It is another port now
+    if (bayOf(node)) popover.value = null;
   };
   return (
     <select
@@ -110,44 +113,14 @@ function Connect({node, port, side, type}: GroupPort & {type: string}) {
     >
       <option value="">{side === 'in' ? 'connect from…' : 'connect to…'}</option>
       {choices.map(({id, ports}) => (
-        <optgroup key={id} label={id}>
+        <optgroup key={id} label={bayOf(id) ? `${bayOf(id)} of this box` : localId(id)}>
           {ports.map(({name}) => (
             <option key={name} value={`${id} ${name}`}>
-              {id}.{name}
+              {endName({node: id, port: name})}
             </option>
           ))}
         </optgroup>
       ))}
     </select>
-  );
-}
-
-function Publish(port: GroupPort) {
-  const group = groupById.value.get(nodeById.value.get(port.node)?.group ?? '');
-  if (!group) return null;
-  const published = group.ports.find((item) => isSameGroupPort(item, port));
-  const where = group.kind ? `<${group.kind}>` : `“${group.label || 'group'}”`;
-  return (
-    <>
-      <label class="popover-publish">
-        <input
-          type="checkbox"
-          checked={Boolean(published)}
-          onChange={(event) => setPublished(group.id, port, event.currentTarget.checked)}
-        />
-        show on {where}
-      </label>
-      {published && (
-        <label class="popover-publish">
-          as{' '}
-          <input
-            type="text"
-            aria-label={`name on ${where}`}
-            value={published.label ?? port.port}
-            onChange={(event) => setPortName(group.id, port, event.currentTarget.value)}
-          />
-        </label>
-      )}
-    </>
   );
 }

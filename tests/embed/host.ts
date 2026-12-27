@@ -93,5 +93,11 @@ export async function openFor(page: Page, names: string[], state: object = {}) {
     await expect.poll(() => page.frame({name})?.locator('.canvas').count()).toBe(1);
     frames.push(page.frame({name})!);
   }
+  // Nodes are at rest, in size and place, once their modules are there
+  const hasNodes = Object.keys(state).some((key) => key.startsWith('node:'));
+  for (const frame of frames) {
+    if (hasNodes) await expect(frame.locator('mm-graph .node-host > *').first()).toBeAttached();
+    await expect(frame.locator('mm-graph :not(:defined)')).toHaveCount(0);
+  }
   return {frames, errors, shared: () => page.evaluate(() => (window as any).shared)};
 }

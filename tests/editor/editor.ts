@@ -98,6 +98,8 @@ export class Editor {
 
   /** Waits for every node's ports, then fits the view once and for all. */
   async settle() {
+    // Until its module is there a node has only the ports that wires name, and grows after
+    await expect(this.page.locator('mm-graph :not(:defined)')).toHaveCount(0);
     await expect(this.page.locator('.node[data-node]:not(.bare):visible:not(:has(.port))')).toHaveCount(0);
     // A press on the canvas ends the automatic fitting; "f" fits
     await this.page.mouse.click(4, 890);
@@ -127,7 +129,8 @@ export class Editor {
   }
 
   box(id: string): Locator {
-    return this.page.locator(`.node[data-node="${id}"]`);
+    // Inside a definition its tag comes first: "my-camera/start"
+    return this.page.locator(`.node:is([data-node="${id}"], [data-node$="/${id}"])`);
   }
   nodes(): Locator {
     return this.page.locator('.node[data-node]');
@@ -145,7 +148,9 @@ export class Editor {
     return this.box(id).getByRole('button', {name, exact: true});
   }
   port(id: string, side: Side, name: string): Locator {
-    return this.page.locator(`.port[data-node="${id}"][data-side="${side}"][data-port="${name}"]`);
+    return this.page.locator(
+      `.port:is([data-node="${id}"], [data-node$="/${id}"])[data-side="${side}"][data-port="${name}"]`
+    );
   }
   hole(id: string, side: Side, name: string): Locator {
     return this.port(id, side, name).locator('.hole');
@@ -154,13 +159,23 @@ export class Editor {
   value(id: string, name: string): Locator {
     return this.port(id, 'in', name).locator('.value-text');
   }
+  /** Names in the patch bay of the box someone is in, without the place for a new one. */
+  async bay(half: Side): Promise<string[]> {
+    const fields = this.page.locator(`.bay-${half} input.label`);
+    await expect(this.page.locator('.bay').first()).toBeVisible();
+    return fields.evaluateAll((all: HTMLInputElement[]) => all.map((field) => field.value));
+  }
+  /** Where a wire goes in at the patch bay; without a name, for a new port. */
+  bayHole(half: Side, name = ''): Locator {
+    return this.page.locator(`.bay-${half} .port[data-port="${name}"] .hole`);
+  }
   wires(): Locator {
     return this.page.locator('svg.wires:not(.wires-preview) g[data-wire]');
   }
 
   /** "from.out>to.in" of each wire, "-" for a loose end; as in the saved page. */
   links(): Promise<string[]> {
-    return this.page.locator('mm-wire').evaluateAll((wires) =>
+    return this.page.locator('mm-wire:not(mm-camera mm-wire)').evaluateAll((wires) =>
       wires.map((w) => {
         const end = (node: string, port: string) =>
           w.getAttribute(node) ? `${w.getAttribute(node)}.${w.getAttribute(port)}` : '-';
@@ -169,7 +184,9 @@ export class Editor {
     );
   }
   statuses(): Promise<string[]> {
-    return this.page.locator('mm-wire').evaluateAll((wires) => wires.map((w: any) => w.status));
+    return this.page
+      .locator('mm-wire:not(mm-camera mm-wire)')
+      .evaluateAll((wires) => wires.map((w: any) => w.status));
   }
 
   async center(target: Locator) {

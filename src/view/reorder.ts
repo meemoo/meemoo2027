@@ -2,8 +2,9 @@
 import {computed} from '@preact/signals';
 import {membersOf, type Doc} from '../model/doc.ts';
 import {itemById, listOf, placeAt} from '../model/order.ts';
-import {beginGesture, doc} from '../state/document.ts';
+import {beginGesture} from '../state/document.ts';
 import {raise} from '../state/view.ts';
+import {scene} from '../state/scene.ts';
 import {scrollAtEdges, toCanvas} from './camera.ts';
 import {boxes, groupFrames} from './geometry.ts';
 import type {Drag} from './gestures.ts';
@@ -12,7 +13,7 @@ import {between, held} from './list.ts';
 /** Ids of everything that moves along with the pointer. */
 export const carried = computed(() => {
   const id = held.value?.id;
-  return new Set(id ? [id, ...membersOf(doc.value, id).nodes, ...membersOf(doc.value, id).groups] : []);
+  return new Set(id ? [id, ...membersOf(scene.value, id).nodes, ...membersOf(scene.value, id).groups] : []);
 });
 
 const frameOf = (id: string) => boxes.peek().get(id)?.frame ?? groupFrames.peek().get(id);

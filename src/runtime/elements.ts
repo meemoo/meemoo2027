@@ -1,6 +1,6 @@
 // The live side: real elements for the document's nodes, their ports, and the
 // values arriving at them. The document never depends on this.
-import {signal, type Signal} from '@preact/signals';
+import {signal, type ReadonlySignal, type Signal} from '@preact/signals';
 import '../../elements/mm-graph.js';
 import {deliver, portsOf} from '../../elements/lib/ports.js';
 import {baseType, isNumeric, kebab} from '../../elements/lib/types.js';
@@ -65,7 +65,7 @@ export const classInfo = (element: Element | undefined): NodeInfo | undefined =>
 
 const none: Ports = {inputs: [], outputs: [], ui: true};
 const elements = new Map<string, Signal<LiveNode | undefined>>();
-const ports = new Map<string, Signal<Ports>>();
+const ports = new Map<string, ReadonlySignal<Ports>>();
 const live = new Map<string, Signal<unknown>>();
 
 function elementSignal(id: string) {
@@ -75,10 +75,12 @@ function elementSignal(id: string) {
 /** The element of a node now. It is replaced when the code of its kind changes. */
 export const elementOf = (id: string) => elementSignal(id).value;
 
-export function portsSignal(id: string): Signal<Ports> {
+export function portsSignal(id: string): ReadonlySignal<Ports> {
   if (!ports.has(id)) ports.set(id, signal(none));
   return ports.get(id)!;
 }
+/** For what looks like a node, and runs nothing. */
+export const providePorts = (id: string, of: ReadonlySignal<Ports>) => ports.set(id, of);
 export const findPort = (id: string, side: Side, name: string): Port | undefined => {
   const all = portsSignal(id).value;
   return (side === 'in' ? all.inputs : all.outputs).find((port) => port.name === name);
@@ -121,7 +123,7 @@ export function register(id: string, element: LiveNode, events: NodeEvents): () 
   const readPorts = async () => {
     const found = await portsOf(element);
     if (current.peek() !== element) return;
-    portsSignal(id).value = {
+    (portsSignal(id) as Signal<Ports>).value = {
       inputs: Object.values(found.inputs) as Port[],
       outputs: Object.values(found.outputs) as Port[],
       ui: (element.constructor as {ui?: boolean}).ui !== false,

@@ -1,9 +1,20 @@
 // Parts of documents: what copying takes, and adding one document to another.
-import {allIds, freshId, isPlugged, membersOf, wireId, type Doc, type End, type GroupDoc} from './doc.ts';
-import {putWire, tidyGroups} from './edits.ts';
+import {
+  allIds,
+  freshId,
+  isPlugged,
+  localId,
+  membersOf,
+  scopeOf,
+  wireId,
+  type Doc,
+  type End,
+  type GroupDoc,
+} from './doc.ts';
+import {insideScope, putWire, tidyGroups} from './edits.ts';
 import {lastOrder} from './order.ts';
 import {renameIn} from './style.ts';
-import {freeTag, insideOf, kindOf, kindsFor} from './kinds.ts';
+import {freeTag, homeOf, insideOf, kindOf, kindsFor} from './kinds.ts';
 import {same} from './patch.ts';
 import {neededSources, ownTag, retag} from './sources.ts';
 
@@ -84,22 +95,46 @@ function freeKinds(doc: Doc, part: Doc): Doc {
       continue;
     }
     const tag = freeTag({...doc, groups: [...doc.groups, ...part.groups]}, kind.label || 'box');
+    const before = `${kind.kind}/`;
+    const name = (id: string) => (id.startsWith(before) ? `${tag}/${localId(id)}` : id);
+    const end = (value: End) => (isPlugged(value) ? {...value, node: name(value.node)} : value);
+    const inner = <T extends {id: string; group?: string}>(item: T): T => ({
+      ...item,
+      id: name(item.id),
+      group: item.group && name(item.group),
+    });
     part = {
       ...part,
-      nodes: part.nodes.map((node) => (node.tag === kind.kind ? {...node, tag} : node)),
-      groups: part.groups.map((group) => (group === kind ? {...group, kind: tag} : group)),
+      nodes: part.nodes.map((node) => inner(node.tag === kind.kind ? {...node, tag} : node)),
+      groups: part.groups.map((group) => ({
+        ...inner(group === kind ? {...group, kind: tag} : group),
+        ports: group.ports.map((port) => ({...port, node: name(port.node)})),
+      })),
+      wires: part.wires.map((wire) => ({...wire, from: end(wire.from), to: end(wire.to)})),
     };
   }
   return part;
 }
-/** A definition without what differs from one document to the next: orders and wire ids. */
+/** A definition without what differs from one document to the next. */
 const shapeOf = (doc: Doc, kind: GroupDoc) => {
   const {nodes, groups, wires} = insideOf(doc, kind);
+  const name = (id: string) => (id === kind.id ? '' : localId(id));
+  const end = (value: End) => (isPlugged(value) ? {...value, node: name(value.node)} : value);
+  const plain = <T extends {id: string; order: number; group?: string}>({order: _, ...item}: T) => ({
+    ...item,
+    id: name(item.id),
+    group: item.group && name(item.group),
+  });
+  const portsOf = (group: GroupDoc) => group.ports.map((port) => ({...port, node: name(port.node)}));
   return {
-    nodes: nodes.map(({order: _, ...node}) => node),
-    groups: groups.map(({order: _, ...group}) => group),
-    wires: wires.map(({from, to}) => ({from, to})),
-    ports: kind.ports,
+    nodes: nodes.map(plain),
+    groups: groups.map((group) => ({
+      ...plain(group),
+      ports: portsOf(group),
+      style: group.style ?? '',
+    })),
+    wires: wires.map(({from, to}) => ({from: end(from), to: end(to)})),
+    ports: portsOf(kind),
     style: kind.style ?? '',
   };
 };
@@ -109,8 +144,15 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc:
   part = freeKinds(doc, freeTags(doc, part));
   const names = new Map<string, string>();
   const taken = new Set(allIds(doc));
+  // What goes into a definition is named by that; definitions keep the names in them
+  const scope = insideScope(doc, into);
   for (const {id} of [...part.nodes, ...part.groups]) {
-    const name = freshId(taken, id.replace(/-\d+$/, ''));
+    if (scopeOf(id)) {
+      names.set(id, id);
+      continue;
+    }
+    const isKind = part.groups.some((group) => group.id === id && group.kind);
+    const name = freshId(taken, (isKind ? '' : scope) + id.replace(/-\d+$/, ''));
     taken.add(name);
     names.set(id, name);
   }
@@ -129,8 +171,8 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc:
         ...node,
         id: rename(node.id),
         group: group(node.group),
-        x: node.x + dx,
-        y: node.y + dy,
+        // Inside a definition everything stays in its place
+        ...(!homeOf(part, node)?.kind && {x: node.x + dx, y: node.y + dy}),
         order: node.order + shift,
       })),
     ],
@@ -142,7 +184,9 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc:
         group: item.kind ? undefined : group(item.group),
         order: item.order + shift,
         ports: item.ports.map((port) => ({...port, node: rename(port.node)})),
-        ...(item.style && {style: renameIn(item.style, rename)}),
+        ...(item.style &&
+          !item.kind &&
+          !scopeOf(item.id) && {style: renameIn(item.style, (id) => localId(rename(id)))}),
       })),
     ],
   };

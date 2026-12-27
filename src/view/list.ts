@@ -3,7 +3,7 @@
 // between the two moves no element in the page.
 import {signal} from '@preact/signals';
 import type {Metrics} from '../../themes/index.ts';
-import type {Doc, Spot} from '../model/doc.ts';
+import type {Doc, Side, Spot} from '../model/doc.ts';
 import {isGroup, listOf, type Item} from '../model/order.ts';
 import {aboveContent, placeBox, type Box, type Contents, type Rect} from './geometry.ts';
 
@@ -39,7 +39,9 @@ export function layOutList(
   room: number,
   held: {id: string; y: number} | null,
   /** The group to show, or the app. */
-  root?: string
+  root?: string,
+  /** One half of the patch bay of that group. */
+  bay?: (half: Side, at: {x: number; y: number; w: number}, metrics: Metrics) => Box | null
 ): ListLayout {
   const metrics = {...theme, row: Math.max(theme.row, minRow)};
   const width = Math.max(200, Math.min(maxWidth, room - gutter - margin.right));
@@ -77,7 +79,19 @@ export function layOutList(
     }
     return Math.max(y, at - between);
   };
-  const bottom = stack(root, left, margin.top + (root ? margin.path : 0), width);
+  /** The ins before all else, and the outs after. */
+  const placeBay = (half: Side, y: number) => {
+    const box = root && bay?.(half, {x: left, y, w: width}, metrics);
+    if (!box) return 0;
+    boxes.set(box.id, box);
+    return box.frame.h;
+  };
+  const start = margin.top + (root ? margin.path : 0);
+  const ins = placeBay('in', start);
+  const top = start + (ins && ins + between);
+  const end = stack(root, left, top, width);
+  const outs = placeBay('out', end > top ? end + between : top);
+  const bottom = outs ? (end > top ? end + between : top) + outs : end;
   return {boxes, frames, left, width, bottom, height: bottom + margin.bottom};
 }
 

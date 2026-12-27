@@ -5,12 +5,16 @@ import {doc} from '../state/document.ts';
 import type {NodeInfo} from './elements.ts';
 import {everything, type LibraryItem} from './library.data.ts';
 
-export const library = can.showPages
-  ? everything
-  : Object.fromEntries(Object.entries(everything).filter(([name]) => name !== 'pages'));
+export const library = Object.fromEntries(
+  Object.entries(everything).filter(([name]) => can.showPages || name !== 'pages')
+);
 
 export const items = Object.values(library).flat();
-const byTag = new Map(items.map((item) => [item.tag, item]));
+const byTag = new Map(
+  Object.values(everything)
+    .flat()
+    .map((item) => [item.tag, item])
+);
 
 /** What to call a kind of node, also before its module has loaded. */
 export function infoOf(tag: string): NodeInfo {

@@ -74,9 +74,9 @@ async function runAlone(browser: Browser, html: string, path: string) {
       errors.push(message.text());
   });
   await page.goto(pathToFileURL(path).href);
-  await expect(page.locator('mm-graph')).toBeAttached();
+  await expect(page.locator('mm-graph').first()).toBeAttached();
   // Counted by attributes, which are there even if no code runs
-  const plugged = page.locator('mm-wire[from][to]');
+  const plugged = page.locator('mm-wire[from][to]:not(mm-camera mm-wire)');
   const problems = () =>
     plugged.evaluateAll((wires: any[]) =>
       wires
@@ -259,7 +259,7 @@ test('addresses open examples, saved apps and new ones, and Back works [router]'
   await editor.open('#local/dots');
   await expect(editor.nodes()).toHaveCount(2);
   await page.goto(`/#example/cam2gif`);
-  await expect(editor.box('cam')).toBeVisible();
+  await expect(editor.box('camera')).toBeVisible();
   await page.goBack();
   await expect(editor.box('circle')).toBeVisible();
   await expect(editor.nodes()).toHaveCount(2);

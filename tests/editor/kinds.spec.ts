@@ -9,7 +9,7 @@ const group = `<mm-graph layout="lid" data-title="Test">
   <mm-group id="camera" label="camera" lid data-ports="in:fit:width">
     <style>${css}</style>
     <mm-ui-button id="start" lid label="start" data-at="300,0" data-size="160,50"></mm-ui-button>
-    <mm-image-cam id="source" width="80" height="60" data-at="600,0" data-size="200,200"></mm-image-cam>
+    <mm-camera id="source" resolution="80x60" data-at="600,0" data-size="200,200"></mm-camera>
     <mm-image-fit id="fit" lid width="40" height="30" data-at="900,0" data-size="160,100"></mm-image-fit>
   </mm-group>
   <mm-variable-animation id="film" lid data-at="1300,0" data-size="260,300"></mm-variable-animation>
@@ -60,7 +60,7 @@ const cameras = (page: Page) =>
   page.evaluate(() => ({
     started: (window as any).camera.started,
     each: [...document.querySelectorAll('my-camera')].map((camera: any) => ({
-      live: Boolean(camera.graph.node('source')?.stream),
+      live: Boolean(camera.graph.node('source')?.graph?.node('source')?.stream),
       width: camera.graph.node('fit')?.values.width,
     })),
   }));
@@ -100,7 +100,7 @@ test('all of a kind follow its wiring, and none of them restarts [box-kind-edit]
   await page.evaluate(() => {
     (window as any).before = [...document.querySelectorAll('my-camera')].map((camera: any) => ({
       source: camera.graph.node('source'),
-      stream: camera.graph.node('source').stream,
+      stream: camera.graph.node('source').graph.node('source').stream,
     }));
   });
 
@@ -108,11 +108,11 @@ test('all of a kind follow its wiring, and none of them restarts [box-kind-edit]
   await expect(steps(editor)).toHaveText(['Test', 'camera']);
   await expect(editor.title('source')).toBeVisible();
   await expect(editor.title('film')).toBeHidden();
-  await expect(page.locator('.border-in')).toHaveText(['width', 'send']);
+  expect(await editor.bay('in')).toEqual(['width', 'send']);
   // The picture in here is that of the box itself, laid over its node
   const [content, live] = [
     (await editor.box('fit').locator('.node-content').boundingBox())!,
-    (await page.locator('my-camera').first().locator('#fit').boundingBox())!,
+    (await page.locator('my-camera').first().locator('> mm-graph > #fit').boundingBox())!,
   ];
   expect(live.x).toBeCloseTo(content.x, 0);
   expect(live.y).toBeCloseTo(content.y, 0);
@@ -135,7 +135,7 @@ test('all of a kind follow its wiring, and none of them restarts [box-kind-edit]
       boxes.map(({graph}) => ({
         height: graph.node('fit').values.height,
         matte: graph.node('circle')?.values?.matte?.localName,
-        wires: [...graph.querySelectorAll('mm-wire')].map((wire: any) => wire.status),
+        wires: [...graph.querySelectorAll(':scope > mm-wire')].map((wire: any) => wire.status),
       }))
     );
   const changed = {height: 12, matte: 'canvas', wires: ['connected', 'connected', 'connected']};
@@ -150,13 +150,15 @@ test('all of a kind follow its wiring, and none of them restarts [box-kind-edit]
       [...document.querySelectorAll('my-camera')].map((camera: any, i) => {
         const was = (window as any).before[i];
         const source = camera.graph.node('source');
-        return source === was.source && source.stream === was.stream && source.stream.active;
+        return (
+          source === was.source && source.graph.node('source').stream === was.stream && was.stream.active
+        );
       })
     )
   ).toEqual([true, true]);
   expect((await cameras(page)).started).toBe(2);
   // Out here it is a box with its lid on again
-  await expect(page.locator('my-camera').first().locator('#source')).toBeHidden();
+  await expect(page.locator('my-camera').first().locator('> mm-graph > #source')).toBeHidden();
   await expect(page.locator('my-camera').first()).toHaveCSS('background-color', 'rgb(2, 2, 2)');
 });
 
@@ -188,11 +190,11 @@ test('in the file it is an element, and the saved page runs it [box-kind] [expor
   await alone.locator('my-camera').first().getByRole('button', {name: 'start', exact: true}).click();
   await expect.poll(() => cameras(alone)).toMatchObject({started: 1, each: [{live: true}, {live: false}]});
   await expect(alone.locator('my-camera').first()).toHaveCSS('background-color', 'rgb(2, 2, 2)');
-  await expect(alone.locator('my-camera').first().locator('#start button')).toHaveCSS(
+  await expect(alone.locator('my-camera').first().locator('> mm-graph > #start button')).toHaveCSS(
     'color',
     'rgb(3, 3, 3)'
   );
-  await expect(alone.locator('my-camera').first().locator('#source')).toBeHidden();
+  await expect(alone.locator('my-camera').first().locator('> mm-graph > #source')).toBeHidden();
   // As an element, for whoever writes code
   expect(
     await alone.evaluate(async () => {
@@ -259,10 +261,9 @@ test('a box is saved as a module, for any page [box-module]', async ({editor, br
   await twoCameras(editor);
   // Its ports are its interface: names can be changed, and whoever uses them follows
   await button(editor, 'take the lid off camera').click();
-  await editor.port('source', 'in', 'send').locator('.label').click();
-  await page.getByRole('textbox', {name: 'name on <my-camera>'}).fill('take picture');
+  await page.getByRole('textbox', {name: 'name of send'}).fill('take picture');
   await page.keyboard.press('Enter');
-  await page.getByRole('button', {name: 'close', exact: true}).click();
+  await expect(page.getByRole('textbox', {name: 'name of takePicture'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(editor.port('camera', 'in', 'takePicture')).toBeVisible();
   await expect.poll(() => editor.links()).toContain('shoot.bang>camera.takePicture');
@@ -317,6 +318,6 @@ test('a copied box brings its definition; an equal one is not doubled [box-kind]
   const library = await editor.openPanel('library');
   await library.getByText('your own', {exact: true}).click();
   await library.getByRole('button', {name: 'camera', exact: true}).click();
-  await expect(page.getByRole('status')).toContainText('can’t be made of itself');
+  await expect(page.locator('.message')).toContainText('can’t be made of itself');
   await expect(page.locator('my-camera')).toHaveCount(3);
 });

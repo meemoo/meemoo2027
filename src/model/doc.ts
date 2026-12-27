@@ -36,12 +36,14 @@ export interface WireDoc {
   color: string;
 }
 
+/**
+ * A port of a node inside that a group has as its own. In a kind, those with the same name
+ * are one port outside.
+ */
 export interface GroupPort extends PortRef {
   side: Side;
   label?: string;
 }
-export const isSameGroupPort = (a: GroupPort, b: GroupPort) =>
-  a.side === b.side && a.node === b.node && a.port === b.port;
 
 export interface GroupDoc {
   id: string;
@@ -51,7 +53,7 @@ export interface GroupDoc {
   group?: string;
   /** Place in the list, as for nodes. */
   order: number;
-  /** Ports shown on the collapsed group even without a wire. */
+  /** Of a plain group those it has even without a wire; of a kind all there are. */
   ports: GroupPort[];
   /** On the lid of the box around it, as for nodes. */
   lid: boolean;
@@ -139,15 +141,15 @@ export function uniqueId(taken: Iterable<string>, name: string): string {
 
 export const allIds = (doc: Doc) => [...doc.nodes, ...doc.groups].map((item) => item.id);
 
-/** "mm-image-cam" is a "cam", "my-circle" a "circle". */
+/** "mm-image-tile" is a "tile", "my-circle" a "circle". */
 export const baseName = (tag: string) => tag.replace(/^mm-/, '').replace(/^[a-z]+-(?=.)/, '');
 
 /** Whether a new node starts on the lid: all but what only works for others. */
 export const startsOnLid = (tag: string) =>
   !/^mm-(util-|time-|string-|audio-(osc|gain|filter|echo|reverb)$)/.test(tag);
 
-export const nodeId = (doc: Doc, tag: string) => freshId(allIds(doc), baseName(tag));
-export const groupId = (doc: Doc) => freshId(allIds(doc), 'group');
+export const nodeId = (doc: Doc, tag: string, scope = '') => freshId(allIds(doc), scope + baseName(tag));
+export const groupId = (doc: Doc, scope = '') => freshId(allIds(doc), scope + 'group');
 export const wireId = (doc: Doc) =>
   freshId(
     doc.wires.map((wire) => wire.id),
@@ -155,6 +157,13 @@ export const wireId = (doc: Doc) =>
   );
 
 // --- questions about groups
+
+/**
+ * Names inside a definition are its own: there may be a "start" in the app and one in
+ * every box. In the flat lists it is "my-camera/start"; in markup, CSS and the page, "start".
+ */
+export const localId = (id: string) => id.slice(id.lastIndexOf('/') + 1);
+export const scopeOf = (id: string) => id.slice(0, id.lastIndexOf('/') + 1);
 
 /** Everything in a group, however deep. */
 export function membersOf(doc: Doc, group: string): {nodes: string[]; groups: string[]} {

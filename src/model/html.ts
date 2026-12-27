@@ -11,6 +11,7 @@ import {
   baseName,
   emptyDoc,
   isPlugged,
+  localId,
   nextColor,
   uniqueId,
   type Doc,
@@ -22,6 +23,7 @@ import {
 } from './doc.ts';
 import {tidyGroups} from './edits.ts';
 import {insideOf, kindsFor, portNames} from './kinds.ts';
+import {renew} from './old.ts';
 import {isGroup, listOf} from './order.ts';
 import {inScope, outOfScope} from './style.ts';
 
@@ -62,7 +64,9 @@ export function toHtml(doc: Doc): string {
         if (!isGroup(item)) {
           const {id, attrs, lid, x, y, w, h} = item;
           return (
-            pad + tag(item.tag, {id, lid, ...attrs, 'data-at': pair(x, y), 'data-size': pair(w, h)}) + '\n'
+            pad +
+            tag(item.tag, {id: localId(id), lid, ...attrs, 'data-at': pair(x, y), 'data-size': pair(w, h)}) +
+            '\n'
           );
         }
         return (
@@ -70,7 +74,7 @@ export function toHtml(doc: Doc): string {
           tag(
             'mm-group',
             {
-              id: item.id,
+              id: localId(item.id),
               lid: item.lid,
               label: item.label || undefined,
               collapsed: item.collapsed,
@@ -90,16 +94,16 @@ export function toHtml(doc: Doc): string {
   const portsOf = (group: GroupDoc) =>
     group.ports
       .map(({side, node, port, label}) =>
-        [side, node, port, label && encodeURIComponent(label)].filter(Boolean).join(':')
+        [side, localId(node), port, label && encodeURIComponent(label)].filter(Boolean).join(':')
       )
       .join(' ') || undefined;
   const wiresOf = (wires: WireDoc[], pad: string) =>
     wires
       .map((wire) => {
         const ends: Attributes = {};
-        if (isPlugged(wire.from)) Object.assign(ends, {from: wire.from.node, out: wire.from.port});
+        if (isPlugged(wire.from)) Object.assign(ends, {from: localId(wire.from.node), out: wire.from.port});
         else ends['data-from'] = pair(wire.from.x, wire.from.y);
-        if (isPlugged(wire.to)) Object.assign(ends, {to: wire.to.node, in: wire.to.port});
+        if (isPlugged(wire.to)) Object.assign(ends, {to: localId(wire.to.node), in: wire.to.port});
         else ends['data-to'] = pair(wire.to.x, wire.to.y);
         return pad + tag('mm-wire', {...ends, color: wire.color}) + '\n';
       })
@@ -190,8 +194,10 @@ export function fromHtml(html: string): Doc {
   // Before there were lids, a collapsed group was hidden and all else showed
   const hasLids = graph.getAttribute('layout') === 'lid';
   const taken = new Set<string>();
+  /** Inside a definition: its tag and a slash. */
+  let scope = '';
   const claim = (element: Element, fallback: string) => {
-    const id = uniqueId(taken, element.id || fallback);
+    const id = uniqueId(taken, scope + localId(element.id || fallback));
     taken.add(id);
     return id;
   };
@@ -202,7 +208,7 @@ export function fromHtml(html: string): Doc {
       .filter(Boolean)
       .map((text) => {
         const [side, node, port, label] = text.split(':');
-        return {side: side as Side, node, port, ...(label && {label: safeDecode(label)})};
+        return {side: side as Side, node: scope + node, port, ...(label && {label: safeDecode(label)})};
       });
   const read = (parent: Element | DocumentFragment, group?: string) => {
     for (const element of parent.children) {
@@ -216,7 +222,7 @@ export function fromHtml(html: string): Doc {
       if (name === 'mm-wire') {
         const plug = (node: string, port: string, loose: string): End => {
           const [id, to] = [element.getAttribute(node), element.getAttribute(port)];
-          return id && to ? {node: id, port: to} : spot(element.getAttribute(loose));
+          return id && to ? {node: scope + id, port: to} : spot(element.getAttribute(loose));
         };
         doc.wires.push({
           id: `wire-${doc.wires.length + 1}`,
@@ -228,6 +234,7 @@ export function fromHtml(html: string): Doc {
         const kind = element.getAttribute('data-box') ?? '';
         if (!isOwnTag(kind) || doc.groups.some((group) => group.kind === kind)) continue;
         const id = claim(element, kind);
+        scope = `${kind}/`;
         const {content} = element as HTMLTemplateElement;
         const style = styleIn(content).map(outOfScope).join('\n\n');
         doc.groups.push({
@@ -241,6 +248,7 @@ export function fromHtml(html: string): Doc {
           ...(style && {style: style + '\n'}),
         });
         read(content, id);
+        scope = '';
       } else if (name === 'mm-group') {
         const id = claim(element, 'group');
         const [w, h] = numbers(element.getAttribute('data-size'));
@@ -263,11 +271,14 @@ export function fromHtml(html: string): Doc {
         const old = [left, top, width, height].map((text) => (text ? parseFloat(text) : undefined));
         const [x = old[0], y = old[1]] = numbers(element.getAttribute('data-at'));
         const [w = old[2], h = old[3]] = numbers(element.getAttribute('data-size'));
-        const attrs = Object.fromEntries([...element.attributes].map(({name, value}) => [name, value]));
+        const {tag, attrs} = renew(
+          name,
+          Object.fromEntries([...element.attributes].map(({name, value}) => [name, value]))
+        );
         const at = doc.nodes.length;
         doc.nodes.push({
-          id: claim(element, baseName(name)),
-          tag: name,
+          id: claim(element, baseName(tag)),
+          tag,
           x: x ?? 200 + (at % 4) * 420,
           y: y ?? 80 + Math.floor(at / 4) * 340,
           w: w || 200,

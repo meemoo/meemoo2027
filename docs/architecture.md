@@ -86,7 +86,7 @@ data flow changes, so nothing can break. Collapsed or not is only about the wiri
 shows in the app is on a lid or not, see [Lids](#lids).
 
 On opening an old app, a subgraph's nodes move into a collapsed group. Its input and
-output nodes become relays, published on the group under their old labels.
+output nodes become relays, ports of the group under their old labels.
 
 ## Geometry without measuring
 
@@ -191,7 +191,15 @@ mm-graph {
   The lid of a node is its content, and what is under it is its code.
 - **Inside:** `within` in `src/state/view.ts` is the group someone is in, each person their own.
   `elsewhere` holds what is not in it: the canvas, the list, layout and new nodes all go by
-  that. Wires that cross its border end at the box's own ports (`borderPorts`).
+  that.
+- **The patch bay:** inside a box its own ports are rows, the ins at the left and the outs at
+  the right (in the list, first and last). `src/model/bay.ts` makes two nodes and their wires of
+  the group's `ports`, for the views only, and puts what is done to them back into the document.
+  - A wire to it is what makes a port; without its last wire a port is gone, and what
+    used it outside is cut. Of a kind, ports with the same name are one, so one may go to several
+    nodes; `defineBox()` has `{start: 'left.start right.start'}`.
+  - In a plain group a port is one port inside, for wires from outside go straight to that. The bay
+    has those with such a wire too.
 - **Named boxes:** a group with a `kind`, such as `my-camera`, is the definition of an
   element; `src/model/kinds.ts`. It lies in the same flat lists as all else, in no other
   group, and shows nowhere by itself. A node with that tag is one use of it.
@@ -202,6 +210,18 @@ mm-graph {
   - Inside one (`via` says which), `src/view/KindInside.tsx` lays its own elements over
     the nodes that are drawn. They never leave it, so its wires hold.
   - What differs between two of a kind is what has a port, and that is kept as an attribute.
+- **Boxes of the library** are modules like any node, such as `elements/nodes/mm-camera.js`,
+  that call `defineBox()`. An app uses one by its tag and holds nothing of its insides.
+  - To look into one the editor needs them all the same: `src/state/scene.ts` has the
+    document, and what is in the box someone looks into. Views draw the scene; commands
+    change the document.
+  - In there `edit()` refuses (`refuseWhen`), and a value goes to that one running element
+    only. “Make variation” (`adopt` in `src/model/kinds.ts`) copies the definition into the app,
+    as `my-camera`, and makes this one node one of those.
+  - What was an element once and is a box now, such as `mm-image-cam` of 2012, is renewed
+    when an app opens: `src/model/old.ts`. Exported pages have what they were made with.
+- **Names in a box are its own.** In the flat lists they have its tag in front,
+  `my-camera/start`; in markup, CSS and the page it is `start` (`localId`).
 - **The screw of a saved page** (`elements/mm-screw.js`) opens the editor and hands it the app as
   it was written. Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's:
   text for the frame, once, and nothing goes back. `mm-screw { display: none }` hides it.

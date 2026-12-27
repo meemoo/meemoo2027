@@ -1,6 +1,6 @@
 // The lid and the wiring are two looks at the same running elements. Also run
 // in Firefox and WebKit: see playwright.config.ts.
-import type {Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 import {app, codeText, Editor, expect, node, test, wire} from './editor.ts';
 
 const css = `body { background: rgb(1, 2, 3); }
@@ -9,9 +9,9 @@ mm-graph { gap: 30px; }
 #shoot button { border-radius: 50%; color: rgb(9, 8, 7); }`;
 const film = app(
   `<style>${css}</style>`,
-  node('mm-image-cam', 'cam', 0, 0, 'width="80" height="60"', 260, 260),
+  node('mm-camera', 'cam', 0, 0, 'resolution="80x60"', 300, 460),
   node('mm-ui-button', 'shoot', -400, 0, 'label="shoot"', 160, 50),
-  node('mm-variable-animation', 'film', 400, 0, '', 260, 300),
+  node('mm-variable-animation', 'film', 500, 0, '', 260, 300),
   wire('shoot', 'bang', 'cam', 'send'),
   wire('cam', 'image', 'film', 'push')
 );
@@ -42,9 +42,7 @@ async function openFilm(editor: Editor) {
   await editor.load(film);
   const {page} = editor;
   await page.evaluate(async () => {
-    await Promise.all(
-      ['mm-image-cam', 'mm-variable-animation'].map((tag) => customElements.whenDefined(tag))
-    );
+    await Promise.all(['mm-camera', 'mm-variable-animation'].map((tag) => customElements.whenDefined(tag)));
     const element = (id: string) => document.getElementById(id) as any;
     (window as any).before = {cam: element('cam'), film: element('film')};
     element('cam').start();
@@ -60,12 +58,13 @@ const running = (page: Page) =>
     const {before, camera} = window as any;
     const cam = document.getElementById('cam') as any;
     const film = document.getElementById('film') as any;
-    const from = cam.video.currentTime;
+    const {video} = cam.graph.node('source');
+    const from = video.currentTime;
     await new Promise((done) => setTimeout(done, 250));
     return {
       same: cam === before.cam && film === before.film,
       started: camera.started,
-      plays: cam.video.currentTime > from,
+      plays: video.currentTime > from,
       frames: film.animation.length,
     };
   });
@@ -361,8 +360,8 @@ test('going into a box shows only that, with its ports at the sides, and a path 
   await expect(editor.title('wheel')).toBeVisible();
   await expect(editor.title('go')).toBeHidden();
   await expect(editor.title('outer')).toBeHidden();
-  await expect(page.locator('.border-in')).toHaveText(['send']);
-  await expect(page.locator('.border-out')).toHaveText(['value']);
+  expect(await editor.bay('in')).toEqual(['send']);
+  expect(await editor.bay('out')).toEqual(['value']);
   await expect(editor.wires()).toHaveCount(2);
   await expect.poll(() => editor.statuses()).toEqual(['connected', 'connected']);
 
@@ -397,6 +396,10 @@ test('a box in the list opens and is gone into the same way [box-inside] [list]'
   await page.getByRole('button', {name: 'go into machine'}).click();
   await expect(editor.title('size')).toBeVisible();
   await expect(editor.title('go')).toBeHidden();
+  // Its ports are there too: the ins before all else, the outs after
+  const at = async (item: Locator) => (await item.boundingBox())!.y;
+  expect(await at(page.locator('.bay-in'))).toBeLessThan(await at(editor.box('size')));
+  expect(await at(page.locator('.bay-out'))).toBeGreaterThan(await at(editor.box('inner')));
   const path = (await page.getByRole('navigation', {name: 'boxes around this one'}).boundingBox())!;
   const first = (await editor.box('size').boundingBox())!;
   expect(first.y).toBeGreaterThan(path.y + path.height);

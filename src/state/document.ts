@@ -26,11 +26,18 @@ function record(step: Step) {
   future.value = [];
 }
 
+/** Inside a box of the library nothing can be changed: what is asked for then says so. */
+let refuse: () => boolean = () => false;
+export const refuseWhen = (ask: typeof refuse) => (refuse = ask);
+export const isRefused = () => refuse();
+
 /**
  * Changes the document as one undoable step. Steps with the same `key` in
- * quick succession (a slider moving) become one.
+ * quick succession (a slider moving) become one. `always` is for what has nothing to do
+ * with where someone is.
  */
-export function edit(change: (doc: Doc) => Doc, key = '') {
+export function edit(change: (doc: Doc) => Doc, key = '', always = false) {
+  if (!always && refuse()) return;
   const before = doc.peek();
   const after = change(before);
   if (after === before) return;
@@ -53,6 +60,7 @@ export function edit(change: (doc: Doc) => Doc, key = '') {
  */
 export function beginGesture() {
   const before = doc.peek();
+  if (refuse()) return {before, show() {}, commit() {}, cancel() {}};
   let shown = before;
   const show = (change: (before: Doc) => Doc) => {
     const next = change(before);
@@ -110,8 +118,3 @@ export function receive(next: Doc) {
   doc.value = next;
   receiving = false;
 }
-
-// --- lookups that keep views cheap
-
-export const nodeById = computed(() => new Map(doc.value.nodes.map((node) => [node.id, node])));
-export const groupById = computed(() => new Map(doc.value.groups.map((group) => [group.id, group])));
