@@ -1,13 +1,13 @@
 import {useEffect, useLayoutEffect, useRef} from 'preact/hooks';
 import type {NodeDoc} from '../model/doc.ts';
-import {loadElement, register, type LiveNode} from '../runtime/elements.ts';
+import {elementOf, loadElement, register, type LiveNode} from '../runtime/elements.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, revisionOf} from '../runtime/own.ts';
 import {setValue} from '../state/commands.ts';
 import {doc, nodeById} from '../state/document.ts';
 import {openCode} from '../state/view.ts';
 
 /** The real element. Attributes follow the document; its inside is its own. */
-export function LiveElement({node}: {node: NodeDoc}) {
+export function LiveElement({node, lid}: {node: NodeDoc; lid: boolean}) {
   const host = useRef<HTMLDivElement>(null);
   const current = useRef<{element: LiveNode; unregister: () => void} | null>(null);
   /** Names of the attributes the document gave the element. */
@@ -76,6 +76,18 @@ export function LiveElement({node}: {node: NodeDoc}) {
     for (const name of applied.current) if (!(name in attrs)) target.removeAttribute(name);
     applied.current = Object.keys(attrs);
   }, [node.attrs]);
+
+  // The app's CSS may use what the saved page has in its markup
+  const live = elementOf(id);
+  useLayoutEffect(() => {
+    if (!lid || !live) return;
+    live.setAttribute('data-at', `${node.x},${node.y}`);
+    live.setAttribute('data-size', `${node.w},${node.h}`);
+    return () => {
+      live.removeAttribute('data-at');
+      live.removeAttribute('data-size');
+    };
+  }, [lid, live, node.x, node.y, node.w, node.h]);
 
   const problem = own && problems.value[tag];
   return (

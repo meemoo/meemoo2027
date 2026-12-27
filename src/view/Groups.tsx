@@ -1,12 +1,18 @@
-// Groups: open, an area around their nodes; collapsed, a box like a node's.
+// Groups are boxes. Open, an area around their nodes; closed, like a node, with
+// its lid for content.
 import type {GroupDoc} from '../model/doc.ts';
+import {updateGroup} from '../model/edits.ts';
 import {setGroupLabel, toggleGroup} from '../state/commands.ts';
-import {doc, groupById, hidden} from '../state/document.ts';
+import {groupById} from '../state/document.ts';
 import {inList, raise, selection, stack} from '../state/view.ts';
 import {classes, stop} from '../util.ts';
 import {Grip} from './Grip.tsx';
+import {OnLid} from './Lid.tsx';
 import {PortRows} from './Ports.tsx';
-import {boxes, groupFrames} from './geometry.ts';
+import {goInto} from './camera.ts';
+import {boxes, groupFrames, lidSize} from './geometry.ts';
+import {ResizeHandle} from './Resize.tsx';
+import {Hole, Screw} from './Screw.tsx';
 import {placed, pressItem} from './moving.ts';
 import {carried} from './reorder.ts';
 
@@ -31,14 +37,6 @@ export function GroupFrames() {
           >
             <header class="group-title" onPointerDown={(event) => pressItem(event, id, true)}>
               {inList.value && <Grip id={id} name={group.label || 'group'} />}
-              <button
-                type="button"
-                class="collapse icon-down-open"
-                title="collapse group"
-                aria-label={`collapse ${group.label || 'group'}`}
-                onPointerDown={stop}
-                onClick={() => toggleGroup(id)}
-              />
               <input
                 class="group-label plain"
                 aria-label="group name"
@@ -54,7 +52,10 @@ export function GroupFrames() {
                 }}
                 onChange={(event) => setGroupLabel(id, event.currentTarget.value)}
               />
+              <GoIn id={id} label={group.label} />
+              <OnLid id={id} lid={group.lid} />
             </header>
+            <Hole label={`put the lid on ${group.label || 'group'}`} onClick={() => toggleGroup(id)} />
           </div>
         );
       })}
@@ -62,37 +63,64 @@ export function GroupFrames() {
   );
 }
 
-/** A collapsed group looks like a node; its ports belong to nodes inside. */
+/** The window becomes this box. */
+const GoIn = ({id, label}: {id: string; label: string}) => (
+  <button
+    type="button"
+    class="go-in plain"
+    title="go into this box (double-click)"
+    aria-label={`go into ${label || 'group'}`}
+    onPointerDown={stop}
+    onClick={() => goInto(id)}
+  >
+    <svg viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M1 5V1H5M9 1H13V5M13 9V13H9M5 13H1V9" />
+    </svg>
+  </button>
+);
+
+/**
+ * A closed group. Its ports belong to nodes inside. What is on its lid are those
+ * nodes themselves; Nodes.tsx lays them over the plate that is drawn here.
+ */
 export function GroupBox({group}: {group: GroupDoc}) {
   const box = boxes.value.get(group.id);
   if (!box) return null;
-  const count = doc.value.nodes.filter((node) => hidden.value.get(node.id) === group.id).length;
+  const {id} = group;
+  const label = group.label || 'group';
   return (
     <div
       class={classes(
         'node group-box',
-        selection.value.has(group.id) && 'selected',
-        carried.value.has(group.id) && 'carried'
+        selection.value.has(id) && 'selected',
+        carried.value.has(id) && 'carried'
       )}
-      data-group={group.id}
+      data-group={id}
       style={{
         ...placed(box.frame),
-        zIndex: stack.value[group.id] ?? 1,
+        zIndex: stack.value[id] ?? 1,
       }}
-      onPointerDownCapture={() => raise(group.id)}
-      onPointerDown={(event) => pressItem(event, group.id, true)}
+      onPointerDownCapture={() => raise(id)}
+      onPointerDown={(event) => pressItem(event, id, true)}
     >
-      <header class="node-title">
-        {inList.value && <Grip id={group.id} name={group.label || 'group'} />}
+      <header class="node-title" onDblClick={() => goInto(id)}>
+        {inList.value && <Grip id={id} name={label} />}
         <span class="module-icon module-icon-subgraph-subgraph" />
-        <span class="node-name">{group.label || 'group'}</span>
+        <span class="node-name">{label}</span>
+        <GoIn id={id} label={group.label} />
+        <OnLid id={id} lid={group.lid} />
       </header>
-      <div class="node-content" style={placed(box.content)}>
-        <button type="button" class="expand" onPointerDown={stop} onClick={() => toggleGroup(group.id)}>
-          open {count} {count === 1 ? 'node' : 'nodes'}
-        </button>
+      {/* From the lid down to the screw: Nodes.tsx lays the lid on it */}
+      <div class="plate" style={placed({...box.content, h: box.content.h + box.foot.h - 4})} />
+      <div class="foot" style={placed(box.foot)}>
+        <Screw label={`take the lid off ${label}`} inside="wiring" onClick={() => toggleGroup(id)} />
       </div>
       <PortRows box={box} />
+      <ResizeHandle
+        box={box}
+        name={label}
+        resize={(before, size) => updateGroup(before, id, {...lidSize(before, group), ...size})}
+      />
     </div>
   );
 }

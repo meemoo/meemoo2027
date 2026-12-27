@@ -6,19 +6,19 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
 | [Nodes](#nodes) | 64 | 7 | 0 | 1 |
-| [Runtime and export](#runtime-and-export) | 8 | 0 | 0 | 0 |
+| [Runtime and export](#runtime-and-export) | 10 | 0 | 0 | 0 |
 | [Wires](#wires) | 7 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
 | [Groups](#groups) | 5 | 0 | 0 | 1 |
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
-| [Canvas and editing](#canvas-and-editing) | 15 | 0 | 0 | 0 |
+| [Canvas and editing](#canvas-and-editing) | 18 | 0 | 0 | 0 |
 | [Apps](#apps) | 7 | 2 | 0 | 5 |
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 4 | 0 | 0 | 0 |
-| **all** | **129** | **13** | **2** | **7** |
+| **all** | **134** | **13** | **2** | **7** |
 
 ## How the parts relate
 
@@ -210,8 +210,10 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | Wire runtime<br>`wire-runtime` *(new)* | &lt;mm-wire> connects ports, breaks feedback loops and reports its status. | [mm-graph.js](elements/mm-graph.js) [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Wiring plain HTML and foreign elements<br>`wire-html` *(new)* | Buttons, inputs, selects and elements with an mmManifest() have ports too. | [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself: a canvas where there is room, a list on a phone. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
-| ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself, and shows what is on the lid. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | An app has its own look<br>`app-style` *(new)* | CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [standalone.ts](src/export/standalone.ts) [html.ts](src/model/html.ts) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
+| ✅ | The screw of a saved page<br>`page-screw` *(new)* | It opens the page's app in the editor, its lid off: view source for everyone. The app's CSS can hide it. | [mm-screw.js](elements/mm-screw.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 
 ## Wires
@@ -244,8 +246,8 @@ Nesting nodes; the subgraphs of 2012.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
-| ✅ | Collapse a group<br>`group-collapse` | A box with the ports that matter; the nodes keep running. | [Groups.tsx](src/view/Groups.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Collapse a group<br>`group-collapse` | A box with the ports that matter; the nodes keep running. | [Groups.tsx](src/view/Groups.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | Publish a port<br>`group-publish` | Show a port on the collapsed group without a wire: the input and output nodes of 2012. | [Popover.tsx](src/view/Popover.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 | ✅ | Name a group<br>`group-label` | Edited on the frame of the open group. | [Groups.tsx](src/view/Groups.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 | ✅ | Subgraphs of 2012<br>`group-import` | They become collapsed groups. A wire into a subgraph’s "label" input is not carried over. | [json.ts](src/model/json.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
@@ -266,7 +268,7 @@ The same document as one column, for phones and for reading along.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | List or canvas<br>`list` *(new)* | One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running. | [list.ts](src/view/list.ts) [geometry.ts](src/view/geometry.ts) [camera.ts](src/view/camera.ts) [list.css](themes/base/list.css) | [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | List or canvas<br>`list` *(new)* | One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running. | [list.ts](src/view/list.ts) [geometry.ts](src/view/geometry.ts) [camera.ts](src/view/camera.ts) [list.css](themes/base/list.css) | [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Reorder the list<br>`list-reorder` *(new)* | By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas. | [reorder.ts](src/view/reorder.ts) [Grip.tsx](src/view/Grip.tsx) [order.ts](src/model/order.ts) | [list.spec.ts](tests/editor/list.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Tidy the list<br>`list-tidy` *(new)* | Orders it along the wires, as one undoable step (L). | [order.ts](src/model/order.ts) [tidy.ts](src/layout/tidy.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Add to the list<br>`list-add` *(new)* | After the selected node, where it is dropped, or beside a loose wire's other end; on the canvas it gets a free spot. | [addNode.ts](src/view/addNode.ts) [QuickAdd.tsx](src/view/QuickAdd.tsx) | [list.spec.ts](tests/editor/list.spec.ts) |
@@ -278,6 +280,9 @@ Adding, moving, selecting and undoing.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
+| ✅ | Lid on, lid off<br>`lid` *(new)* | One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own. | [Lid.tsx](src/view/Lid.tsx) [Nodes.tsx](src/view/Nodes.tsx) [style.ts](src/model/style.ts) [mm-graph.js](elements/mm-graph.js) [lid.css](themes/base/lid.css) | [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Take the lid off a box<br>`box-open` *(new)* | Closed, a group shows its lid, working. Its screw opens it where it stands; the empty hole closes it. The mark beside a screw says what is inside: wiring, or code. | [Screw.tsx](src/view/Screw.tsx) [Groups.tsx](src/view/Groups.tsx) [Nodes.tsx](src/view/Nodes.tsx) [NodeBox.tsx](src/view/NodeBox.tsx) | [lid.spec.ts](tests/editor/lid.spec.ts) |
+| ✅ | Go into a box<br>`box-inside` *(new)* | The window becomes that box, with its ports at the sides. A path and Escape lead back. | [view.ts](src/state/view.ts) [camera.ts](src/view/camera.ts) [Lid.tsx](src/view/Lid.tsx) [BorderPorts.tsx](src/view/BorderPorts.tsx) | [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | Add from the library<br>`node-add` | By click, drag, search or address. | [LibraryPanel.tsx](src/panels/LibraryPanel.tsx) [library.ts](src/runtime/library.ts) [library.data.ts](src/runtime/library.data.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Double-click to add<br>`node-quick-add` *(new)* | A search box where you double-click. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Canvas.tsx](src/view/Canvas.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Move nodes<br>`node-move` | Drag one or several; arrows move by 1, with Shift by 10. | [moving.ts](src/view/moving.ts) [commands.ts](src/state/commands.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
@@ -290,7 +295,7 @@ Adding, moving, selecting and undoing.
 | ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
 
@@ -330,7 +335,7 @@ Getting pictures in, around and out.
 
 ## Themes
 
-Looks of the editor and of controls.
+Looks of the editor, each person's own choice. Apps have their own style.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |

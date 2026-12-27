@@ -1,8 +1,8 @@
 // What one person looks at: nothing here is saved or shared.
 import {computed, signal} from '@preact/signals';
 import {storage} from '../host.ts';
-import type {PortRef, Side, Spot} from '../model/doc.ts';
-import {doc} from './document.ts';
+import {shownIn, type GroupDoc, type PortRef, type Side, type Spot} from '../model/doc.ts';
+import {doc, groupById} from './document.ts';
 
 /** One below the other, or anywhere on the canvas. Each person chooses; the document has both. */
 export type Mode = 'list' | 'canvas';
@@ -15,6 +15,53 @@ export const inList = computed(() => mode.value === 'list');
 export function setMode(next: Mode) {
   mode.value = next;
   storage.setItem(modeKey, next);
+}
+
+const entered = signal<string | null>(null);
+/** The box someone is in: a group, or null for the app. */
+export const within = computed(() =>
+  entered.value !== null && groupById.value.has(entered.value) ? entered.value : null
+);
+/** The groups from the app to there. */
+export const path = computed(() => {
+  const groups: GroupDoc[] = [];
+  for (let id = within.value ?? undefined; id;) {
+    const group = groupById.value.get(id);
+    if (!group || groups.includes(group)) break;
+    groups.unshift(group);
+    id = group.group;
+  }
+  return groups;
+});
+export function enter(group: string | null) {
+  popover.value = null;
+  quickAdd.value = null;
+  select([]);
+  entered.value = group;
+}
+
+const showing = computed(() => {
+  const closed = new Map<string, string>();
+  const elsewhere = new Set<string>();
+  for (const item of [...doc.value.nodes, ...doc.value.groups]) {
+    const by = shownIn(doc.value, item, within.value);
+    if (by === undefined) elsewhere.add(item.id);
+    else if (by) closed.set(item.id, by);
+  }
+  return {closed, elsewhere};
+});
+/** Item id → the closed group it is in: only what is on that lid shows. */
+export const hidden = computed(() => showing.value.closed);
+/** Items outside the box someone is in. */
+export const elsewhere = computed(() => showing.value.elsewhere);
+
+/** Whether the app shows as its page does, instead of its wiring. */
+export const lidOn = signal(false);
+export function setLid(on: boolean) {
+  popover.value = null;
+  quickAdd.value = null;
+  select([]);
+  lidOn.value = on;
 }
 
 export interface Viewport extends Spot {
@@ -56,7 +103,9 @@ export const quickAdd = signal<(Spot & {wire?: string}) | null>(null);
 export type PanelName = 'app' | 'source' | 'library' | 'images' | 'view';
 export const panel = signal<PanelName | null>(null);
 
-/** The file in the source panel: the app itself (null), or the module of a tag, opened from a `node`. */
+/** The name of the app's own CSS among its files. No tag has a dot. */
+export const styleFile = 'style.css';
+/** The file in the source panel: the app itself (null), the style of a lid (of the app, or of the group `node`), or the module of a tag, opened from a `node`. */
 export const openFile = signal<{tag: string | null; node?: string}>({tag: null});
 export function openCode(tag: string, node?: string) {
   openFile.value = {tag, node};

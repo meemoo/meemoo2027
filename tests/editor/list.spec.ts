@@ -17,7 +17,7 @@ async function loadThree(editor: Editor) {
 
 /** Nodes and collapsed groups from top to bottom, as they show. */
 const order = (editor: Editor): Promise<string[]> =>
-  editor.page.locator('.node:visible').evaluateAll((nodes: HTMLElement[]) =>
+  editor.page.locator('.node:not(.bare):visible').evaluateAll((nodes: HTMLElement[]) =>
     nodes
       .map((n) => ({id: (n.dataset.node ?? n.dataset.group)!, top: n.getBoundingClientRect().top}))
       .sort((a, b) => a.top - b.top)
@@ -159,7 +159,7 @@ test('groups move as one, and keep their place when dissolved [list-reorder] [gr
   await grip(editor, 'c').focus();
   await page.keyboard.press('ArrowUp');
   await expect.poll(() => order(editor)).toEqual(['c', 'b', 'a', 'd']);
-  await page.getByRole('button', {name: 'collapse pair'}).click();
+  await page.getByRole('button', {name: 'put the lid on pair'}).click();
   await expect.poll(() => order(editor)).toEqual(['g', 'a', 'd']);
   await grip(editor, 'pair').focus();
   await page.keyboard.press('ArrowDown');
@@ -243,7 +243,7 @@ test('the height of a node is shared with the canvas, its width is not [list]', 
   expect(await editor.place('circle')).toEqual({...before, h: before.h + 50});
 });
 
-test('a saved page is a canvas where there is room, and a list on a phone [export-html] [list]', async ({
+test('a saved page shows its lid: one below the other, in list order [export-html] [lid]', async ({
   editor,
   context,
 }) => {
@@ -257,28 +257,22 @@ test('a saved page is a canvas where there is room, and a list on a phone [expor
   const page = await context.newPage();
   editor.watch(page);
   await page.setContent(data.toString());
-  const places = () =>
-    page
-      .locator('#circle, #slider')
-      .evaluateAll((nodes) =>
-        nodes.map((n) => n.getBoundingClientRect()).map(({x, y, width, height}) => [x, y, width, height])
-      );
-  await expect.poll(places).toEqual([
-    [500, 0, 200, 120],
-    [0, 40, 220, 50],
-  ]);
-  await page.setViewportSize({width: 390, height: 800});
-  await expect.poll(places).toEqual([
-    [12, 12, 366, 120],
-    [12, 144, 366, 50],
-  ]);
+  for (const width of [1200, 390]) {
+    await page.setViewportSize({width, height: 800});
+    const [circle, slider] = [
+      (await page.locator('#circle').boundingBox())!,
+      (await page.locator('#slider').boundingBox())!,
+    ];
+    expect(slider.x).toBe(circle.x);
+    expect(slider.y).toBe(circle.y + circle.height + 12);
+  }
 });
 
 test('apps with places in a style still open, and are saved without [export-reopen]', async ({editor}) => {
   await editor.load(
     '<mm-graph><mm-util-relay id="r" style="left:-30px;top:0px;width:120px;height:30px"></mm-util-relay></mm-graph>'
   );
-  expect(await source(editor)).toContain('<mm-util-relay id="r" data-at="-30,0" data-size="120,30">');
+  expect(await source(editor)).toContain('<mm-util-relay id="r" lid data-at="-30,0" data-size="120,30">');
 });
 
 test.describe('on a phone', () => {

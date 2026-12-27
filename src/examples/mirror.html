@@ -1,10 +1,10 @@
-<mm-graph layout="canvas" data-title="Mirror" data-description="A kaleidoscope mirror in one bit. The machinery is in a group; open it to look inside." data-author="meemoo" data-url="mirror">
-  <mm-ui-button id="start" label="start camera" key="s" data-at="62,383" data-size="200,60"></mm-ui-button>
-  <mm-image-cam id="cam" width="240" height="240" fps="15" data-at="372,252" data-size="260,340"></mm-image-cam>
-  <mm-ui-hslider id="grey" value="0.5" data-at="742,461" data-size="240,50"></mm-ui-hslider>
-  <mm-image-monochrome id="dither" type="bayer" data-at="1092,159" data-size="490,490"></mm-image-monochrome>
+<mm-graph layout="lid" data-title="Mirror" data-description="A kaleidoscope mirror in one bit. The machinery is in a group; open it to look inside." data-author="meemoo" data-url="mirror">
+  <mm-ui-button id="start" lid label="start camera" key="s" data-at="62,402" data-size="200,60"></mm-ui-button>
+  <mm-image-cam id="cam" width="240" height="240" fps="15" data-at="372,289" data-size="260,340"></mm-image-cam>
+  <mm-ui-hslider id="grey" lid value="0.5" data-at="786,618" data-size="240,50"></mm-ui-hslider>
+  <mm-image-monochrome id="dither" lid type="bayer" data-at="1136,178" data-size="490,490"></mm-image-monochrome>
   <mm-group id="kaleidoscope" label="kaleidoscope" collapsed>
-    <mm-image-tile id="tile" width="480" height="480" mirror="xy" data-at="777,243" data-size="260,260"></mm-image-tile>
+    <mm-image-tile id="tile" lid width="480" height="480" mirror="xy" data-at="742,123" data-size="260,260"></mm-image-tile>
   </mm-group>
   <mm-wire from="start" out="bang" to="cam" in="start" color="#FF9292"></mm-wire>
   <mm-wire from="cam" out="stream" to="tile" in="image" color="#00C2EE"></mm-wire>

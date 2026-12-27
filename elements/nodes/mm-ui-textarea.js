@@ -13,7 +13,7 @@ export class MmUiTextarea extends MmElement {
   static outputs = {string: {type: 'string', retain: true}};
   static css = `
     mm-ui-textarea { display: block; height: 100%; min-height: 8em; }
-    mm-ui-textarea .mm-row { display: flex; flex-direction: column; align-items: start; height: 100%; }
+    mm-ui-textarea .mm-row { display: flex; flex-direction: column; align-items: start; height: 100%; min-height: 8em; }
     mm-ui-textarea textarea { box-sizing: border-box; flex: 1; width: 100%; resize: none; }
   `;
 

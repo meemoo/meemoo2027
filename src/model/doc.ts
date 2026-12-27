@@ -25,6 +25,8 @@ export interface NodeDoc {
   /** Attributes as in HTML: kebab-case names, string values. */
   attrs: Record<string, string>;
   group?: string;
+  /** Shows on the lid of the box it is in: its group, or the app. */
+  lid: boolean;
 }
 
 export interface WireDoc {
@@ -51,6 +53,13 @@ export interface GroupDoc {
   order: number;
   /** Ports shown on the collapsed group even without a wire. */
   ports: GroupPort[];
+  /** On the lid of the box around it, as for nodes. */
+  lid: boolean;
+  /** CSS for its own lid. */
+  style?: string;
+  /** Size of its lid in the wiring; without it, one that fits what is on it. */
+  w?: number;
+  h?: number;
 }
 
 export interface Info {
@@ -59,6 +68,8 @@ export interface Info {
   author: string;
   url: string;
   parents: string[];
+  /** The app's own CSS, for its page. The editor has a theme instead. */
+  style: string;
 }
 
 export interface Doc {
@@ -84,6 +95,7 @@ export const emptyDoc = (): Doc => ({
     author: '',
     url: '',
     parents: [],
+    style: '',
   },
   nodes: [],
   wires: [],
@@ -128,6 +140,10 @@ export const allIds = (doc: Doc) => [...doc.nodes, ...doc.groups].map((item) => 
 /** "mm-image-cam" is a "cam", "my-circle" a "circle". */
 export const baseName = (tag: string) => tag.replace(/^mm-/, '').replace(/^[a-z]+-(?=.)/, '');
 
+/** Whether a new node starts on the lid: all but what only works for others. */
+export const startsOnLid = (tag: string) =>
+  !/^mm-(util-|time-|string-|audio-(osc|gain|filter|echo|reverb)$)/.test(tag);
+
 export const nodeId = (doc: Doc, tag: string) => freshId(allIds(doc), baseName(tag));
 export const groupId = (doc: Doc) => freshId(allIds(doc), 'group');
 export const wireId = (doc: Doc) =>
@@ -150,14 +166,17 @@ export function membersOf(doc: Doc, group: string): {nodes: string[]; groups: st
   };
 }
 
-/** The outermost collapsed group that hides this item, if any. */
-export function hiddenBy(doc: Doc, item: {group?: string}): GroupDoc | undefined {
-  let hiding: GroupDoc | undefined;
-  for (let id = item.group; id;) {
+/**
+ * How an item shows to someone inside the group `root` (or in the app): as itself (null), as
+ * part of a closed group (its id, the outermost), or not at all, being elsewhere (undefined).
+ */
+export function shownIn(doc: Doc, item: {group?: string}, root: string | null): string | null | undefined {
+  let closed: string | null = null;
+  for (let id = item.group; id !== (root ?? undefined);) {
     const group = doc.groups.find((candidate) => candidate.id === id);
-    if (!group) break;
-    if (group.collapsed) hiding = group;
+    if (!group) return root === null ? closed : undefined;
+    if (group.collapsed) closed = group.id;
     id = group.group;
   }
-  return hiding;
+  return closed;
 }

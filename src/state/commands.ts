@@ -22,13 +22,25 @@ import {
   setAttr,
   ungroup,
   updateGroup,
+  updateNode,
 } from '../model/edits.ts';
 import {ancestorIn, itemById, listOf, orderByFlow, placeAt} from '../model/order.ts';
 import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
 import {merge, pick} from '../model/parts.ts';
 import {doc, edit, groupById, nodeById, replaceDoc, shared} from './document.ts';
-import {opened, openFile, popover, quickAdd, raise, select, selection, session} from './view.ts';
+import {
+  enter,
+  opened,
+  openFile,
+  popover,
+  quickAdd,
+  raise,
+  select,
+  selection,
+  session,
+  within,
+} from './view.ts';
 
 /** Opens an app. `arrange` lays it out first: nodes of 2012 were smaller. */
 export function load(next: Doc, arrange = false) {
@@ -37,6 +49,7 @@ export function load(next: Doc, arrange = false) {
     if (shared.peek()) edit(() => next);
     else {
       replaceDoc(next);
+      enter(null);
       select([]);
       popover.value = null;
       quickAdd.value = null;
@@ -49,6 +62,16 @@ export function load(next: Doc, arrange = false) {
 
 export const setInfo = (change: Partial<Info>) =>
   edit((current) => ({...current, info: {...current.info, ...change}}), 'info');
+
+/** The CSS of a lid: the app's, or a group's. */
+export const setStyle = (style: string, group?: string) =>
+  edit((current) =>
+    group ? updateGroup(current, group, {style}) : {...current, info: {...current.info, style}}
+  );
+
+/** Puts a node or group on the lid of the box it is in, or takes it off. */
+export const setOnLid = (id: string, lid: boolean) =>
+  edit((current) => updateGroup(updateNode(current, id, {lid}), id, {lid}));
 
 /** Nodes that a move of the selection moves. */
 export const movingNodes = (ids: Iterable<string>) => {
@@ -70,7 +93,7 @@ export function addNodeAt(
 ): string {
   let id = '';
   edit((current) => {
-    const added = addNode(current, tag, at);
+    const added = addNode(current, tag, {group: within.peek() ?? undefined, ...at});
     id = added.id;
     if (index !== undefined) added.doc = placeAt(added.doc, id, index);
     if (!plug) return added.doc;
@@ -157,12 +180,12 @@ export const sortByFlow = () => edit(orderByFlow);
 
 /** Index in the list just after the item that is, or holds, this node; undefined if there is none. */
 export function indexAfter(id: string | undefined): number | undefined {
-  const item = id && ancestorIn(doc.peek(), id, undefined);
-  return item ? listOf(doc.peek(), undefined).indexOf(item) + 1 : undefined;
+  const here = within.peek() ?? undefined;
+  const item = id && ancestorIn(doc.peek(), id, here);
+  return item ? listOf(doc.peek(), here).indexOf(item) + 1 : undefined;
 }
 
-export const selectAll = () =>
-  select([...doc.peek().nodes, ...doc.peek().groups].filter((item) => !item.group).map((item) => item.id));
+export const selectAll = () => select(listOf(doc.peek(), within.peek() ?? undefined).map((item) => item.id));
 
 /** Copied parts are HTML, so they also paste into a text editor or a page. */
 export const copyText = () => {
@@ -173,7 +196,7 @@ export const copyText = () => {
 export function insert(part: Doc, dx = 0, dy = 0) {
   let ids: string[] = [];
   edit((current) => {
-    const merged = merge(current, part, dx, dy);
+    const merged = merge(current, part, dx, dy, within.peek() ?? undefined);
     ids = merged.ids;
     return merged.doc;
   });

@@ -35,15 +35,15 @@ test('a group collapses to the ports that matter, and its nodes keep running [gr
   await editor.select('circle');
   await editor.select('a', {modifiers: ['Shift']});
   await page.keyboard.press('Control+g');
-  await page.getByRole('button', {name: 'collapse group'}).click();
-  await expect(editor.box('circle')).toBeHidden();
+  await page.getByRole('button', {name: 'put the lid on group'}).click();
+  await expect(editor.title('circle')).toBeHidden();
   const group = page.locator('.group-box');
   await expect(group.locator('.port')).toHaveCount(1);
   await expect(editor.value('circle', 'r')).toHaveValue('40');
   await editor.box('hslider').getByRole('slider').fill('77');
   await expect(editor.value('circle', 'r')).toHaveValue('77');
   await expect.poll(() => page.locator('mm-image-circle').evaluate((el: any) => el.values.r)).toBe(77);
-  await group.getByRole('button', {name: 'open 2 nodes'}).click();
+  await group.getByRole('button', {name: 'take the lid off group'}).click();
   await expect(editor.box('circle')).toBeVisible();
 });
 
@@ -55,7 +55,7 @@ test('a port is published on the group without a wire [group-publish]', async ({
   await editor.port('circle', 'in', 'fill').locator('.label').click();
   await page.getByRole('checkbox', {name: /show on/}).check();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', {name: 'collapse group'}).click();
+  await page.getByRole('button', {name: 'put the lid on group'}).click();
   await expect(page.locator('.group-box .port[data-port="fill"]')).toBeVisible();
   await expect(page.locator('.group-box .port')).toHaveCount(2);
 });
@@ -69,7 +69,7 @@ test('a group gets a name [group-label]', async ({editor}) => {
   await name.click();
   await name.fill('machinery');
   await name.press('Enter');
-  await page.getByRole('button', {name: 'collapse machinery'}).click();
+  await page.getByRole('button', {name: 'put the lid on machinery'}).click();
   await expect(page.locator('.group-box .node-name')).toHaveText('machinery');
 });
 
@@ -173,7 +173,7 @@ test('with "keep tidy" every change of structure rearranges [layout-continuous]'
 
 test('tidy lays out the inside of an open group too [layout-once]', async ({editor}) => {
   await editor.open('#example/lissajous');
-  await editor.page.locator('[data-group=sines] .expand').click();
+  await editor.page.getByRole('button', {name: 'take the lid off two sines'}).click();
   await editor.page.getByRole('button', {name: 'tidy', exact: true}).click();
   await editor.settled('paper');
   await expect.poll(() => apart(editor.nodes())).toBe(true);

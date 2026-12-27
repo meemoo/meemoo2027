@@ -267,3 +267,37 @@ test('without a second origin the frame has none, and all but the camera works [
   await page.evaluate(() => void navigator.mediaDevices.getUserMedia({video: true}).catch(() => {}));
   await expect(page.getByRole('status')).toContainText('don’t work at this address');
 });
+
+test('a page that opens the editor hands over an app once, and learns nothing [trust] [page-screw]', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('meemoo.app.diary', '<mm-graph></mm-graph>'));
+  await page.goto(baseURL!);
+  const evil = await context.newPage();
+  await evil.route('https://evil.example/', (route) => route.fulfill({contentType: 'text/html', body: 'hi'}));
+  await evil.goto('https://evil.example/');
+  const [opened] = await Promise.all([
+    context.waitForEvent('page'),
+    evil.evaluate((editor) => {
+      const heard: unknown[] = ((window as any).heard = []);
+      const other = window.open(editor + '#page')!;
+      (window as any).other = other;
+      window.addEventListener('message', ({data}) => {
+        heard.push(data);
+        other.postMessage({meemoo: 7}, '*');
+        other.postMessage({meemoo: '<mm-graph data-title="first"></mm-graph>'}, '*');
+        other.postMessage({meemoo: '<mm-graph data-title="second"></mm-graph>'}, '*');
+      });
+    }, baseURL!),
+  ]);
+  await expect(opened).toHaveTitle(/first/);
+  await evil.evaluate(() =>
+    (window as any).other.postMessage({meemoo: '<mm-graph data-title="third"></mm-graph>'}, '*')
+  );
+  await opened.waitForTimeout(500);
+  await expect(opened).toHaveTitle(/first/);
+  expect(await evil.evaluate(() => (window as any).heard)).toEqual(['meemoo-ready']);
+  expect(await opened.evaluate(() => window.opener)).toBeNull();
+});

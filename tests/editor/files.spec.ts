@@ -229,7 +229,7 @@ test('a saved app is inserted as a group [insert-app]', async ({editor}) => {
   await editor.load(app(node('mm-ui-button', 'a', 0, 400, '', 160, 50)));
   await (await editor.apps()).getByRole('button', {name: 'insert'}).click();
   await expect(page.locator('.group-box .node-name')).toHaveText('Test');
-  await page.getByRole('button', {name: 'open 2 nodes'}).click();
+  await page.getByRole('button', {name: 'take the lid off Test'}).click();
   await expect(editor.nodes()).toHaveCount(3);
   await expect.poll(() => editor.statuses()).toEqual(['connected']);
 });
@@ -406,4 +406,54 @@ test('a copy that is not saved leaves the name alone [save-local]', async ({edit
   await panel.getByRole('button', {name: 'copy', exact: true}).click();
   await expect(panel.getByRole('textbox', {name: 'name', exact: true})).toHaveValue('mine');
   await expect((await editor.apps()).getByRole('link', {name: 'mine', exact: true})).toHaveCount(0);
+});
+
+test('an app brings its own look, and nothing of the theme [app-style] [export-html]', async ({
+  editor,
+  browser,
+}) => {
+  const {page} = editor;
+  await page.addInitScript(() => localStorage.setItem('meemoo.theme', 'blender'));
+  await editor.load(wired);
+  const save = async () => {
+    const panel = await editor.openPanel('app');
+    const file = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+    return file.data.toString();
+  };
+  const looks = async (html: string) => {
+    const alone = await browser.newPage();
+    await alone.setContent(html);
+    const look = await alone.evaluate(() => {
+      const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+      return {
+        page: style('body').backgroundColor,
+        font: style('body').fontFamily === style('html').fontFamily && style('body').fontSize,
+        circle: style('#circle').position,
+      };
+    });
+    await alone.close();
+    return look;
+  };
+  const bare = await save();
+  expect(bare).not.toMatch(/data-theme|blender|Verdana/);
+  expect(await looks(bare)).toEqual({page: 'rgba(0, 0, 0, 0)', font: '16px', circle: 'static'});
+
+  const css = 'body { background: rgb(1, 2, 3); }\n#circle { position: relative; }\n/* </style> */';
+  const source = await editor.openPanel('source');
+  await source.getByRole('combobox', {name: 'file'}).selectOption('style.css');
+  await expect.poll(() => codeText(page)).toBe('');
+  await writeCode(page, () => css);
+  await source.getByRole('button', {name: 'apply changes'}).click();
+  // Without its lid the app looks as the editor does
+  await expect(page.locator('body')).not.toHaveCSS('background-color', 'rgb(1, 2, 3)');
+  const styled = await save();
+  expect(await looks(styled)).toMatchObject({page: 'rgb(1, 2, 3)', circle: 'relative'});
+
+  await editor.load(styled);
+  await editor.openPanel('source');
+  await source.getByRole('combobox', {name: 'file'}).selectOption('style.css');
+  await expect.poll(() => codeText(page)).toContain('#circle { position: relative; }');
+  expect((await save()).match(/<style>\nbody[\s\S]*?<\/style>/)![0]).toBe(
+    styled.match(/<style>\nbody[\s\S]*?<\/style>/)![0]
+  );
 });

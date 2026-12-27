@@ -10,6 +10,8 @@ import {removeItems, rename} from '../state/commands.ts';
 import {inList, openCode, say} from '../state/view.ts';
 import {stop} from '../util.ts';
 import {Grip} from './Grip.tsx';
+import {OnLid} from './Lid.tsx';
+import {hasContent} from './geometry.ts';
 
 /** About this node: what its page says, what its class says if it isn't ours, or what the library says. */
 const describe = (tag: string, element: LiveNode | undefined): NodeInfo => ({
@@ -44,6 +46,7 @@ export function TitleBar({node}: {node: NodeDoc}) {
           {titleOf(node, info)}
         </span>
       )}
+      {hasContent(node) && <OnLid id={node.id} lid={node.lid} />}
       <Controls node={node} element={element} />
     </header>
   );

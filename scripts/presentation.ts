@@ -1,8 +1,9 @@
 // Takes the screenshots of docs/presentation and saves its live demos, all
 // from the running app: npm run dev, then node scripts/presentation.ts
 // (legacy-camdoodle and together were taken by hand.)
-import {writeFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import {chromium, type Locator, type Page} from '@playwright/test';
+import {Editor} from '../tests/editor/editor.ts';
 
 const base = process.env.BASE ?? 'http://localhost:8010/';
 const out = new URL('../docs/presentation/', import.meta.url).pathname;
@@ -10,18 +11,28 @@ const browser = await chromium.launch({
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 
-async function open(hash: string, theme = 'meemoo-2012', size = {width: 1440, height: 900}) {
+async function start(hash: string, theme = 'meemoo-2012', size = {width: 1440, height: 900}) {
   const context = await browser.newContext({
     viewport: size,
     permissions: ['camera'],
     acceptDownloads: true,
   });
-  const page = await context.newPage();
+  const editor = new Editor(await context.newPage());
+  const {page} = editor;
+  page.on('dialog', (dialog) => dialog.accept());
   await page.addInitScript((id) => localStorage.setItem('meemoo.theme', id), theme);
   await page.goto(base + hash);
   await page.waitForTimeout(1200);
-  return page;
+  return editor;
 }
+/** Starts the camera with this button. The first time a person is asked, and the app starts again. */
+async function film(page: Page, button: Locator) {
+  await button.click();
+  await page.waitForTimeout(2500);
+  await button.click();
+  await page.waitForTimeout(700);
+}
+const open = async (...how: Parameters<typeof start>) => (await start(...how)).page;
 const center = async (locator: Locator) => {
   const box = (await locator.boundingBox())!;
   return {x: box.x + box.width / 2, y: box.y + box.height / 2};
@@ -57,14 +68,17 @@ async function look(page: Page, selector: string) {
   await page.mouse.wheel(x - 720, y - 450);
   await page.waitForTimeout(300);
 }
-const middle: Clip = {x: 340, y: 230, width: 760, height: 440};
+/** A box with something of what is beside it. */
+async function around(locator: Locator): Promise<Clip> {
+  const {x, y} = await center(locator);
+  return {x: x - 380, y: y - 260, width: 760, height: 520};
+}
 const tab = (page: Page, name: string) => page.getByRole('button', {name, exact: true});
 
 // The same app in every theme
 for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   const page = await open('#example/camdoodle', theme);
-  await page.getByText('start camera').click();
-  await page.waitForTimeout(700);
+  await film(page, page.getByText('start camera'));
   await page.getByText('Send image').click();
   await page.waitForTimeout(500);
   await page.locator('.canvas').click({position: {x: 5, y: 890}});
@@ -92,23 +106,26 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
 
 // A group, open and closed
 {
-  const page = await open('#example/lissajous');
-  await look(page, '[data-group=sines]');
-  await shoot(page, 'group-closed', middle);
-  await page.locator('[data-group=sines] .expand').click();
+  const page = await open('#example/mirror');
+  await film(page, page.locator('#start button'));
+  await tab(page, 'tidy').click();
+  await page.waitForTimeout(1500);
+  await look(page, '[data-group=kaleidoscope]');
+  await shoot(page, 'group-closed', await around(page.locator('[data-group=kaleidoscope]')));
+  await page.getByRole('button', {name: 'take the lid off kaleidoscope'}).click();
   await page.waitForTimeout(300);
   await tab(page, 'tidy').click();
   await page.waitForTimeout(1500);
-  await look(page, '[data-group=sines]');
-  await shoot(page, 'group-open', middle);
+  await look(page, '[data-group=kaleidoscope]');
+  await shoot(page, 'group-open', await around(page.locator('[data-group=kaleidoscope]')));
   await page.context().close();
 }
 
 // The code of a node, beside it
 {
   const page = await open('#example/hello');
-  await page.getByLabel('controls of circle').click();
-  await page.getByLabel('code of circle').click();
+  await page.locator('[data-node=circle] .node-name').click();
+  await page.getByLabel('take the lid off circle').click();
   await page.locator('.cm-content').waitFor();
   await page.waitForTimeout(500);
   await shoot(page, 'code');
@@ -117,20 +134,15 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
 
 // Before and after tidy: an example, shaken
 {
-  const page = await open('#new');
+  const editor = await start('#new');
+  const {page} = editor;
   const example = await (await fetch(base + 'src/examples/lissajous.html')).text();
   let n = 0;
   const shaken = example.replace(/data-at="[^"]*"/g, () => {
     n++;
     return `data-at="${100 + ((n * 7) % 5) * 330},${200 + ((n * 5) % 4) * 260}"`;
   });
-  await tab(page, 'app').click();
-  await page.locator('input[type=file][accept*=html]').setInputFiles({
-    name: 'x.html',
-    mimeType: 'text/html',
-    buffer: Buffer.from(shaken),
-  });
-  await page.getByRole('button', {name: 'close menu'}).click();
+  await editor.load(shaken);
   await page.waitForTimeout(600);
   await page.locator('.canvas').click({position: {x: 5, y: 890}});
   await page.keyboard.press('f');
@@ -145,51 +157,23 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   await page.context().close();
 }
 
-// Live demos: placed for the slides, then saved with the app's own button
+// Live demos, saved with the app's own button
 const demos: Record<string, string> = {
-  hello: `<mm-graph data-title="Hello">
-    <mm-ui-hslider id="size" value="60" max="140" data-at="20,20" data-size="300,50"></mm-ui-hslider>
-    <mm-image-circle id="circle" x="150" y="150" fill="#29C6AD" data-at="20,80" data-size="300,300"></mm-image-circle>
-    <mm-wire from="size" out="value" to="circle" in="r"></mm-wire></mm-graph>`,
+  hello: await (await fetch(base + 'src/examples/hello.html')).text(),
 };
-{
-  const lissajous = await (await fetch(base + 'src/examples/lissajous.html')).text();
-  const places: Record<string, string> = {
-    draw: 'data-at="20,20" data-size="140,60"',
-    'ratio-x': 'data-at="20,100" data-size="200,50"',
-    'ratio-y': 'data-at="20,160" data-size="200,50"',
-    curve: 'data-at="240,20" data-size="400,400"',
-  };
-  let html = lissajous;
-  for (const [id, place] of Object.entries(places)) {
-    html = html.replace(new RegExp(`(id="${id}"[^>]*?)data-at="[^"]*" data-size="[^"]*"`), `$1${place}`);
-  }
-  // Only the controls and the picture show; the rest goes into the group
-  const inner = ['clock', 'pen', 'paper'].map(
-    (id) => html.match(new RegExp(`\\n\\s*<mm-[\\w-]+ id="${id}"[^>]*></mm-[\\w-]+>`))![0]
-  );
-  for (const node of inner) html = html.replace(node, '');
-  demos.lissajous = html.replace(/(<mm-group[^>]*>)/, `$1${inner.join('')}`);
+demos.lissajous = await (await fetch(base + 'src/examples/lissajous.html')).text();
+// The same app without a look, and with two of its own
+for (const look of ['panel', 'poster']) {
+  const css = await readFile(`${out}looks/${look}.css`, 'utf8');
+  demos[`lissajous-${look}`] = demos.lissajous.replace(/<mm-graph[^>]*>/, `$&<style>${css}</style>`);
 }
 for (const [name, markup] of Object.entries(demos)) {
-  for (const theme of name === 'hello'
-    ? ['meemoo-2012']
-    : ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
-    const page = await open('#new', theme);
-    await tab(page, 'app').click();
-    await page.locator('input[type=file][accept*=html]').setInputFiles({
-      name: 'x.html',
-      mimeType: 'text/html',
-      buffer: Buffer.from(markup),
-    });
-    await page.waitForTimeout(500);
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', {name: 'save as HTML'}).click(),
-    ]);
-    await download.saveAs(`${out}live/${name}${name === 'hello' ? '' : `-${theme}`}.html`);
-    await page.context().close();
-  }
+  const editor = await start('#new');
+  await editor.load(markup);
+  const panel = await editor.openPanel('app');
+  const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+  await writeFile(`${out}live/${name}.html`, data);
+  await editor.page.context().close();
 }
 
 // On a phone

@@ -13,6 +13,7 @@ export default defineConfig({
     include: [
       'elkjs/lib/elk-api.js',
       'codemirror',
+      '@codemirror/lang-css',
       '@codemirror/lang-html',
       '@codemirror/lang-javascript',
       '@codemirror/lint',

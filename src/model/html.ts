@@ -1,14 +1,16 @@
 // HTML is the file format. An app is an <mm-graph> with its nodes, groups and
 // wires, so the same markup runs as a page and opens in the editor.
 //
-// It holds two arrangements, neither of them as CSS. The order of the markup
-// is the list. Places on the canvas are data: data-at="x,y" data-size="w,h",
-// which <mm-graph layout="canvas"> reads where there is room for a canvas.
+// The markup is the lid: <mm-graph layout="lid"> shows what has `lid`, in the
+// order of the markup, and so does every <mm-group> in it. How that looks is
+// the <style> in each. Places in the wiring are data: data-at="x,y"
+// data-size="w,h".
 import {safeDecode} from '../util.ts';
 import {allowedAttributes, isOwnTag, isTag} from './allowed.ts';
 import {baseName, emptyDoc, isPlugged, nextColor, uniqueId, type Doc, type End, type Side} from './doc.ts';
 import {tidyGroups} from './edits.ts';
 import {isGroup, listOf} from './order.ts';
+import {inScope, outOfScope} from './style.ts';
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -31,14 +33,24 @@ const sourceType = 'text/mm-source';
 const round = (n: number) => String(Math.round(n * 10) / 10);
 const pair = (a: number, b: number) => `${round(a)},${round(b)}`;
 
-export function toHtml(doc: Doc, extra: Attributes = {}): string {
+/** "<\/" means the same to CSS, and doesn't end the element. */
+const styleTag = (css: string, pad: string) =>
+  css.trim() && `${pad}<style>\n${css.trim().replace(/<\/(?=style)/gi, '<\\/')}\n</style>\n`;
+const styleIn = (parent: Element) =>
+  [...parent.children]
+    .filter((element) => element.localName === 'style')
+    .map((element) => element.textContent ?? '');
+
+export function toHtml(doc: Doc): string {
   const inGroup = (group: string | undefined, depth: number): string => {
     const pad = '  '.repeat(depth);
     return listOf(doc, group)
       .map((item) => {
         if (!isGroup(item)) {
-          const {id, attrs, x, y, w, h} = item;
-          return pad + tag(item.tag, {id, ...attrs, 'data-at': pair(x, y), 'data-size': pair(w, h)}) + '\n';
+          const {id, attrs, lid, x, y, w, h} = item;
+          return (
+            pad + tag(item.tag, {id, lid, ...attrs, 'data-at': pair(x, y), 'data-size': pair(w, h)}) + '\n'
+          );
         }
         return (
           pad +
@@ -46,8 +58,10 @@ export function toHtml(doc: Doc, extra: Attributes = {}): string {
             'mm-group',
             {
               id: item.id,
+              lid: item.lid,
               label: item.label || undefined,
               collapsed: item.collapsed,
+              'data-size': item.w && item.h ? pair(item.w, item.h) : undefined,
               'data-ports':
                 item.ports
                   .map(({side, node, port, label}) =>
@@ -55,7 +69,10 @@ export function toHtml(doc: Doc, extra: Attributes = {}): string {
                   )
                   .join(' ') || undefined,
             },
-            '\n' + inGroup(item.id, depth + 1) + pad
+            '\n' +
+              (item.style ? styleTag(inScope(item.style), pad + '  ') : '') +
+              inGroup(item.id, depth + 1) +
+              pad
           ) +
           '\n'
         );
@@ -75,19 +92,18 @@ export function toHtml(doc: Doc, extra: Attributes = {}): string {
     ([name, source]) =>
       `  <script type="${sourceType}" data-tag="${escape(name)}">\n${source.trim()}\n</script>\n`
   );
-  const {title, description, author, url, parents} = doc.info;
+  const {title, description, author, url, parents, style} = doc.info;
   return tag(
     'mm-graph',
     {
-      layout: 'canvas',
+      layout: 'lid',
       'data-title': title || undefined,
       'data-description': description || undefined,
       'data-author': author || undefined,
       'data-url': url || undefined,
       'data-parents': parents.join(' ') || undefined,
-      ...extra,
     },
-    '\n' + sources.join('') + inGroup(undefined, 1) + wires.join('')
+    '\n' + styleTag(style, '  ') + sources.join('') + inGroup(undefined, 1) + wires.join('')
   );
 }
 
@@ -114,7 +130,12 @@ export function fromHtml(html: string): Doc {
     author: data.author ?? '',
     url: data.url ?? '',
     parents: data.parents?.split(' ').filter(Boolean) ?? [],
+    style: styleIn(graph)
+      .map((css) => css.trim() + '\n')
+      .join('\n'),
   };
+  // Before there were lids, a collapsed group was hidden and all else showed
+  const hasLids = graph.getAttribute('layout') === 'lid';
   const taken = new Set<string>();
   const claim = (element: Element, fallback: string) => {
     const id = uniqueId(taken, element.id || fallback);
@@ -144,10 +165,15 @@ export function fromHtml(html: string): Doc {
         });
       } else if (name === 'mm-group') {
         const id = claim(element, 'group');
+        const [w, h] = numbers(element.getAttribute('data-size'));
+        const style = styleIn(element).map(outOfScope).join('\n\n');
         doc.groups.push({
           id,
           label: element.getAttribute('label') ?? '',
           collapsed: element.hasAttribute('collapsed'),
+          lid: hasLids ? element.hasAttribute('lid') : !element.hasAttribute('collapsed'),
+          ...(style && {style: style + '\n'}),
+          ...(w && h && {w, h}),
           group,
           order: order++,
           ports: (element.getAttribute('data-ports') ?? '')
@@ -181,6 +207,7 @@ export function fromHtml(html: string): Doc {
           h: h || 210,
           order: order++,
           attrs: allowedAttributes(attrs),
+          lid: !hasLids || element.hasAttribute('lid'),
           group,
         });
       }

@@ -1,15 +1,17 @@
-/* Blender's dark widgets; also part of exported pages */
-[data-theme='blender'] {
-  background: #1d1d1d;
-  color: #e6e6e6;
-  color-scheme: dark;
-  accent-color: #4772b3;
-  font:
-    12px Inter,
-    'DejaVu Sans',
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+/* Blender's dark widgets */
+@scope ([data-theme='blender']) to (.lid > .world, mm-group.closed) {
+  :scope {
+    background: #1d1d1d;
+    color: #e6e6e6;
+    color-scheme: dark;
+    accent-color: #4772b3;
+    font:
+      12px Inter,
+      'DejaVu Sans',
+      'Segoe UI',
+      system-ui,
+      sans-serif;
+  }
 
   :is(button, .button):not(.plain) {
     margin: 0 1px;

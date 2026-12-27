@@ -42,18 +42,21 @@ the last one to apply it wins.
 A flat object, one key per thing, so that people who change different things
 never meet. Anything that keeps such an object equal for everyone will do.
 
-| Key                              | Value                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------- |
-| `node:<id>`                      | `{tag, x, y, w, h, order?, attrs: {name: "text"}, group?}`                |
-| `wire:<id>`                      | `{from: {node, port}, to: {node, port}, color?}`; a loose end is `{x, y}` |
-| `group:<id>`                     | `{label, collapsed, order?, ports: [{side, node, port, label?}], group?}` |
-| `code:<tag>`                     | the module of a node written in this app, for a tag like `my-circle`      |
-| `info:title`, `info:description` | text                                                                      |
+| Key                              | Value                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `node:<id>`                      | `{tag, x, y, w, h, lid?, order?, attrs: {name: "text"}, group?}`                                |
+| `wire:<id>`                      | `{from: {node, port}, to: {node, port}, color?}`; a loose end is `{x, y}`                       |
+| `group:<id>`                     | `{label, collapsed, lid?, style?, w?, h?, order?, ports: [{side, node, port, label?}], group?}` |
+| `code:<tag>`                     | the module of a node written in this app, for a tag like `my-circle`                            |
+| `info:title`, `info:description` | text                                                                                            |
+| `info:style`                     | the app's own CSS, for its lid                                                                  |
 
+- `lid: false` keeps something off the lid of its group or the app: it runs out of sight. A
+  `style` is CSS for the lid of that group.
 - Tags are the file names in `elements/nodes/`; each file declares its ports.
   Attribute names are kebab-case (`translate-x`), port names in wires are not
   (`translateX`).
-- `x`, `y` place the content. Inputs stack above it, about 18 px each, outputs below.
+- `x`, `y` place the content. Inputs and outputs stack above it, about 18 px each; below is room for the screw, 28 px.
 - `order` is the place in the list, which some people look at instead of the canvas: any
   number, lowest first. Without one a node goes to the end.
 - How to write a node: `elements.md`. A `code:` module imports built-in ones

@@ -1,11 +1,25 @@
 import {useEffect, useLayoutEffect, useRef} from 'preact/hooks';
 import {tidy} from '../layout/tidy.ts';
-import {doc, hidden, markSaved} from '../state/document.ts';
-import {inList, opened, openFile, panel, quickAdd, session, viewport} from '../state/view.ts';
+import {doc, markSaved} from '../state/document.ts';
+import {
+  elsewhere,
+  hidden,
+  inList,
+  lidOn,
+  opened,
+  openFile,
+  panel,
+  quickAdd,
+  session,
+  viewport,
+  within,
+} from '../state/view.ts';
 import {classes, stop} from '../util.ts';
+import {BorderPorts} from './BorderPorts.tsx';
 import {GroupBox, GroupFrames} from './Groups.tsx';
 import {LooseEnds} from './LooseEnds.tsx';
-import {NodeBox} from './NodeBox.tsx';
+import {LidStyles} from './Lid.tsx';
+import {Nodes} from './Nodes.tsx';
 import {Pointers} from './People.tsx';
 import {PortPopover} from './Popover.tsx';
 import {QuickAdd} from './QuickAdd.tsx';
@@ -22,6 +36,7 @@ import {wireDrag} from './wiring.ts';
 
 export function Canvas() {
   const ref = useRef<HTMLDivElement>(null);
+  const graph = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     const canvas = (canvasRef.current = ref.current!);
@@ -66,29 +81,32 @@ export function Canvas() {
   useWheel(ref);
 
   const {x, y, zoom} = viewport.value;
-  const {nodes, groups, wires} = doc.value;
+  const {groups, wires} = doc.value;
+  const lid = lidOn.value;
   const area = marquee.value;
   return (
     <div
       ref={ref}
       class={classes(
         'canvas',
-        inList.value && 'list',
+        lid ? 'lid' : inList.value && 'list',
+        within.value && 'inside',
         held.value && 'reordering',
         gesture.value && 'gesturing',
         wireDrag.value && 'wiring'
       )}
-      style={{backgroundPosition: `${x}px ${y}px`}}
+      style={lid ? undefined : {backgroundPosition: `${x}px ${y}px`}}
       onPointerDownCapture={(event) => {
+        if (lid) return;
         trackTouch(event);
         startImageDrag(event);
       }}
       onPointerMoveCapture={trackTouch}
       onPointerUpCapture={trackTouch}
       onPointerCancelCapture={trackTouch}
-      onPointerDown={pressCanvas}
+      onPointerDown={(event) => lid || pressCanvas(event)}
       onDblClick={(event) => {
-        if (inList.peek()) return;
+        if (lid || inList.peek()) return;
         if ((event.target as Element).closest('.node, .loose, .popover, .quick-add, .group-title')) return;
         quickAdd.value = toCanvas(event);
       }}
@@ -98,32 +116,47 @@ export function Canvas() {
       <div
         class="world"
         style={
-          inList.value
-            ? {height: `${list.value.height}px`}
-            : {transform: `translate(${x}px, ${y}px) scale(${zoom})`}
+          lid
+            ? undefined
+            : inList.value
+              ? {height: `${list.value.height}px`}
+              : {transform: `translate(${x}px, ${y}px) scale(${zoom})`}
         }
       >
-        <GroupFrames />
-        <Wires />
+        {!lid && <GroupFrames />}
+        {!lid && <Wires />}
+        {!lid && <BorderPorts />}
+        {/* Before the nodes: the lid of a closed box is among those, and lies on it */}
+        {!lid &&
+          groups
+            .filter(({id, collapsed}) => collapsed && !hidden.value.has(id) && !elsewhere.value.has(id))
+            .map((group) => <GroupBox key={group.id} group={group} />)}
         {/* A new session means new elements, even where ids are the same */}
-        <mm-graph key={session.value} class="nodes" data-url={doc.value.info.url || undefined}>
-          {nodes.map((node) => (
-            <NodeBox key={node.id} node={node} />
-          ))}
-          <LiveWires wires={wires} />
+        <mm-graph
+          key={session.value}
+          ref={graph}
+          class="nodes"
+          layout={lid ? 'lid' : undefined}
+          data-url={doc.value.info.url || undefined}
+        >
+          <Nodes root={graph} />
+          {/* The nodes are put in beside these, not by Preact */}
+          <div hidden>
+            <LiveWires wires={wires} />
+          </div>
         </mm-graph>
-        {groups
-          .filter((group) => group.collapsed && !hidden.value.has(group.id))
-          .map((group) => (
-            <GroupBox key={group.id} group={group} />
-          ))}
-        {inList.value && <AddHere />}
-        <LooseEnds />
-        <Pointers />
-        <WirePreview />
-        <PortPopover />
-        <QuickAdd />
-        {area && <div class="marquee" style={placed(area)} />}
+        <LidStyles />
+        {!lid && (
+          <>
+            {inList.value && <AddHere />}
+            <LooseEnds />
+            <Pointers />
+            <WirePreview />
+            <PortPopover />
+            <QuickAdd />
+            {area && <div class="marquee" style={placed(area)} />}
+          </>
+        )}
       </div>
     </div>
   );

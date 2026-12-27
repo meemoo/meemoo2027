@@ -10,9 +10,9 @@ import {
   ungroupSelected,
 } from './state/commands.ts';
 import {redo, undo} from './state/document.ts';
-import {inList, popover, quickAdd, select, selection} from './state/view.ts';
+import {inList, lidOn, path, popover, within, quickAdd, select, selection, setLid} from './state/view.ts';
 import {saveApp} from './storage/apps.ts';
-import {fit, reveal, showAs} from './view/camera.ts';
+import {fit, goInto, reveal, showAs} from './view/camera.ts';
 
 /** Typing, or text selected in a panel, keeps its own keys. */
 const isEditing = (event: Event) =>
@@ -21,6 +21,11 @@ const isEditing = (event: Event) =>
       'input:not([type=checkbox], [type=radio], [type=range], [type=color]), textarea, select, [contenteditable]'
     )
   );
+
+/** To the box around this one. */
+const goOut = () => {
+  if (within.peek()) goInto(path.peek().at(-2)?.id ?? null);
+};
 
 window.addEventListener('keydown', (event) => {
   // An app's own keys come first: a button may be on "l"
@@ -40,12 +45,16 @@ window.addEventListener('keydown', (event) => {
   if (command) {
     if (key === 'z') run(event.shiftKey ? redo : undo);
     else if (key === 'y') run(redo);
+    else if (lidOn.peek()) return;
     else if (key === 'a') run(selectAll);
     else if (key === 'g') run(event.shiftKey ? ungroupSelected : groupSelected);
     else if (key === 'd') run(() => paste(copyText()));
     return;
   }
   if (event.altKey) return;
+  if (key === 'b') return setLid(!lidOn.peek());
+  // The other keys are for the wiring
+  if (lidOn.peek()) return key === 'escape' ? goOut() : undefined;
   if (inList.peek() && event.key.startsWith('Arrow')) {
     // Without a selection they scroll
     const by = {ArrowUp: -1, ArrowDown: 1}[event.key] as 1 | -1 | undefined;
@@ -61,9 +70,12 @@ window.addEventListener('keydown', (event) => {
     case 'Backspace':
       return run(removeSelected);
     case 'Escape':
-      popover.value = null;
-      quickAdd.value = null;
-      return select([]);
+      if (popover.peek() || quickAdd.peek() || selection.peek().size) {
+        popover.value = null;
+        quickAdd.value = null;
+        return select([]);
+      }
+      return goOut();
     case 'ArrowLeft':
       return run(() => nudge(-step, 0));
     case 'ArrowRight':
@@ -84,7 +96,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('copy', (event) => copy(event));
 window.addEventListener('cut', (event) => copy(event) && removeSelected());
 window.addEventListener('paste', (event) => {
-  if (isEditing(event)) return;
+  if (lidOn.peek() || isEditing(event)) return;
   if (paste(event.clipboardData?.getData('text/plain') ?? '')) event.preventDefault();
 });
 

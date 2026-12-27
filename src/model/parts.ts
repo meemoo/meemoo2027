@@ -2,6 +2,7 @@
 import {allIds, freshId, isPlugged, membersOf, wireId, type Doc, type End} from './doc.ts';
 import {putWire, tidyGroups} from './edits.ts';
 import {lastOrder} from './order.ts';
+import {renameIn} from './style.ts';
 import {neededSources, ownTag, retag} from './sources.ts';
 
 /** The part of a document that copying takes: chosen nodes, groups, wires between them. */
@@ -53,8 +54,8 @@ function freeTags(doc: Doc, part: Doc): Doc {
   return {...part, nodes, sources};
 }
 
-/** Adds another document's content, with new ids where they clash. */
-export function merge(doc: Doc, part: Doc, dx = 0, dy = 0): {doc: Doc; ids: string[]} {
+/** Adds another document's content, into a group or not, with new ids where they clash. */
+export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc: Doc; ids: string[]} {
   part = freeTags(doc, part);
   const names = new Map<string, string>();
   const taken = new Set(allIds(doc));
@@ -66,7 +67,7 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0): {doc: Doc; ids: stri
   // In the list, after everything that is there
   const shift = lastOrder(doc) - Math.min(0, ...[...part.nodes, ...part.groups].map((item) => item.order));
   const rename = (id: string) => names.get(id) ?? id;
-  const group = (id?: string) => (id ? rename(id) : undefined);
+  const group = (id?: string) => (id ? rename(id) : into);
   const end = (value: End): End =>
     isPlugged(value) ? {...value, node: rename(value.node)} : {x: value.x + dx, y: value.y + dy};
   let next: Doc = {
@@ -91,6 +92,7 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0): {doc: Doc; ids: stri
         group: group(item.group),
         order: item.order + shift,
         ports: item.ports.map((port) => ({...port, node: rename(port.node)})),
+        ...(item.style && {style: renameIn(item.style, rename)}),
       })),
     ],
   };

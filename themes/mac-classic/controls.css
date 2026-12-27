@@ -1,13 +1,15 @@
-/* System 7 controls, black and white; also part of exported pages */
-[data-theme='mac-classic'] {
-  background: #fff;
-  color: #000;
-  accent-color: #000;
-  font:
-    11px Geneva,
-    'DejaVu Sans',
-    Verdana,
-    sans-serif;
+/* System 7 controls, black and white */
+@scope ([data-theme='mac-classic']) to (.lid > .world, mm-group.closed) {
+  :scope {
+    background: #fff;
+    color: #000;
+    accent-color: #000;
+    font:
+      11px Geneva,
+      'DejaVu Sans',
+      Verdana,
+      sans-serif;
+  }
 
   :is(button, .button, select):not(.plain) {
     margin: 0 2px;

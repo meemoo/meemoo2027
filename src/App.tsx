@@ -1,5 +1,6 @@
 import {Message, Panels} from './panels/Panels.tsx';
 import {Canvas} from './view/Canvas.tsx';
+import {Path, WindowScrew} from './view/Lid.tsx';
 import {Everyone} from './view/People.tsx';
 import {wireColors} from './model/doc.ts';
 
@@ -15,6 +16,8 @@ export const App = () => (
       </a>
     </footer>
     <Canvas />
+    <Path />
+    <WindowScrew />
     <Panels />
     <Everyone />
     <Message />

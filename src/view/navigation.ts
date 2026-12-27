@@ -2,7 +2,7 @@
 import {signal} from '@preact/signals';
 import {useEffect} from 'preact/hooks';
 import type {RefObject} from 'preact';
-import {inList, popover, quickAdd, select, viewport, selection} from '../state/view.ts';
+import {inList, lidOn, popover, quickAdd, select, viewport, selection} from '../state/view.ts';
 import {toCanvas, zoomAt} from './camera.ts';
 import {overlaps, type Rect, boxes} from './geometry.ts';
 import {startDrag, tap} from './gestures.ts';
@@ -109,7 +109,7 @@ export function useWheel(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const canvas = ref.current!;
     const wheel = (event: WheelEvent) => {
-      if (inList.peek()) return;
+      if (lidOn.peek() || inList.peek()) return;
       if (event.ctrlKey || event.metaKey) {
         event.preventDefault();
         zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : 0.01)));

@@ -1,0 +1,411 @@
+// The lid and the wiring are two looks at the same running elements. Also run
+// in Firefox and WebKit: see playwright.config.ts.
+import type {Page} from '@playwright/test';
+import {app, codeText, Editor, expect, node, test, wire} from './editor.ts';
+
+const css = `body { background: rgb(1, 2, 3); }
+mm-graph { gap: 30px; }
+#shoot { width: 90px; height: 90px; }
+#shoot button { border-radius: 50%; color: rgb(9, 8, 7); }`;
+const film = app(
+  `<style>${css}</style>`,
+  node('mm-image-cam', 'cam', 0, 0, 'width="80" height="60"', 260, 260),
+  node('mm-ui-button', 'shoot', -400, 0, 'label="shoot"', 160, 50),
+  node('mm-variable-animation', 'film', 400, 0, '', 260, 300),
+  wire('shoot', 'bang', 'cam', 'send'),
+  wire('cam', 'image', 'film', 'push')
+);
+
+/** A drawn camera, the same in every browser, that counts how often it is started. */
+const fakeCamera = (page: Page) =>
+  page.addInitScript(() => {
+    const state = ((window as any).camera = {started: 0});
+    const devices = {
+      async getUserMedia() {
+        state.started++;
+        const canvas = document.createElement('canvas');
+        [canvas.width, canvas.height] = [80, 60];
+        const context = canvas.getContext('2d')!;
+        setInterval(() => {
+          context.fillStyle = `hsl(${performance.now() % 360} 90% 50%)`;
+          context.fillRect(0, 0, 80, 60);
+        }, 30);
+        return canvas.captureStream(30);
+      },
+      enumerateDevices: async () => [],
+    };
+    Object.defineProperty(navigator, 'mediaDevices', {value: devices, configurable: true});
+  });
+
+async function openFilm(editor: Editor) {
+  await fakeCamera(editor.page);
+  await editor.load(film);
+  const {page} = editor;
+  await page.evaluate(async () => {
+    await Promise.all(
+      ['mm-image-cam', 'mm-variable-animation'].map((tag) => customElements.whenDefined(tag))
+    );
+    const element = (id: string) => document.getElementById(id) as any;
+    (window as any).before = {cam: element('cam'), film: element('film')};
+    element('cam').start();
+  });
+  await expect.poll(() => running(page)).toMatchObject({started: 1, plays: true});
+}
+
+/** What must not change, whatever the view or the group. */
+const running = (page: Page) =>
+  page.evaluate(async () => {
+    const {before, camera} = window as any;
+    const cam = document.getElementById('cam') as any;
+    const film = document.getElementById('film') as any;
+    const from = cam.video.currentTime;
+    await new Promise((done) => setTimeout(done, 250));
+    return {
+      same: cam === before.cam && film === before.film,
+      started: camera.started,
+      plays: cam.video.currentTime > from,
+      frames: film.animation.length,
+    };
+  });
+
+const takeOff = (editor: Editor) => editor.page.getByRole('button', {name: 'take the lid off', exact: true});
+const putOn = (editor: Editor) => editor.page.getByRole('button', {name: 'put the lid on', exact: true});
+
+test('the lid and the wiring show the same running camera [lid]', async ({editor}) => {
+  const {page} = editor;
+  await openFilm(editor);
+  const shoot = page.locator('#shoot button');
+  await shoot.click();
+  await expect.poll(() => running(page)).toEqual({same: true, started: 1, plays: true, frames: 1});
+
+  await putOn(editor).click();
+  await expect(page.locator('.node-title').first()).toBeHidden();
+  await expect(page.locator('.wires')).toHaveCount(0);
+  await expect(shoot).toBeVisible();
+  await shoot.click();
+  expect(await running(page)).toEqual({same: true, started: 1, plays: true, frames: 2});
+
+  await takeOff(editor).click();
+  await expect(editor.title('cam')).toBeVisible();
+  await expect.poll(() => editor.statuses()).toEqual(['connected', 'connected']);
+  await shoot.click();
+  expect(await running(page)).toEqual({same: true, started: 1, plays: true, frames: 3});
+});
+
+test('a group is nested in the page, and what goes into it runs on [lid] [group-make]', async ({
+  editor,
+  browserName,
+}) => {
+  const {page} = editor;
+  await openFilm(editor);
+  await page.locator('#shoot button').click();
+  const nested = () => page.locator('mm-group #cam').count();
+  expect(await nested()).toBe(0);
+  await editor.select('cam');
+  await editor.select('film', {modifiers: ['Shift']});
+  await page.keyboard.press('ControlOrMeta+g');
+  await expect.poll(nested).toBe(1);
+  // Safari has no moveBefore(): there the camera starts again, and the frames stay
+  const moved = browserName === 'webkit' ? 2 : 1;
+  await expect.poll(() => running(page)).toEqual({same: true, started: moved, plays: true, frames: 1});
+  await expect.poll(() => editor.statuses()).toEqual(['connected', 'connected']);
+
+  // A group in a group
+  await editor.select('shoot');
+  await page.locator('.group-title').click({modifiers: ['Shift'], position: {x: 200, y: 10}});
+  await page.keyboard.press('ControlOrMeta+g');
+  await expect(page.locator('mm-group mm-group #cam')).toHaveCount(1);
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(nested).toBe(0);
+  await expect(page.locator('mm-group')).toHaveCount(0);
+  await page.locator('#shoot button').click();
+  await expect.poll(() => running(page)).toMatchObject({same: true, plays: true, frames: 2});
+});
+
+test("on the lid the app's style rules, and the theme does not [lid] [app-style]", async ({editor}) => {
+  const {page} = editor;
+  await page.addInitScript(() => localStorage.setItem('meemoo.theme', 'blender'));
+  await editor.load(film);
+  const button = page.locator('#shoot button');
+  const canvas = page.locator('.canvas');
+  await expect(button).toHaveCSS('background-color', 'rgb(84, 84, 84)');
+  await putOn(editor).click();
+  await expect(canvas).toHaveCSS('background-color', 'rgb(1, 2, 3)');
+  await expect(button).toHaveCSS('border-radius', '50%');
+  await expect(button).toHaveCSS('color', 'rgb(9, 8, 7)');
+  await expect(button).not.toHaveCSS('background-color', 'rgb(84, 84, 84)');
+  // One below the other, with the app's own gap between them
+  const [cam, shoot] = [
+    (await page.locator('#cam').boundingBox())!,
+    (await page.locator('#shoot').boundingBox())!,
+  ];
+  expect(shoot.x).toBe(cam.x);
+  expect(shoot.y).toBeCloseTo(cam.y + cam.height + 30, 0);
+  expect([shoot.width, shoot.height]).toEqual([90, 90]);
+  // The editor's own panels keep theirs
+  const panel = await editor.openPanel('view');
+  await expect(panel.getByRole('button', {name: 'undo'})).toHaveCSS('background-color', 'rgb(84, 84, 84)');
+  await takeOff(editor).click();
+  await expect(canvas).not.toHaveCSS('background-color', 'rgb(1, 2, 3)');
+  await expect(button).toHaveCSS('background-color', 'rgb(84, 84, 84)');
+});
+
+test('with the lid on, keys and presses do not change the wiring [lid]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(film);
+  await editor.select('film');
+  await page.keyboard.press('b');
+  await expect(takeOff(editor)).toBeVisible();
+  await page.locator('#film').click({position: {x: 5, y: 5}});
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('b');
+  await expect(putOn(editor)).toBeVisible();
+  await expect(editor.nodes()).toHaveCount(3);
+  await expect(page.locator('.node.selected')).toHaveCount(0);
+});
+
+/** Ids of what shows, from top to bottom. */
+const shown = (page: Page) =>
+  page.locator('mm-graph').evaluate((graph) =>
+    [...graph.querySelectorAll('[id]')]
+      .filter((element) => /^(mm|my)-/.test(element.localName) && element.getClientRects().length)
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+      .map((element) => element.id)
+  );
+const inPage = async (editor: Editor, browser: import('@playwright/test').Browser) => {
+  const panel = await editor.openPanel('app');
+  const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+  const page = await browser.newPage();
+  await page.setContent(data.toString());
+  await page.waitForFunction(() => customElements.get('mm-graph'));
+  return {page, html: data.toString()};
+};
+const boxes = `<mm-graph layout="lid" data-title="Test">
+  <mm-ui-button id="go" lid label="go" data-at="0,0" data-size="160,50"></mm-ui-button>
+  <mm-group id="machine" label="machine" lid>
+    <style>@scope {
+:scope { background: rgb(1, 1, 1); }
+mm-image-circle { opacity: 0.5; }
+}</style>
+    <mm-ui-hslider id="size" lid value="40" max="100" data-at="300,0" data-size="220,50"></mm-ui-hslider>
+    <mm-image-circle id="inner" lid data-at="600,0" data-size="200,150"></mm-image-circle>
+    <mm-util-relay id="wheel" data-at="300,300" data-size="160,30"></mm-util-relay>
+  </mm-group>
+  <mm-image-circle id="outer" lid data-at="900,0" data-size="200,150"></mm-image-circle>
+  <mm-wire from="size" out="value" to="outer" in="r"></mm-wire>
+</mm-graph>`;
+
+test('each box says what is on its lid, here and in the saved page [lid] [export-html]', async ({
+  editor,
+  browser,
+}) => {
+  const {page} = editor;
+  await editor.load(boxes);
+  const onLid = (id: string) => page.getByRole('button', {name: `${id} on the lid`, exact: true});
+  await expect(onLid('size')).toHaveAttribute('aria-pressed', 'true');
+  await expect(onLid('wheel')).toHaveAttribute('aria-pressed', 'false');
+  await onLid('inner').click();
+  await putOn(editor).click();
+  await expect.poll(() => shown(page)).toEqual(['go', 'machine', 'size', 'outer']);
+  // What is off the lid works on
+  await page.getByRole('slider').fill('77');
+  await expect(page.locator('#outer')).toHaveJSProperty('values.r', 77);
+  const saved = await inPage(editor, browser);
+  await expect.poll(() => shown(saved.page)).toEqual(['go', 'machine', 'size', 'outer']);
+  expect(saved.html).toMatch(/<mm-image-circle id="inner" data-at/);
+  await saved.page.close();
+
+  // A box off the lid takes all along that is in it, and is collapsed or not as before
+  await takeOff(editor).click();
+  await onLid('machine').click();
+  await page.getByRole('button', {name: 'put the lid on machine'}).click();
+  await expect(onLid('machine')).toHaveAttribute('aria-pressed', 'false');
+  await onLid('machine').click();
+  await putOn(editor).click();
+  await expect.poll(() => shown(page)).toEqual(['go', 'machine', 'size', 'outer']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => shown(page)).toEqual(['go', 'outer']);
+});
+
+test('the style of a box stays in it, here and in the saved page [lid] [app-style]', async ({
+  editor,
+  browser,
+}) => {
+  const {page} = editor;
+  await editor.load(boxes);
+  const looks = (at: Page) =>
+    at.locator('mm-graph').evaluate((graph) => {
+      const of = (id: string) => getComputedStyle(graph.querySelector('#' + id)!);
+      return [of('machine').backgroundColor, of('inner').opacity, of('outer').opacity, of('size').color];
+    });
+  const panel = await editor.openPanel('source');
+  await panel.getByRole('combobox', {name: 'file'}).selectOption({label: 'machine (style.css)'});
+  await expect.poll(() => codeText(page)).toContain('opacity: 0.5');
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' #size, #outer { color: rgb(7, 7, 7); }');
+  await panel.getByRole('button', {name: 'apply changes'}).click();
+  await panel.getByRole('button', {name: 'show the lid'}).click();
+  const styled = ['rgb(1, 1, 1)', '0.5', '1', 'rgb(7, 7, 7)'];
+  await expect.poll(() => looks(page)).toEqual(styled);
+  await expect(page.locator('#outer')).not.toHaveCSS('color', 'rgb(7, 7, 7)');
+  const saved = await inPage(editor, browser);
+  await expect.poll(() => looks(saved.page)).toEqual(styled);
+  await saved.page.close();
+  // The file opens again as it was, and names stay together
+  await editor.load(saved.html);
+  await editor.title('inner').dblclick();
+  await page.getByRole('textbox', {name: 'node name'}).fill('eye');
+  await page.keyboard.press('Enter');
+  await editor.title('size').dblclick();
+  await page.getByRole('textbox', {name: 'node name'}).fill('width');
+  await page.keyboard.press('Enter');
+  await editor.openPanel('source');
+  await expect.poll(() => codeText(page)).toContain('#width, #outer { color');
+});
+
+test('apps from before there were lids show what they did [lid] [export-reopen]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(
+    boxes
+      .replace(' layout="lid"', ' layout="canvas"')
+      .replaceAll(' lid', '')
+      .replace('label="machine"', 'label="machine" collapsed')
+  );
+  await putOn(editor).click();
+  await expect.poll(() => shown(page)).toEqual(['go', 'outer']);
+});
+
+test('the screw of a saved page opens it in the editor [page-screw]', async ({editor, context}) => {
+  await editor.load(boxes);
+  const panel = await editor.openPanel('app');
+  const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+  const page = await context.newPage();
+  // Some other site
+  await page.route('https://somewhere.example/', (route) =>
+    route.fulfill({contentType: 'text/html', body: data.toString()})
+  );
+  await page.goto('https://somewhere.example/');
+  const [opened] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('link', {name: 'take the lid off'}).click(),
+  ]);
+  const other = new Editor(opened);
+  await expect(other.nodes()).toHaveCount(5);
+  await expect.poll(() => other.statuses()).toEqual(['connected']);
+  await expect(putOn(other)).toBeVisible();
+  expect(await opened.evaluate(() => window.opener)).toBeNull();
+});
+
+const screwOf = (editor: Editor, label: string) =>
+  editor.page.getByRole('button', {name: `take the lid off ${label}`, exact: true});
+const holeOf = (editor: Editor, label: string) =>
+  editor.page.getByRole('button', {name: `put the lid on ${label}`, exact: true});
+
+test('a closed box shows its lid, and its screw opens it where it stands [box-open] [group-collapse]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  await page.addInitScript(() => localStorage.setItem('meemoo.theme', 'blender'));
+  await editor.load(boxes);
+  await expect(editor.title('size')).toBeVisible();
+  await page.evaluate(() => ((window as any).slider = document.querySelector('#size')));
+  await holeOf(editor, 'machine').click();
+  await expect(editor.title('size')).toBeHidden();
+  // Only what is on its lid, with its style and not the theme's
+  await expect(page.locator('#size input')).toBeVisible();
+  await expect(page.locator('#wheel')).toBeHidden();
+  await expect(page.locator('#inner')).toHaveCSS('opacity', '0.5');
+  await expect(page.locator('#machine')).toHaveCSS('background-color', 'rgb(1, 1, 1)');
+  // It lies on the plate, above the screw
+  const [plate, lid, screw] = await Promise.all(
+    [page.locator('.plate'), page.locator('#machine'), screwOf(editor, 'machine')].map(
+      async (item) => (await item.boundingBox())!
+    )
+  );
+  expect(lid.x).toBeCloseTo(plate.x, 0);
+  expect(lid.width).toBeCloseTo(plate.width, 0);
+  expect(screw.y).toBeGreaterThanOrEqual(lid.y + lid.height);
+  // And it works
+  await page.locator('#size input').fill('66');
+  await expect(page.locator('#outer')).toHaveJSProperty('values.r', 66);
+  await page.locator('#inner').click();
+  await expect(page.locator('.group-box.selected')).toHaveCount(1);
+  await screwOf(editor, 'machine').click();
+  await expect(editor.title('wheel')).toBeVisible();
+  await expect(page.locator('#machine')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await page.evaluate(() => (window as any).slider === document.querySelector('#size'))).toBe(true);
+});
+
+test('going into a box shows only that, with its ports at the sides, and a path back [box-inside]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  await editor.load(
+    boxes
+      .replace('<mm-ui-hslider id="size"', '<mm-group id="core" label="core" lid><mm-ui-hslider id="size"')
+      .replace('</mm-ui-hslider>', '</mm-ui-hslider></mm-group>')
+      .replace(
+        '  </mm-group>\n  <mm-image',
+        '  </mm-group>\n  <mm-wire from="go" out="bang" to="inner" in="send"></mm-wire><mm-image'
+      )
+  );
+  const steps = page.getByRole('navigation', {name: 'boxes around this one'}).getByRole('button');
+  await page.getByRole('button', {name: 'go into machine'}).click();
+  await expect(steps).toHaveText(['Test', 'machine']);
+  await expect(editor.title('wheel')).toBeVisible();
+  await expect(editor.title('go')).toBeHidden();
+  await expect(editor.title('outer')).toBeHidden();
+  await expect(page.locator('.border-in')).toHaveText(['send']);
+  await expect(page.locator('.border-out')).toHaveText(['value']);
+  await expect(editor.wires()).toHaveCount(2);
+  await expect.poll(() => editor.statuses()).toEqual(['connected', 'connected']);
+
+  // What is added belongs to the box
+  const library = await editor.openPanel('library');
+  await library.getByRole('textbox', {name: 'search or url'}).fill('checkbox');
+  await library.getByRole('button', {name: 'checkbox', exact: true}).click();
+  await editor.closePanel();
+  await expect(page.locator('mm-group#machine > .place mm-ui-checkbox')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  // Its lid alone, and the lid of what is in it
+  await putOn(editor).click();
+  await expect.poll(() => shown(page)).toEqual(['machine', 'core', 'size', 'inner', 'checkbox']);
+  await takeOff(editor).click();
+  await page.getByRole('button', {name: 'go into core'}).click();
+  await expect(steps).toHaveText(['Test', 'machine', 'core']);
+  await expect(editor.title('inner')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(steps).toHaveText(['Test', 'machine']);
+  await steps.first().click();
+  await expect(steps).toHaveCount(0);
+  await expect(editor.title('go')).toBeVisible();
+});
+
+test('a box in the list opens and is gone into the same way [box-inside] [list]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(boxes);
+  await page.keyboard.press('v');
+  await holeOf(editor, 'machine').click();
+  await expect(page.locator('#size input')).toBeVisible();
+  await page.getByRole('button', {name: 'go into machine'}).click();
+  await expect(editor.title('size')).toBeVisible();
+  await expect(editor.title('go')).toBeHidden();
+  const path = (await page.getByRole('navigation', {name: 'boxes around this one'}).boundingBox())!;
+  const first = (await editor.box('size').boundingBox())!;
+  expect(first.y).toBeGreaterThan(path.y + path.height);
+});
+
+test('the lid of a node comes off to its code [node-code] [box-open]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(boxes);
+  await editor.select('outer');
+  await screwOf(editor, 'outer').click();
+  await expect.poll(() => codeText(page)).toContain("MmImageCircle.define('mm-image-circle')");
+  await holeOf(editor, 'outer').click();
+  await expect(page.locator('.menu-source')).toHaveCount(0);
+});

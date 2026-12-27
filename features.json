@@ -53,7 +53,7 @@
     {
       "id": "themes",
       "title": "Themes",
-      "about": "Looks of the editor and of controls."
+      "about": "Looks of the editor, each person's own choice. Apps have their own style."
     },
     {
       "id": "quality",
@@ -780,7 +780,7 @@
       "area": "runtime",
       "id": "export-html",
       "title": "Save as one HTML page",
-      "about": "The page runs by itself: a canvas where there is room, a list on a phone. \"Run as page\" previews it.",
+      "about": "The page runs by itself, and shows what is on the lid. \"Run as page\" previews it.",
       "status": "done",
       "since": "1.0",
       "code": [
@@ -790,6 +790,57 @@
         "src/export/download.ts",
         "src/model/html.ts"
       ]
+    },
+    {
+      "area": "runtime",
+      "id": "app-style",
+      "title": "An app has its own look",
+      "about": "CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/panels/SourcePanel.tsx", "src/export/standalone.ts", "src/model/html.ts"]
+    },
+    {
+      "area": "canvas",
+      "id": "lid",
+      "title": "Lid on, lid off",
+      "about": "One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own.",
+      "status": "done",
+      "since": "1.0",
+      "code": [
+        "src/view/Lid.tsx",
+        "src/view/Nodes.tsx",
+        "src/model/style.ts",
+        "elements/mm-graph.js",
+        "themes/base/lid.css"
+      ]
+    },
+    {
+      "area": "canvas",
+      "id": "box-open",
+      "title": "Take the lid off a box",
+      "about": "Closed, a group shows its lid, working. Its screw opens it where it stands; the empty hole closes it. The mark beside a screw says what is inside: wiring, or code.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/Screw.tsx", "src/view/Groups.tsx", "src/view/Nodes.tsx", "src/view/NodeBox.tsx"]
+    },
+    {
+      "area": "canvas",
+      "id": "box-inside",
+      "title": "Go into a box",
+      "about": "The window becomes that box, with its ports at the sides. A path and Escape lead back.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/state/view.ts", "src/view/camera.ts", "src/view/Lid.tsx", "src/view/BorderPorts.tsx"]
+    },
+    {
+      "area": "runtime",
+      "id": "page-screw",
+      "title": "The screw of a saved page",
+      "about": "It opens the page's app in the editor, its lid off: view source for everyone. The app's CSS can hide it.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/mm-screw.js", "src/shell/fromPage.ts"]
     },
     {
       "area": "runtime",

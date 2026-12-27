@@ -243,10 +243,6 @@
     border-bottom: 1px solid #000;
     font: bold 12px var(--chicago);
   }
-  .collapse {
-    padding: 0 3px;
-    border: 0;
-  }
 
   /* menu bar, and the panel as a window */
   .panel:not(.open) .panel-tabs {

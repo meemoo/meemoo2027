@@ -42,7 +42,7 @@
   user-select: text;
   -webkit-user-select: text;
 }
-.node-host > * {
+.node:not(.bare) .node-host > * {
   min-height: 100%;
 }
 .node-problem.node-problem {
@@ -61,7 +61,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.node-host > :is(mm-ui-button, mm-iframe, mm-ui-xy, mm-ui-textarea) {
+.node:not(.bare) .node-host > :is(mm-ui-button, mm-iframe, mm-ui-xy, mm-ui-textarea) {
   height: 100%;
 }
 .resize {
@@ -71,10 +71,6 @@
   margin: -14px 0 0 -14px;
   cursor: nwse-resize;
   touch-action: none;
-}
-.group-box .expand {
-  width: 100%;
-  height: 100%;
 }
 .image-over {
   outline: 3px dashed currentColor;

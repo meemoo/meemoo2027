@@ -1,16 +1,18 @@
-/* Windows Me controls: two-pixel bevels; also part of exported pages */
-[data-theme='windows-me'] {
-  --face: #d4d0c8;
-  --raised: inset -1px -1px #404040, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #ece9e2;
-  --sunken: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #ece9e2, inset 2px 2px #404040;
-  background: #d4d0c8;
-  color: #000;
-  font:
-    11px 'Pixelated MS Sans Serif',
-    Tahoma,
-    'MS Sans Serif',
-    Arial,
-    sans-serif;
+/* Windows Me controls: two-pixel bevels */
+@scope ([data-theme='windows-me']) to (.lid > .world, mm-group.closed) {
+  :scope {
+    --face: #d4d0c8;
+    --raised: inset -1px -1px #404040, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #ece9e2;
+    --sunken: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #ece9e2, inset 2px 2px #404040;
+    background: #d4d0c8;
+    color: #000;
+    font:
+      11px 'Pixelated MS Sans Serif',
+      Tahoma,
+      'MS Sans Serif',
+      Arial,
+      sans-serif;
+  }
 
   :is(button, .button):not(.plain) {
     margin: 0 1px;

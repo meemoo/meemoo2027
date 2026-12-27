@@ -27,7 +27,7 @@ export function InfoField({
   big,
   transform = (text) => text,
 }: {
-  name: keyof Omit<Info, 'parents'>;
+  name: keyof Omit<Info, 'parents' | 'style'>;
   label: string;
   placeholder?: string;
   big?: boolean;

@@ -3,7 +3,8 @@
 // groups as nested graphs.
 import type {ELK, ElkNode} from 'elkjs/lib/elk-api.js';
 import {isPlugged, membersOf, type Doc} from '../model/doc.ts';
-import {groupById, hidden, nodeById} from '../state/document.ts';
+import {groupById, nodeById} from '../state/document.ts';
+import {elsewhere, hidden, within} from '../state/view.ts';
 import {canvasBoxes, groupPad, type Box} from '../view/geometry.ts';
 
 /** By way of a blob: a frame without an origin may not start one from an address. */
@@ -87,6 +88,7 @@ function toElk(current: Doc): ElkNode {
   };
   const edges = current.wires.flatMap(({id, from, to}) => {
     if (!isPlugged(from) || !isPlugged(to)) return [];
+    if (elsewhere.peek().has(from.node) || elsewhere.peek().has(to.node)) return [];
     const boxOf = (node: string) => hidden.peek().get(node) ?? node;
     const [source, target] = [boxOf(from.node), boxOf(to.node)];
     if (source === target) return [];
@@ -101,7 +103,7 @@ function toElk(current: Doc): ElkNode {
   return {
     id: 'root',
     layoutOptions: options,
-    children: childrenOf(undefined),
+    children: childrenOf(within.peek() ?? undefined),
     edges,
   };
 }

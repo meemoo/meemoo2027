@@ -1,7 +1,7 @@
 // The document and its history. `doc` is all that gets saved; it is immutable,
 // and it only changes through edit(), beginGesture(), undo() and redo().
 import {batch, computed, signal} from '@preact/signals';
-import {emptyDoc, hiddenBy, type Doc} from '../model/doc.ts';
+import {emptyDoc, type Doc} from '../model/doc.ts';
 import {tidyGroups} from '../model/edits.ts';
 import {apply, diff, type Patch} from '../model/patch.ts';
 
@@ -115,12 +115,3 @@ export function receive(next: Doc) {
 
 export const nodeById = computed(() => new Map(doc.value.nodes.map((node) => [node.id, node])));
 export const groupById = computed(() => new Map(doc.value.groups.map((group) => [group.id, group])));
-/** Item id → the collapsed group that hides it. */
-export const hidden = computed(() => {
-  const result = new Map<string, string>();
-  for (const item of [...doc.value.nodes, ...doc.value.groups]) {
-    const by = hiddenBy(doc.value, item);
-    if (by) result.set(item.id, by.id);
-  }
-  return result;
-});

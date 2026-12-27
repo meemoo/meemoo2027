@@ -1,6 +1,7 @@
 import {basicSetup} from 'codemirror';
 import {EditorView, keymap} from '@codemirror/view';
 import {Prec} from '@codemirror/state';
+import {css} from '@codemirror/lang-css';
 import {html} from '@codemirror/lang-html';
 import {javascript, javascriptLanguage} from '@codemirror/lang-javascript';
 import {syntaxHighlighting, syntaxTree} from '@codemirror/language';
@@ -50,7 +51,7 @@ const syntaxLinter = linter((view) => {
 
 interface Options {
   text: string;
-  language: 'js' | 'html';
+  language: 'js' | 'html' | 'css';
   onChange(text: string): void;
   onApply(): void;
 }
@@ -74,7 +75,9 @@ export function createEditor(parent: HTMLElement, {text, language, onChange, onA
       syntaxHighlighting(classHighlighter),
       language === 'js'
         ? [javascript(), javascriptLanguage.data.of({autocomplete: complete}), syntaxLinter]
-        : html(),
+        : language === 'css'
+          ? css()
+          : html(),
       EditorView.contentAttributes.of({'aria-label': 'source'}),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) onChange(update.state.doc.toString());

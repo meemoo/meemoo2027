@@ -32,9 +32,9 @@ export function openNew() {
   openApp({text: ''});
   go('new');
 }
-/** Opens what someone chose from their disk. */
-export function openText(text: string) {
-  openApp({text});
+/** Opens what someone chose from their disk, or a page handed over: that is nowhere else, so it counts as unsaved. */
+export function openText(text: string, unsaved = false) {
+  openApp({text, unsaved});
   go('new');
 }
 

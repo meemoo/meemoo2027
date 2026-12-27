@@ -1,0 +1,38 @@
+/* All curve; the controls are three words under it */
+body {
+  margin: 0;
+  background: #ffe14d;
+  color: #14213d;
+}
+mm-graph {
+  display: grid;
+  grid-template: 'curve curve curve' auto 'draw across down' 48px / auto 1fr 1fr;
+  gap: 8px 16px;
+  align-items: center;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 10px 16px;
+}
+#curve {
+  grid-area: curve;
+}
+#curve canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(0);
+}
+#draw {
+  grid-area: draw;
+}
+#draw button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font:
+    900 26px/1 Georgia,
+    serif;
+}
+input[type='range'] {
+  accent-color: #14213d;
+}

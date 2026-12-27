@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="meemoo-2012">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,61 +8,23 @@
 <meta name="author" content="meemoo">
 <meta name="generator" content="Meemoo https://meemoo.org/">
 <!--
-  Thanks for viewing source! This page is a Meemoo app. The nodes and wires are
-  right below; the code that runs them follows. Open this file in the editor at
+  Thanks for viewing source! This page is a Meemoo app. Its style, nodes
+  and wires are right below; the code that runs them follows. Open this file in the editor at
   https://app.meemoo.org/ to change it (drop it on the canvas).
 -->
-<style>
-html, body { margin: 0; min-height: 100%; }
-body { font: 12px Verdana, "DejaVu Sans", sans-serif; }
-* { box-sizing: border-box; }
-/* Buttons and fields as in Meemoo 2012; also part of exported pages */
-[data-theme='meemoo-2012'] {
-  background: #eee;
-  font:
-    12px Verdana,
-    'DejaVu Sans',
-    sans-serif;
-
-  :is(button, .button):not(.plain) {
-    padding: 1px 3px;
-    margin: 0 1px;
-    color: #555;
-    background: #e6e6e6;
-    border: 1px solid #d3d3d3;
-    border-radius: 3px;
-    font:
-      14px Verdana,
-      'DejaVu Sans',
-      sans-serif;
-  }
-  :is(button, .button):not(.plain):is(:hover, :focus-visible) {
-    color: #212121;
-    background: #dadada;
-    border-color: #999;
-  }
-  :is(button, .button):not(.plain):is(:active, .active) {
-    color: #212121;
-    background: #fff;
-    border-color: #aaa;
-  }
-  button:disabled {
-    opacity: 0.35;
-  }
-}
-</style>
+<style>@layer mm { mm-graph, mm-graph * { box-sizing: border-box; } }</style>
 </head>
 <body>
 
-<mm-graph layout="canvas" data-title="Lissajous" data-description="One clock, two sines, one curve. Press draw, then change the ratios." data-author="meemoo" data-url="lissajous" data-theme="meemoo-2012">
-  <mm-ui-button id="draw" label="draw" key="d" data-at="20,20" data-size="140,60"></mm-ui-button>
-  <mm-ui-hslider id="ratio-x" value="3" min="1" max="9" step="1" data-at="20,100" data-size="200,50"></mm-ui-hslider>
-  <mm-ui-hslider id="ratio-y" value="4" min="1" max="9" step="1" data-at="20,160" data-size="200,50"></mm-ui-hslider>
-  <mm-image-trails id="curve" data-at="240,20" data-size="400,400"></mm-image-trails>
+<mm-graph layout="lid" data-title="Lissajous" data-description="One clock, two sines, one curve. Press draw, then change the ratios." data-author="meemoo" data-url="lissajous">
+  <mm-ui-button id="draw" lid label="draw" key="d" data-at="62,549" data-size="180,70"></mm-ui-button>
+  <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop data-at="352,285" data-size="240,200"></mm-time-tween>
+  <mm-ui-hslider id="ratio-x" lid value="3" min="1" max="9" step="1" data-at="372,691" data-size="220,50"></mm-ui-hslider>
+  <mm-ui-hslider id="ratio-y" lid value="4" min="1" max="9" step="1" data-at="372,929" data-size="220,50"></mm-ui-hslider>
+  <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" data-at="702,441" data-size="160,110"></mm-image-circle>
+  <mm-image-transform id="paper" width="400" height="400" data-at="982,522" data-size="220,220"></mm-image-transform>
+  <mm-image-trails id="curve" lid data-at="1312,365" data-size="420,420"></mm-image-trails>
   <mm-group id="sines" label="two sines" collapsed data-ports="in:across:x:time in:across:y:x%20ratio in:down:x:time%20too in:down:y:y%20ratio out:across:equals:x out:down:equals:y">
-    <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop data-at="352,285" data-size="240,200"></mm-time-tween>
-    <mm-image-circle id="pen" x="5" y="5" r="4" fill="#E797D7" data-at="702,441" data-size="160,110"></mm-image-circle>
-    <mm-image-transform id="paper" width="400" height="400" data-at="982,522" data-size="220,220"></mm-image-transform>
     <mm-util-math id="across" equation="180*sin(x*y)" data-at="702,721" data-size="200,40"></mm-util-math>
     <mm-util-math id="down" equation="180*cos(x*y)" data-at="1122,721" data-size="200,40"></mm-util-math>
   </mm-group>
@@ -77,6 +39,7 @@ body { font: 12px Verdana, "DejaVu Sans", sans-serif; }
   <mm-wire from="down" out="equals" to="paper" in="translateY" color="#00C2EE"></mm-wire>
   <mm-wire from="paper" out="image" to="curve" in="image" color="#DCA761"></mm-wire>
 </mm-graph>
+<mm-screw editor="https://app.meemoo.org/"></mm-screw>
 
 <script type="module">
 // --- elements/lib/expression.js
@@ -311,6 +274,9 @@ const {baseType, coerce, isNumeric, kebab, serialize} = $types;
 //   }
 //   MmThing.define('mm-thing');
 //
+// `static ui = false`: it has nothing to show, so in the editor it is only its ports.
+// `lines: true` on a string input: it usually has several lines, so enter adds one.
+//
 // Rules a node can rely on, and must keep:
 // - Images arrive as live canvases, videos or images. They are borrowed: copy
 //   before you change or keep one.
@@ -503,6 +469,9 @@ class MmElement extends HTMLElement {
     guard(this, () => this.disconnected());
   }
 
+  // Moved with moveBefore(): it never left the page, so nothing stops or starts.
+  connectedMoveCallback() {}
+
   requestUpdate() {
     ticker.pending.add(this);
     ticker.request();
@@ -643,6 +612,55 @@ class MmElement extends HTMLElement {
 return {addStyles, MmElement};
 })();
 
+// --- elements/mm-screw.js
+const $mm_screw = (() => {
+const {addStyles} = $mm_element;
+// <mm-screw editor="https://app.meemoo.org/">: the screw that holds the lid of a
+// saved page. It opens the app in the editor, where its wiring shows.
+//
+// Hide it with CSS: mm-screw { display: none }
+
+
+const css = `
+mm-screw { position: fixed; right: 10px; bottom: 10px; z-index: 1000; }
+mm-screw a { display: block; border-radius: 50%; opacity: 0.8; }
+mm-screw a:is(:hover, :focus-visible) { opacity: 1; }
+mm-screw svg { display: block; width: 28px; height: 28px; padding: 2px; rotate: -20deg; transition: rotate 0.25s; }
+mm-screw a:hover svg { rotate: 25deg; }
+@media (prefers-reduced-motion: reduce) { mm-screw svg { transition: none; } }
+@media print { mm-screw { display: none; } }
+`;
+
+// The app as it was written, before its elements fill themselves
+const written = document.querySelector('mm-graph')?.outerHTML;
+
+class MmScrew extends HTMLElement {
+  connectedCallback() {
+    if (this.firstChild) return;
+    addStyles(css);
+    const editor = this.getAttribute('editor');
+    this.innerHTML = `<a target="_blank" title="take the lid off: see how this is wired" aria-label="take the lid off">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2e2e6" stroke="#8a8a90"/>
+      <path fill="#444" d="M10.4 5.2A1.9 1.9 0 0 1 13.6 5.2A2.9 2.9 0 0 0 17.1 7.2A1.9 1.9 0 0 1 18.7 10.0A2.9 2.9 0 0 0 18.7 14.0A1.9 1.9 0 0 1 17.1 16.8A2.9 2.9 0 0 0 13.6 18.8A1.9 1.9 0 0 1 10.4 18.8A2.9 2.9 0 0 0 6.9 16.8A1.9 1.9 0 0 1 5.3 14.0A2.9 2.9 0 0 0 5.3 10.0A1.9 1.9 0 0 1 6.9 7.2A2.9 2.9 0 0 0 10.4 5.2Z"/></svg></a>`;
+    const link = this.firstChild;
+    link.href = editor + '#page';
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      const opened = window.open(link.href, '_blank');
+      // It says when it is there; only it gets the app
+      const answer = ({source, origin, data}) => {
+        if (source !== opened || origin !== new URL(editor).origin || data !== 'meemoo-ready') return;
+        window.removeEventListener('message', answer);
+        opened.postMessage({meemoo: written}, origin);
+      };
+      if (opened) window.addEventListener('message', answer);
+    });
+  }
+}
+if (!customElements.get('mm-screw')) customElements.define('mm-screw', MmScrew);
+return {};
+})();
+
 // --- elements/lib/ports.js
 const $ports = (() => {
 // The ports of any element: ours, a custom element with an mmManifest() (such
@@ -780,9 +798,9 @@ const {portsOf, outputValue, deliver} = $ports;
 // A wire finds its ends by id inside its own graph. With an end missing it
 // waits ("pending"); it connects by itself once that element is ready.
 //
-// Elements flow like any markup. With <mm-graph layout="canvas"> they go to
-// their data-at="x,y", in their data-size="w,h", if the window has room for
-// that; on a phone they stay a list, in the order of the markup.
+// Elements flow like any markup. <mm-graph layout="lid"> is the lid of an app: it
+// and the groups in it show, one below the other, only what has a `lid`
+// attribute. The rest runs out of sight. A page's own CSS can arrange it all.
 
 
 
@@ -790,17 +808,10 @@ const css = `
 mm-graph { display: block; position: relative; }
 mm-wire { display: none; }
 mm-group { display: contents; }
-mm-group[collapsed] { display: none; }
-mm-graph[layout="canvas"] { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
-mm-graph[layout="canvas"] [data-size] {
-  box-sizing: border-box; overflow: auto; flex: none; width: 100%; height: var(--mm-h);
-}
-mm-graph[layout="canvas"].mm-roomy {
-  padding: 0; min-width: var(--mm-w); min-height: var(--mm-h);
-}
-mm-graph.mm-roomy [data-at] {
-  position: absolute; left: var(--mm-x); top: var(--mm-y); width: var(--mm-w);
-}
+mm-graph:not([layout="lid"]) mm-group[collapsed] { display: none; }
+mm-graph[layout="lid"], mm-graph[layout="lid"] mm-group { display: flex; flex-direction: column; gap: 12px; }
+mm-graph[layout="lid"] { padding: 12px; }
+mm-graph[layout="lid"] > :not([lid]), mm-graph[layout="lid"] mm-group > :not([lid]) { display: none !important; }
 `;
 
 class MmGraph extends HTMLElement {
@@ -817,37 +828,9 @@ class MmGraph extends HTMLElement {
 
   connectedCallback() {
     addStyles(css);
-    if (this.getAttribute('layout') === 'canvas') this.place();
   }
 
-  disconnectedCallback() {
-    this._room?.abort();
-  }
-
-  // Hands the places in the markup to the CSS above.
-  place() {
-    const read = (element, name) => (element.getAttribute(name) ?? '').split(',').map((n) => Number(n) || 0);
-    const set = (element, values) => {
-      for (const [name, value] of Object.entries(values))
-        element.style.setProperty(`--mm-${name}`, value + 'px');
-    };
-    let [right, bottom] = [0, 0];
-    for (const element of this.querySelectorAll('[data-at]')) {
-      const [x, y = 0] = read(element, 'data-at');
-      const [w, h = 0] = read(element, 'data-size');
-      set(element, {x, y, w, h});
-      if (element.closest('mm-group[collapsed]')) continue;
-      right = Math.max(right, x + w);
-      bottom = Math.max(bottom, y + h);
-    }
-    set(this, {w: right + 20, h: bottom + 20});
-    const room = matchMedia(`(min-width: ${Math.min(601, right)}px)`);
-    const show = () => this.classList.toggle('mm-roomy', room.matches);
-    this._room?.abort();
-    this._room = new AbortController();
-    room.addEventListener('change', show, {signal: this._room.signal});
-    show();
-  }
+  connectedMoveCallback() {}
 
   // The element with this id, ignoring graphs nested inside this one.
   node(id) {
@@ -858,8 +841,7 @@ class MmGraph extends HTMLElement {
   }
 }
 
-// Only holds elements together. Collapsed, its nodes are hidden but keep
-// running, so a page can show its controls and hide its machinery.
+// Only holds elements together, and has a lid of its own.
 class MmGroup extends HTMLElement {
   get collapsed() {
     return this.hasAttribute('collapsed');
@@ -898,6 +880,9 @@ class MmWire extends HTMLElement {
     this._disconnect();
     this._setStatus('disconnected', 'detached');
   }
+
+  // Its ends are found by id, wherever it is in the graph
+  connectedMoveCallback() {}
 
   attributeChangedCallback(name, before, after) {
     if (this.isConnected && before !== after) this._schedule();
@@ -1181,6 +1166,259 @@ MmUiButton.define('mm-ui-button');
 return {MmUiButton};
 })();
 
+// --- elements/lib/easing.js
+const $easing = (() => {
+// Easing curves by Robert Penner (http://robertpenner.com/easing/), in the form
+// of sole's Tween.js. Each takes and returns a position from 0 to 1; Back and
+// Elastic go beyond that on the way.
+const power = (n) => ({
+  In: (k) => k ** n,
+  Out: (k) => 1 - (1 - k) ** n,
+  InOut: (k) => (k < 0.5 ? (2 * k) ** n / 2 : 1 - (2 - 2 * k) ** n / 2),
+});
+
+const wave = (k) => Math.sin(((k - 0.1) * 2 * Math.PI) / 0.4);
+const edges = (curve) => (k) => (k === 0 || k === 1 ? k : curve(k));
+
+const backIn = (k, s) => k * k * ((s + 1) * k - s);
+const backOut = (k, s) => (k - 1) ** 2 * ((s + 1) * (k - 1) + s) + 1;
+
+function bounceOut(k) {
+  if (k < 1 / 2.75) return 7.5625 * k * k;
+  if (k < 2 / 2.75) return 7.5625 * (k - 1.5 / 2.75) ** 2 + 0.75;
+  if (k < 2.5 / 2.75) return 7.5625 * (k - 2.25 / 2.75) ** 2 + 0.9375;
+  return 7.5625 * (k - 2.625 / 2.75) ** 2 + 0.984375;
+}
+const bounceIn = (k) => 1 - bounceOut(1 - k);
+
+const easing = {
+  Linear: {None: (k) => k},
+  Quadratic: power(2),
+  Cubic: power(3),
+  Quartic: power(4),
+  Quintic: power(5),
+  Sinusoidal: {
+    In: (k) => 1 - Math.cos((k * Math.PI) / 2),
+    Out: (k) => Math.sin((k * Math.PI) / 2),
+    InOut: (k) => (1 - Math.cos(Math.PI * k)) / 2,
+  },
+  Exponential: {
+    In: (k) => (k === 0 ? 0 : 1024 ** (k - 1)),
+    Out: (k) => (k === 1 ? 1 : 1 - 2 ** (-10 * k)),
+    InOut: edges((k) => (k < 0.5 ? 1024 ** (2 * k - 1) / 2 : (2 - 2 ** (-10 * (2 * k - 1))) / 2)),
+  },
+  Circular: {
+    In: (k) => 1 - Math.sqrt(1 - k * k),
+    Out: (k) => Math.sqrt(1 - (k - 1) ** 2),
+    InOut: (k) => (k < 0.5 ? (1 - Math.sqrt(1 - 4 * k * k)) / 2 : (Math.sqrt(1 - (2 * k - 2) ** 2) + 1) / 2),
+  },
+  Elastic: {
+    In: edges((k) => -(2 ** (10 * (k - 1))) * wave(k - 1)),
+    Out: edges((k) => 2 ** (-10 * k) * wave(k) + 1),
+    InOut: edges((k) => {
+      const t = 2 * k - 1;
+      return t < 0 ? -(2 ** (10 * t) * wave(t)) / 2 : (2 ** (-10 * t) * wave(t)) / 2 + 1;
+    }),
+  },
+  Back: {
+    In: (k) => backIn(k, 1.70158),
+    Out: (k) => backOut(k, 1.70158),
+    InOut: (k) => (k < 0.5 ? backIn(2 * k, 2.5949095) / 2 : (backOut(2 * k - 1, 2.5949095) + 1) / 2),
+  },
+  Bounce: {
+    In: bounceIn,
+    Out: bounceOut,
+    InOut: (k) => (k < 0.5 ? bounceIn(2 * k) / 2 : (bounceOut(2 * k - 1) + 1) / 2),
+  },
+};
+return {easing};
+})();
+
+// --- elements/nodes/mm-time-tween.js
+const $mm_time_tween = (() => {
+const {MmElement} = $mm_element;
+const {easing} = $easing;
+const width = 180;
+const height = 100;
+// Where 0..1 lands on the canvas, leaving room for Back and Elastic to overshoot
+const toX = (percent) => (0.02 + percent * 0.96) * width;
+const toY = (value) => (0.8 - value * 0.6) * height;
+
+class MmTimeTween extends MmElement {
+  static info = {title: 'tween', author: 'sole', description: 'interpolate between two values over time'};
+  static inputs = {
+    from: {type: 'float', description: 'start value', default: 0},
+    to: {type: 'float', description: 'end value', default: 1},
+    duration: {type: 'float', description: 'number of seconds', default: 5, min: 0},
+    type: {
+      type: 'string',
+      description: 'the shape of the curve; https://easings.net shows most of them',
+      options: Object.keys(easing),
+      default: 'Sinusoidal',
+    },
+    ease: {
+      type: 'string',
+      description: 'where the curve bends: In (start), Out (end) or InOut; Linear is always None',
+      options: ['None', 'In', 'Out', 'InOut'],
+      default: 'InOut',
+    },
+    loop: {type: 'boolean', description: 'restart the tween on completion'},
+    pingpong: {type: 'boolean', description: 'reverse the tween on completion'},
+    percent: {type: 'float', description: 'skip to a position, 0 to 1', min: 0, max: 1},
+    time: {type: 'float', description: 'skip to a time, in seconds'},
+    start: {type: 'bang', description: 'start tween'},
+    stop: {type: 'bang', description: 'stop tween'},
+  };
+  static outputs = {
+    complete: {type: 'bang'},
+    value: {type: 'float', retain: true},
+  };
+  static css = `
+    mm-time-tween { display: block; padding: 4px; }
+    mm-time-tween canvas { display: block; width: 100%; touch-action: none; cursor: e-resize; }
+    mm-time-tween .mm-range { display: flex; justify-content: space-between; gap: 4px; }
+  `;
+
+  setup() {
+    this.ui = this.render(`
+      <div class="mm-range"><span></span><span data-ref="to" title="tween to"></span></div>
+      <canvas data-ref="canvas" width="${width}" height="${height}" title="drag to move playhead"></canvas>
+      <div class="mm-range"><span data-ref="from" title="tween from"></span><span data-ref="duration" title="duration"></span></div>
+      <button type="button" data-ref="start">start</button>
+      <button type="button" data-ref="stop">stop</button>
+      <div class="mm-info" data-ref="name"></div>
+      <div class="mm-info" data-ref="value"></div>`);
+    this.position = 0;
+    this.playing = false;
+    this.reversing = false;
+    this.ui.start.addEventListener('click', () => this.onStart());
+    this.ui.stop.addEventListener('click', () => this.onStop());
+    this.dragPlayhead(this.ui.canvas);
+  }
+
+  onPingpong(pingpong) {
+    if (!pingpong) this.reversing = false;
+    this.requestUpdate();
+  }
+
+  onPercent(percent) {
+    this.goto(percent > 1 ? percent % 1 : percent);
+  }
+
+  onTime(seconds) {
+    const duration = this.values.duration;
+    let time = seconds;
+    if (time !== duration) time = ((time % duration) + duration) % duration;
+    this.goto(duration > 0 ? time / duration : 1);
+  }
+
+  onStart() {
+    this.play(0);
+  }
+
+  onStop() {
+    this.playing = false;
+    this.reversing = false;
+  }
+
+  update() {
+    if (this.playing) {
+      const passed = (performance.now() - this.startTime) / (this.values.duration * 1000);
+      const percent = this.values.duration > 0 ? Math.min(1, passed) : 1;
+      this.goto(this.reversing ? 1 - percent : percent);
+      if (percent >= 1) this.finish();
+      else this.requestUpdate();
+    } else {
+      this.draw();
+    }
+  }
+
+  // Play from this far into the duration
+  play(elapsed) {
+    this.startTime = performance.now() - elapsed * this.values.duration * 1000;
+    this.playing = true;
+    this.requestUpdate();
+  }
+
+  // Put the playhead at a position from 0 to 1 and send the value there
+  goto(position) {
+    const {from, to} = this.values;
+    this.position = position;
+    this.current = from + (to - from) * this.curve().run(position);
+    this.emit('value', this.current);
+    this.draw();
+  }
+
+  finish() {
+    if (this.values.pingpong) {
+      this.reversing = !this.reversing;
+      this.play(0);
+    } else if (this.values.loop) {
+      this.play(0);
+    } else {
+      this.onStop();
+      this.emit('complete', true);
+    }
+  }
+
+  // The chosen curve, with the combinations that don't exist corrected
+  curve() {
+    const type = easing[this.values.type] ? this.values.type : 'Sinusoidal';
+    let ease = type === 'Linear' ? 'None' : this.values.ease;
+    if (!easing[type][ease]) ease = 'InOut';
+    return {name: `${type}.${ease}`, run: easing[type][ease]};
+  }
+
+  draw() {
+    const {from, to, duration, loop, pingpong} = this.values;
+    const {name, run} = this.curve();
+    const ui = this.ui;
+    ui.from.textContent = from;
+    ui.to.textContent = to;
+    ui.duration.textContent = duration + 's';
+    ui.name.textContent = name + (pingpong ? ' (pingpong)' : loop ? ' (loop)' : '');
+    ui.value.textContent = Math.round((this.current ?? from) * 1e8) / 1e8;
+
+    const context = ui.canvas.getContext('2d');
+    context.clearRect(0, 0, width, height);
+    context.strokeStyle = context.fillStyle = getComputedStyle(this).color;
+    context.globalAlpha = 0.2;
+    context.fillRect(0, toY(0), width, 1);
+    context.fillRect(0, toY(1), width, 1);
+    context.globalAlpha = 1;
+    context.lineWidth = 2;
+    context.beginPath();
+    for (let i = 0; i <= 90; i++) context.lineTo(toX(i / 90), toY(run(i / 90)));
+    context.stroke();
+    // playhead
+    context.fillRect(Math.round(toX(this.position)), toY(1), 1, toY(0) - toY(1));
+  }
+
+  dragPlayhead(canvas) {
+    let drag;
+    canvas.addEventListener('pointerdown', (event) => {
+      canvas.setPointerCapture(event.pointerId);
+      drag = {x: this.pointerPosition(event, canvas).x, position: this.position, playing: this.playing};
+      this.playing = false;
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (!drag) return;
+      const moved = (this.pointerPosition(event, canvas).x - drag.x) / width;
+      this.goto(Math.max(0, Math.min(1, drag.position + moved)));
+    });
+    const release = () => {
+      // Play on from where the playhead was left
+      if (drag?.playing) this.play(this.reversing ? 1 - this.position : this.position);
+      drag = null;
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+  }
+}
+MmTimeTween.define('mm-time-tween');
+return {MmTimeTween};
+})();
+
 // --- elements/lib/slider.js
 const $slider = (() => {
 const {MmElement} = $mm_element;
@@ -1443,310 +1681,6 @@ class MmImageElement extends MmElement {
 return {sizeOf, createCanvas, isImage, setSize, copyImage, coverCrop, drawCover, download, paintPath, compositeInput, checkerboard, MmImageElement};
 })();
 
-// --- elements/nodes/mm-image-trails.js
-const $mm_image_trails = (() => {
-const {MmImageElement, compositeInput, sizeOf} = $image;
-class MmImageTrails extends MmImageElement {
-  static info = {
-    title: 'trails',
-    author: 'meemoo',
-    description: 'draws image without clearing, leaving motion trails',
-  };
-  static inputs = {
-    image: {type: 'image', description: 'image to stack'},
-    composite: compositeInput,
-    clear: {type: 'bang', description: 'clear the trails'},
-    send: {type: 'bang', description: 'send the image'},
-  };
-  static outputs = {image: {type: 'image', description: 'image with trails', retain: true}};
-
-  setup() {
-    this.message = this.render('<div class="mm-info" data-ref="message"></div>').message;
-  }
-
-  // Applies from the next image on: drawing again now would add to the trail
-  onComposite(mode) {
-    this.context.save();
-    this.context.globalCompositeOperation = mode;
-    const supported = this.context.globalCompositeOperation === mode;
-    this.context.restore();
-    this.message.textContent = supported
-      ? ''
-      : `globalCompositeOperation '${mode}' not supported in this browser`;
-  }
-
-  onClear() {
-    this.clearCanvas();
-  }
-
-  update() {
-    const {image, composite} = this.values;
-    const {width, height} = sizeOf(image);
-    if (!width || !height) return;
-    this.resizeCanvas(width, height);
-    this.context.globalCompositeOperation = composite;
-    this.context.drawImage(image, 0, 0);
-    this.context.globalCompositeOperation = 'source-over';
-    this.emit('image', this.canvas);
-  }
-}
-MmImageTrails.define('mm-image-trails');
-return {MmImageTrails};
-})();
-
-// --- elements/lib/easing.js
-const $easing = (() => {
-// Easing curves by Robert Penner (http://robertpenner.com/easing/), in the form
-// of sole's Tween.js. Each takes and returns a position from 0 to 1; Back and
-// Elastic go beyond that on the way.
-const power = (n) => ({
-  In: (k) => k ** n,
-  Out: (k) => 1 - (1 - k) ** n,
-  InOut: (k) => (k < 0.5 ? (2 * k) ** n / 2 : 1 - (2 - 2 * k) ** n / 2),
-});
-
-const wave = (k) => Math.sin(((k - 0.1) * 2 * Math.PI) / 0.4);
-const edges = (curve) => (k) => (k === 0 || k === 1 ? k : curve(k));
-
-const backIn = (k, s) => k * k * ((s + 1) * k - s);
-const backOut = (k, s) => (k - 1) ** 2 * ((s + 1) * (k - 1) + s) + 1;
-
-function bounceOut(k) {
-  if (k < 1 / 2.75) return 7.5625 * k * k;
-  if (k < 2 / 2.75) return 7.5625 * (k - 1.5 / 2.75) ** 2 + 0.75;
-  if (k < 2.5 / 2.75) return 7.5625 * (k - 2.25 / 2.75) ** 2 + 0.9375;
-  return 7.5625 * (k - 2.625 / 2.75) ** 2 + 0.984375;
-}
-const bounceIn = (k) => 1 - bounceOut(1 - k);
-
-const easing = {
-  Linear: {None: (k) => k},
-  Quadratic: power(2),
-  Cubic: power(3),
-  Quartic: power(4),
-  Quintic: power(5),
-  Sinusoidal: {
-    In: (k) => 1 - Math.cos((k * Math.PI) / 2),
-    Out: (k) => Math.sin((k * Math.PI) / 2),
-    InOut: (k) => (1 - Math.cos(Math.PI * k)) / 2,
-  },
-  Exponential: {
-    In: (k) => (k === 0 ? 0 : 1024 ** (k - 1)),
-    Out: (k) => (k === 1 ? 1 : 1 - 2 ** (-10 * k)),
-    InOut: edges((k) => (k < 0.5 ? 1024 ** (2 * k - 1) / 2 : (2 - 2 ** (-10 * (2 * k - 1))) / 2)),
-  },
-  Circular: {
-    In: (k) => 1 - Math.sqrt(1 - k * k),
-    Out: (k) => Math.sqrt(1 - (k - 1) ** 2),
-    InOut: (k) => (k < 0.5 ? (1 - Math.sqrt(1 - 4 * k * k)) / 2 : (Math.sqrt(1 - (2 * k - 2) ** 2) + 1) / 2),
-  },
-  Elastic: {
-    In: edges((k) => -(2 ** (10 * (k - 1))) * wave(k - 1)),
-    Out: edges((k) => 2 ** (-10 * k) * wave(k) + 1),
-    InOut: edges((k) => {
-      const t = 2 * k - 1;
-      return t < 0 ? -(2 ** (10 * t) * wave(t)) / 2 : (2 ** (-10 * t) * wave(t)) / 2 + 1;
-    }),
-  },
-  Back: {
-    In: (k) => backIn(k, 1.70158),
-    Out: (k) => backOut(k, 1.70158),
-    InOut: (k) => (k < 0.5 ? backIn(2 * k, 2.5949095) / 2 : (backOut(2 * k - 1, 2.5949095) + 1) / 2),
-  },
-  Bounce: {
-    In: bounceIn,
-    Out: bounceOut,
-    InOut: (k) => (k < 0.5 ? bounceIn(2 * k) / 2 : (bounceOut(2 * k - 1) + 1) / 2),
-  },
-};
-return {easing};
-})();
-
-// --- elements/nodes/mm-time-tween.js
-const $mm_time_tween = (() => {
-const {MmElement} = $mm_element;
-const {easing} = $easing;
-const width = 180;
-const height = 100;
-// Where 0..1 lands on the canvas, leaving room for Back and Elastic to overshoot
-const toX = (percent) => (0.02 + percent * 0.96) * width;
-const toY = (value) => (0.8 - value * 0.6) * height;
-
-class MmTimeTween extends MmElement {
-  static info = {title: 'tween', author: 'sole', description: 'interpolate between two values over time'};
-  static inputs = {
-    from: {type: 'float', description: 'start value', default: 0},
-    to: {type: 'float', description: 'end value', default: 1},
-    duration: {type: 'float', description: 'number of seconds', default: 5, min: 0},
-    type: {
-      type: 'string',
-      description: 'the shape of the curve; https://easings.net shows most of them',
-      options: Object.keys(easing),
-      default: 'Sinusoidal',
-    },
-    ease: {
-      type: 'string',
-      description: 'where the curve bends: In (start), Out (end) or InOut; Linear is always None',
-      options: ['None', 'In', 'Out', 'InOut'],
-      default: 'InOut',
-    },
-    loop: {type: 'boolean', description: 'restart the tween on completion'},
-    pingpong: {type: 'boolean', description: 'reverse the tween on completion'},
-    percent: {type: 'float', description: 'skip to a position, 0 to 1', min: 0, max: 1},
-    time: {type: 'float', description: 'skip to a time, in seconds'},
-    start: {type: 'bang', description: 'start tween'},
-    stop: {type: 'bang', description: 'stop tween'},
-  };
-  static outputs = {
-    complete: {type: 'bang'},
-    value: {type: 'float', retain: true},
-  };
-  static css = `
-    mm-time-tween { display: block; padding: 4px; }
-    mm-time-tween canvas { display: block; width: 100%; touch-action: none; cursor: e-resize; }
-    mm-time-tween .mm-range { display: flex; justify-content: space-between; gap: 4px; }
-  `;
-
-  setup() {
-    this.ui = this.render(`
-      <div class="mm-range"><span></span><span data-ref="to" title="tween to"></span></div>
-      <canvas data-ref="canvas" width="${width}" height="${height}" title="drag to move playhead"></canvas>
-      <div class="mm-range"><span data-ref="from" title="tween from"></span><span data-ref="duration" title="duration"></span></div>
-      <button type="button" data-ref="start">start</button>
-      <button type="button" data-ref="stop">stop</button>
-      <div class="mm-info" data-ref="name"></div>
-      <div class="mm-info" data-ref="value"></div>`);
-    this.position = 0;
-    this.playing = false;
-    this.reversing = false;
-    this.ui.start.addEventListener('click', () => this.onStart());
-    this.ui.stop.addEventListener('click', () => this.onStop());
-    this.dragPlayhead(this.ui.canvas);
-  }
-
-  onPingpong(pingpong) {
-    if (!pingpong) this.reversing = false;
-    this.requestUpdate();
-  }
-
-  onPercent(percent) {
-    this.goto(percent > 1 ? percent % 1 : percent);
-  }
-
-  onTime(seconds) {
-    const duration = this.values.duration;
-    let time = seconds;
-    if (time !== duration) time = ((time % duration) + duration) % duration;
-    this.goto(duration > 0 ? time / duration : 1);
-  }
-
-  onStart() {
-    this.play(0);
-  }
-
-  onStop() {
-    this.playing = false;
-    this.reversing = false;
-  }
-
-  update() {
-    if (this.playing) {
-      const passed = (performance.now() - this.startTime) / (this.values.duration * 1000);
-      const percent = this.values.duration > 0 ? Math.min(1, passed) : 1;
-      this.goto(this.reversing ? 1 - percent : percent);
-      if (percent >= 1) this.finish();
-      else this.requestUpdate();
-    } else {
-      this.draw();
-    }
-  }
-
-  // Play from this far into the duration
-  play(elapsed) {
-    this.startTime = performance.now() - elapsed * this.values.duration * 1000;
-    this.playing = true;
-    this.requestUpdate();
-  }
-
-  // Put the playhead at a position from 0 to 1 and send the value there
-  goto(position) {
-    const {from, to} = this.values;
-    this.position = position;
-    this.current = from + (to - from) * this.curve().run(position);
-    this.emit('value', this.current);
-    this.draw();
-  }
-
-  finish() {
-    if (this.values.pingpong) {
-      this.reversing = !this.reversing;
-      this.play(0);
-    } else if (this.values.loop) {
-      this.play(0);
-    } else {
-      this.onStop();
-      this.emit('complete', true);
-    }
-  }
-
-  // The chosen curve, with the combinations that don't exist corrected
-  curve() {
-    const type = easing[this.values.type] ? this.values.type : 'Sinusoidal';
-    let ease = type === 'Linear' ? 'None' : this.values.ease;
-    if (!easing[type][ease]) ease = 'InOut';
-    return {name: `${type}.${ease}`, run: easing[type][ease]};
-  }
-
-  draw() {
-    const {from, to, duration, loop, pingpong} = this.values;
-    const {name, run} = this.curve();
-    const ui = this.ui;
-    ui.from.textContent = from;
-    ui.to.textContent = to;
-    ui.duration.textContent = duration + 's';
-    ui.name.textContent = name + (pingpong ? ' (pingpong)' : loop ? ' (loop)' : '');
-    ui.value.textContent = Math.round((this.current ?? from) * 1e8) / 1e8;
-
-    const context = ui.canvas.getContext('2d');
-    context.clearRect(0, 0, width, height);
-    context.strokeStyle = context.fillStyle = getComputedStyle(this).color;
-    context.globalAlpha = 0.2;
-    context.fillRect(0, toY(0), width, 1);
-    context.fillRect(0, toY(1), width, 1);
-    context.globalAlpha = 1;
-    context.lineWidth = 2;
-    context.beginPath();
-    for (let i = 0; i <= 90; i++) context.lineTo(toX(i / 90), toY(run(i / 90)));
-    context.stroke();
-    // playhead
-    context.fillRect(Math.round(toX(this.position)), toY(1), 1, toY(0) - toY(1));
-  }
-
-  dragPlayhead(canvas) {
-    let drag;
-    canvas.addEventListener('pointerdown', (event) => {
-      canvas.setPointerCapture(event.pointerId);
-      drag = {x: this.pointerPosition(event, canvas).x, position: this.position, playing: this.playing};
-      this.playing = false;
-    });
-    canvas.addEventListener('pointermove', (event) => {
-      if (!drag) return;
-      const moved = (this.pointerPosition(event, canvas).x - drag.x) / width;
-      this.goto(Math.max(0, Math.min(1, drag.position + moved)));
-    });
-    const release = () => {
-      // Play on from where the playhead was left
-      if (drag?.playing) this.play(this.reversing ? 1 - this.position : this.position);
-      drag = null;
-    };
-    canvas.addEventListener('pointerup', release);
-    canvas.addEventListener('pointercancel', release);
-  }
-}
-MmTimeTween.define('mm-time-tween');
-return {MmTimeTween};
-})();
-
 // --- elements/nodes/mm-image-circle.js
 const $mm_image_circle = (() => {
 const {MmImageElement, paintPath} = $image;
@@ -1823,6 +1757,57 @@ class MmImageTransform extends MmImageElement {
 }
 MmImageTransform.define('mm-image-transform');
 return {MmImageTransform};
+})();
+
+// --- elements/nodes/mm-image-trails.js
+const $mm_image_trails = (() => {
+const {MmImageElement, compositeInput, sizeOf} = $image;
+class MmImageTrails extends MmImageElement {
+  static info = {
+    title: 'trails',
+    author: 'meemoo',
+    description: 'draws image without clearing, leaving motion trails',
+  };
+  static inputs = {
+    image: {type: 'image', description: 'image to stack'},
+    composite: compositeInput,
+    clear: {type: 'bang', description: 'clear the trails'},
+    send: {type: 'bang', description: 'send the image'},
+  };
+  static outputs = {image: {type: 'image', description: 'image with trails', retain: true}};
+
+  setup() {
+    this.message = this.render('<div class="mm-info" data-ref="message"></div>').message;
+  }
+
+  // Applies from the next image on: drawing again now would add to the trail
+  onComposite(mode) {
+    this.context.save();
+    this.context.globalCompositeOperation = mode;
+    const supported = this.context.globalCompositeOperation === mode;
+    this.context.restore();
+    this.message.textContent = supported
+      ? ''
+      : `globalCompositeOperation '${mode}' not supported in this browser`;
+  }
+
+  onClear() {
+    this.clearCanvas();
+  }
+
+  update() {
+    const {image, composite} = this.values;
+    const {width, height} = sizeOf(image);
+    if (!width || !height) return;
+    this.resizeCanvas(width, height);
+    this.context.globalCompositeOperation = composite;
+    this.context.drawImage(image, 0, 0);
+    this.context.globalCompositeOperation = 'source-over';
+    this.emit('image', this.canvas);
+  }
+}
+MmImageTrails.define('mm-image-trails');
+return {MmImageTrails};
 })();
 
 // --- elements/nodes/mm-util-math.js

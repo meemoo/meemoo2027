@@ -19,8 +19,8 @@ const minRow = 30;
 const gutter = 52;
 export const between = 14;
 const maxWidth = 520;
-const margin = {top: 56, right: 10, bottom: 160};
-const groupPad = {side: 8, top: 34, bottom: 12};
+const margin = {top: 56, path: 34, right: 10, bottom: 160};
+const groupPad = {side: 8, top: 34, bottom: 32};
 
 export interface ListLayout {
   boxes: Map<string, Box>;
@@ -37,7 +37,9 @@ export function layOutList(
   contents: Map<string, Contents>,
   theme: Metrics,
   room: number,
-  held: {id: string; y: number} | null
+  held: {id: string; y: number} | null,
+  /** The group to show, or the app. */
+  root?: string
 ): ListLayout {
   const metrics = {...theme, row: Math.max(theme.row, minRow)};
   const width = Math.max(200, Math.min(maxWidth, room - gutter - margin.right));
@@ -51,7 +53,7 @@ export function layOutList(
     if (own) {
       const content = {
         x: x + metrics.pad,
-        y: y + aboveContent(own.inputs.length, metrics),
+        y: y + aboveContent(own.inputs.length + own.outputs.length, metrics),
         w: w - 2 * metrics.pad,
         h: own.content.h,
       };
@@ -75,7 +77,7 @@ export function layOutList(
     }
     return Math.max(y, at - between);
   };
-  const bottom = stack(undefined, left, margin.top, width);
+  const bottom = stack(root, left, margin.top + (root ? margin.path : 0), width);
   return {boxes, frames, left, width, bottom, height: bottom + margin.bottom};
 }
 

@@ -4,7 +4,7 @@ import {storage} from '../host.ts';
 import {isPlugged, type Doc} from '../model/doc.ts';
 import {sortByFlow} from '../state/commands.ts';
 import {beginGesture, doc, receiving} from '../state/document.ts';
-import {inList, say, session} from '../state/view.ts';
+import {inList, say, session, within} from '../state/view.ts';
 import {gesture} from '../view/gestures.ts';
 import {wireDrag} from '../view/wiring.ts';
 import {computeMoves, type Moves} from './elk.ts';
@@ -97,6 +97,7 @@ const shape = () => {
   ]);
 };
 let lastShape = '';
+let lastBox: string | null = null;
 let timer = 0;
 effect(() => {
   if (!autoLayout.value) {
@@ -105,8 +106,9 @@ effect(() => {
   }
   const next = shape();
   const busy = gesture.value || wireDrag.value !== null || gliding.value;
-  if (receiving) {
-    // Someone else's change is theirs to tidy
+  if (receiving || within.value !== lastBox) {
+    // Someone else's change is theirs to tidy, and going into a box is none
+    lastBox = within.value;
     lastShape = next;
     return;
   }

@@ -34,6 +34,7 @@
   img { display: block; max-width: 100%; border: 1px solid #ccc; }
   iframe { border: 1px solid #aaa; background: #eee; display: block; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .two > * { min-width: 0; }
   .two.wide-left { grid-template-columns: 1.25fr 1fr; }
   figure { margin: 0; }
   figcaption { font-size: 14px; color: #666; margin-top: 6px; }
@@ -64,6 +65,15 @@
   <p class="small">Branch <code>elements-preact</code> of meemooapp. Use the arrow keys, or swipe.</p>
 </div></article></section>
 
+<section class="slide"><article class="node"><header>take the lid off</header><div class="two">
+  <figure><img src="shots/lids-by-jyri-pieniniemi.png" alt="A metal box with a knob, a slider and a screen on its lid. The lid floats above; inside, small boxes are joined by colored cables. One of those has its lid off too, and holds a page of code." style="border:0; max-height:62vh; margin:auto"><figcaption>Illustration: Jyri Pieniniemi</figcaption></figure>
+  <div>
+    <p class="big">Take the lid off an app to see its wiring.</p>
+    <p class="big">Take the lid off a module to see its code.</p>
+    <p>The lid is the app’s own: its knobs, its screen, its paint. What is inside doesn’t decide how it looks outside.</p>
+  </div>
+</div></article></section>
+
 <section class="slide"><article class="node"><header>what you asked for</header><div>
   <table>
     <tr><td>Nodes as custom elements; apps saved as stand-alone HTML</td><td>61 nodes, no dependencies. HTML is the save format.</td></tr>
@@ -73,8 +83,8 @@
     <tr><td>Auto-layout with ELK</td><td>Once, or continuously.</td></tr>
     <tr><td>Preact and signals, no jQuery</td><td>No jQuery, jQuery UI, Backbone or Underscore left.</td></tr>
     <tr><td>Features cataloged and mapped</td><td><code>features.json</code>, checked against code and tests.</td></tr>
-    <tr><td>Four themes</td><td>Meemoo 2012, Mac Classic, Windows Me, Blender Nodes.</td></tr>
-    <tr><td>Basic Playwright suite</td><td>180 tests, 105 of them also against the built site.</td></tr>
+    <tr><td>Four themes for the editor</td><td>Meemoo 2012, Mac Classic, Windows Me, Blender Nodes.</td></tr>
+    <tr><td>Basic Playwright suite</td><td>231 tests, 149 of them also against the built site.</td></tr>
   </table>
 </div></article></section>
 
@@ -94,7 +104,7 @@
   &lt;<b>mm-wire</b> from="size" out="value"
            to="circle" in="r"&gt;&lt;/mm-wire&gt;
 &lt;/mm-graph&gt;</pre>
-    <p style="margin-top:16px">“Save as HTML” adds the modules this app uses, about 40 KB here, and nothing else. No server, no build, no network. Drop the file on the editor and it opens again.</p>
+    <p style="margin-top:16px">“Save as HTML” adds the modules this app uses, about 40 KB here, and nothing else, not even a look. No server, no build, no network. Drop the file on the editor and it opens again.</p>
     <p class="small">View source still teaches: the code is joined, not minified.</p>
   </div>
   <figure><iframe src="live/hello.html" width="100%" height="410" title="A saved app, running"></iframe><figcaption>Not a picture: this is the saved file, running here.</figcaption></figure>
@@ -119,9 +129,9 @@
 </div></article></section>
 
 <section class="slide"><article class="node"><header>groups</header><div class="two">
-  <figure><img src="shots/group-closed.webp" alt="A collapsed group"><figcaption>Collapsed: one box, with the ports that cross its border.</figcaption></figure>
-  <figure><img src="shots/group-open.webp" alt="The same group, expanded"><figcaption>Open: a labeled area. ELK lays out its inside too.</figcaption></figure>
-  <p style="grid-column: 1 / -1">A subgraph was a second graph hidden in a node. A group is only a label on nodes in the same graph, so collapsing one changes nothing about the data flow. In a saved page a collapsed group is hidden: <b>show the controls, hide the machinery.</b></p>
+  <figure><img src="shots/group-closed.webp" alt="A collapsed group"><figcaption>Closed: its lid, working, and the ports that cross its border. The screw opens it.</figcaption></figure>
+  <figure><img src="shots/group-open.webp" alt="The same group, expanded"><figcaption>Open: its wiring, in place. The empty hole closes it. Or go in, and the window becomes this box.</figcaption></figure>
+  <p style="grid-column: 1 / -1">A subgraph was a second graph hidden in a node. A group is only a label on nodes in the same graph, so collapsing one changes nothing about the data flow. What shows in the app is another matter: <b>every node and group is on the lid of its box, or not.</b></p>
 </div></article></section>
 
 <section class="slide"><article class="node"><header>tidy</header><div class="two">
@@ -131,7 +141,7 @@
 </div></article></section>
 
 <section class="slide"><article class="node"><header>write a node</header><div class="two wide-left">
-  <figure><img src="shots/code.webp" alt="CodeMirror with the code of the circle, beside its node"><figcaption>⚙ opens a node’s code beside it. Ctrl+Enter runs your version.</figcaption></figure>
+  <figure><img src="shots/code.webp" alt="CodeMirror with the code of the circle, beside its node"><figcaption>The screw of a node opens its code beside it. Ctrl+Enter runs your version.</figcaption></figure>
   <div>
     <p>Change a built-in node and this one becomes your own kind, <code>my-circle</code>. Or start a new one from the library.</p>
     <p>Your node imports what built-in ones do. <b>The saved page follows those imports</b> and brings exactly the elements you built on:</p>
@@ -146,22 +156,42 @@
   <p style="margin-top:12px">Embedded in another page: one app, edited by several people and by agents. Changes merge field by field, and undo takes back only your own. Everyone runs their own copy, so code, pictures and tempo stay local.</p>
 </div></article></section>
 
-<section class="slide"><article class="node"><header>four themes</header><div>
+<section class="slide"><article class="node"><header>four themes, for the workbench</header><div>
   <div class="tabs" id="themes">
     <button aria-pressed="true" data-theme="meemoo-2012">Meemoo 2012</button>
     <button aria-pressed="false" data-theme="mac-classic">Mac Classic</button>
     <button aria-pressed="false" data-theme="windows-me">Windows Me</button>
     <button aria-pressed="false" data-theme="blender">Blender Nodes</button>
   </div>
-  <div class="two wide-left">
-    <figure><img id="theme-shot" src="shots/theme-meemoo-2012.webp" alt="The editor in this theme"><figcaption id="theme-text"></figcaption></figure>
-    <figure><iframe id="theme-live" src="live/lissajous-meemoo-2012.html" width="100%" height="440" title="A saved app in this theme"></iframe><figcaption>The theme goes along into the saved page. Press draw.</figcaption></figure>
+  <figure><img id="theme-shot" src="shots/theme-meemoo-2012.webp" alt="The editor in this theme" style="max-height:58vh"><figcaption id="theme-text"></figcaption></figure>
+  <p style="margin-top:12px">A theme is each person’s own choice, for the editor only. The app never sees it.</p>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>an app has its own look</header><div>
+  <div class="tabs" id="looks">
+    <button aria-pressed="true" data-look="lissajous-panel">panel.css</button>
+    <button aria-pressed="false" data-look="lissajous-poster">poster.css</button>
+    <button aria-pressed="false" data-look="lissajous">no style</button>
+  </div>
+  <div class="two">
+    <figure><iframe id="look-live" src="live/lissajous-panel.html" width="100%" height="520" title="A saved app with this look"></iframe><figcaption>One app, three pages; only the CSS differs. Press draw.</figcaption></figure>
+    <div>
+      <p>A saved page has no style from us: a column of plain browser controls, ready for the app’s own CSS. Each lid has its <code>style.css</code>, the app and every group in it.</p>
+<pre>&lt;<b>mm-graph</b>&gt;
+  &lt;<b>style</b>&gt;
+    mm-graph { display: grid }
+    #draw button { border-radius: 50% }
+  &lt;/<b>style</b>&gt;
+  &lt;<b>mm-ui-button</b> id="draw" lid …
+  &lt;<b>mm-time-tween</b> id="clock" …</pre>
+      <p style="margin-top:14px"><code>lid</code> is what shows; the clock runs out of sight. The screw opens the app in the editor: view source for everyone.</p>
+    </div>
   </div>
 </div></article></section>
 
 <section class="slide"><article class="node"><header>a map, not a wish list</header><div class="two">
   <div>
-    <p class="big">139 features: 116 done, 14 partial, 2 to do, 7 dropped.</p>
+    <p class="big">156 features: 134 done, 13 partial, 2 to do, 7 dropped.</p>
     <p><code>features.json</code> links every feature to its code, its 2012 source and its tests. <code>FEATURES.md</code> is made from it: a map for reading, a checklist for working.</p>
     <p><code>npm run check</code> fails when a path is gone, when something marked done has no test, or when a node is missing from the catalog. So neither people nor agents can let it drift quietly.</p>
   </div>
@@ -259,8 +289,13 @@
     if (!theme) return;
     for (const button of event.currentTarget.children) button.setAttribute('aria-pressed', button === event.target);
     document.getElementById('theme-shot').src = `shots/theme-${theme}.webp`;
-    document.getElementById('theme-live').src = `live/lissajous-${theme}.html`;
     themeText.textContent = about[theme];
+  });
+  document.getElementById('looks').addEventListener('click', (event) => {
+    const {look} = event.target.dataset;
+    if (!look) return;
+    for (const button of event.currentTarget.children) button.setAttribute('aria-pressed', button === event.target);
+    document.getElementById('look-live').src = `live/${look}.html`;
   });
 </script>
 </body>

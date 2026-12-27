@@ -1,8 +1,10 @@
 // What part of the canvas shows, and conversions between it and the screen.
 import {batch} from '@preact/signals';
 import type {Spot} from '../model/doc.ts';
-import {hidden} from '../state/document.ts';
+import {groupById} from '../state/document.ts';
 import {
+  enter,
+  hidden,
   inList,
   mode,
   popover,
@@ -10,6 +12,7 @@ import {
   selection,
   setMode,
   viewport,
+  within,
   type Mode,
   type Viewport,
 } from '../state/view.ts';
@@ -100,6 +103,28 @@ export function showAs(next: Mode) {
   }
   const [chosen] = selection.peek();
   if (chosen) reveal(chosen);
+}
+
+/** Where the canvas was, by the box it showed. */
+const places = new Map<string | null, Viewport>();
+/** Goes into a box, or out to one around it: the window becomes that box. */
+export function goInto(group: string | null) {
+  const from = within.peek();
+  if (from === group) return;
+  places.set(from, viewport.peek());
+  const isOut = group === null || !groupIsIn(group, from);
+  enter(group);
+  if (inList.peek()) return void canvasRef.current?.scrollTo({top: 0});
+  const before = isOut ? places.get(group) : undefined;
+  if (before) viewport.value = before;
+  else fit(true);
+}
+/** Whether a group is somewhere in another; everything is in the app. */
+function groupIsIn(id: string, outer: string | null): boolean {
+  if (outer === null) return true;
+  for (let at: string | undefined = groupById.peek().get(id)?.group; at; at = groupById.peek().get(at)?.group)
+    if (at === outer) return true;
+  return false;
 }
 
 /** Moves the canvas, or scrolls the list, just enough to show this node. */

@@ -1,6 +1,6 @@
-// A theme is a stylesheet for the editor, a stylesheet for the controls inside
-// nodes (exported pages get that one too), and the numbers needed to place
-// ports and draw wires.
+// A theme is how the editor looks to one person: a stylesheet for the editor, one
+// for the controls inside nodes, and the numbers needed to place ports and draw
+// wires. It never leaves the editor; an app has a style of its own.
 import {effect, signal} from '@preact/signals';
 import {storage} from '../src/host.ts';
 

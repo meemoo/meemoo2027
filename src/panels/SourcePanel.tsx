@@ -2,6 +2,7 @@ import {computed} from '@preact/signals';
 import {useEffect, useState} from 'preact/hooks';
 import {downloadApp, previewApp} from '../export/download.ts';
 import {can} from '../host.ts';
+import type {GroupDoc} from '../model/doc.ts';
 import {fork} from '../model/edits.ts';
 import {toHtml} from '../model/html.ts';
 import {openText} from '../model/open.ts';
@@ -10,9 +11,9 @@ import {fileOf, type Sources} from '../model/sources.ts';
 import {infoOf} from '../runtime/library.ts';
 import {hasFile, readFile} from '../runtime/modules.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, type Problem} from '../runtime/own.ts';
-import {addSource} from '../state/commands.ts';
-import {doc, edit, nodeById} from '../state/document.ts';
-import {openCode, openFile, say, select} from '../state/view.ts';
+import {addSource, setStyle} from '../state/commands.ts';
+import {doc, edit, groupById, nodeById} from '../state/document.ts';
+import {lidOn, openCode, openFile, say, select, setLid, styleFile} from '../state/view.ts';
 import {CodeEditor} from './CodeEditor.tsx';
 
 const appSource = computed(() => toHtml(doc.value));
@@ -22,9 +23,10 @@ const builtInsInUse = computed(() =>
     .sort()
 );
 
-/** The files of an app: its HTML, its own nodes, and the built-in ones it uses. */
+/** The files of an app: its HTML, its style, its own nodes, and the built-in ones it uses. */
 export function SourcePanel() {
-  const {tag} = openFile.value;
+  const {tag, node} = openFile.value;
+  const styled = tag === styleFile && node ? groupById.value.get(node) : undefined;
   // The node may be gone, by undo or by someone else
   const shown = tag && (isOwn(tag) || hasFile(fileOf(tag))) ? tag : null;
   return (
@@ -33,10 +35,21 @@ export function SourcePanel() {
         <select
           class="files"
           aria-label="file"
-          value={shown ?? ''}
-          onChange={(event) => (openFile.value = {tag: event.currentTarget.value || null})}
+          value={tag === styleFile ? [tag, styled?.id].filter(Boolean).join(' ') : (shown ?? '')}
+          onChange={(event) => {
+            const [tag, node] = event.currentTarget.value.split(' ');
+            openFile.value = {tag: tag || null, node};
+          }}
         >
           <option value="">the app (HTML)</option>
+          <optgroup label="lids: how it looks">
+            <option value={styleFile}>the app ({styleFile})</option>
+            {doc.value.groups.map(({id, label}) => (
+              <option key={id} value={`${styleFile} ${id}`}>
+                {label || id} ({styleFile})
+              </option>
+            ))}
+          </optgroup>
           {Object.keys(doc.value.sources).length > 0 && (
             <optgroup label="your own nodes">
               {Object.keys(doc.value.sources).map((name) => (
@@ -57,7 +70,13 @@ export function SourcePanel() {
           </optgroup>
         </select>
       </div>
-      {shown ? <NodeFile key={shown} tag={shown} /> : <AppFile />}
+      {tag === styleFile ? (
+        <StyleFile key={styled?.id} group={styled} />
+      ) : shown ? (
+        <NodeFile key={shown} tag={shown} />
+      ) : (
+        <AppFile />
+      )}
     </>
   );
 }
@@ -101,21 +120,75 @@ function AppFile() {
         <button type="button" class="icon-cw" disabled={text === null} onClick={() => setText(null)}>
           revert
         </button>
-        {can.popUp && (
-          <button
-            type="button"
-            class="icon-popup"
-            title="run the saved page in a new tab"
-            onClick={previewApp}
-          >
-            run as page
-          </button>
-        )}
+        <RunAsPage />
         {can.download && (
           <button type="button" class="icon-export" onClick={downloadApp}>
             save as HTML
           </button>
         )}
+      </div>
+    </>
+  );
+}
+
+const RunAsPage = () =>
+  can.popUp ? (
+    <button type="button" class="icon-popup" title="run the saved page in a new tab" onClick={previewApp}>
+      run as page
+    </button>
+  ) : null;
+
+/** The CSS of a lid: the app's, or that of a group in it. */
+function StyleFile({group}: {group?: GroupDoc}) {
+  const saved = () => (group ? (groupById.peek().get(group.id)?.style ?? '') : doc.peek().info.style);
+  const style = group ? (group.style ?? '') : doc.value.info.style;
+  const [draft, setDraft] = useState<string | null>(null);
+  const applyDraft = () => {
+    if (draft === null) return;
+    setStyle(draft, group?.id);
+    setDraft(null);
+  };
+  const example = doc.value.nodes.find((node) => node.lid && node.group === group?.id);
+  return (
+    <>
+      <p class="mm-info">
+        {group ? (
+          <>
+            How the lid of “{group.label || 'group'}” looks, and nothing outside it. The box itself is{' '}
+            <code>:scope</code>.
+          </>
+        ) : (
+          'How the app looks with its lid on, and as a page.'
+        )}{' '}
+        Nodes go by their id, <code>#{example?.id ?? 'circle'}</code>, or their kind,{' '}
+        <code>{example?.tag ?? 'mm-image-circle'}</code>.
+      </p>
+      <CodeEditor
+        name={`${styleFile} ${group?.id ?? ''}`}
+        language="css"
+        value={draft ?? style}
+        onChange={(value) => setDraft(value === saved() ? null : value)}
+        onApply={applyDraft}
+      />
+      <div class="controls">
+        <button
+          type="button"
+          class="icon-ok"
+          disabled={draft === null}
+          title="Ctrl/⌘ Enter"
+          onClick={applyDraft}
+        >
+          apply changes
+        </button>
+        <button type="button" class="icon-cw" disabled={draft === null} onClick={() => setDraft(null)}>
+          revert
+        </button>
+        {!lidOn.value && (
+          <button type="button" class="icon-window" onClick={() => setLid(true)}>
+            show the lid
+          </button>
+        )}
+        <RunAsPage />
       </div>
     </>
   );

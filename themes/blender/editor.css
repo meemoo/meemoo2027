@@ -40,7 +40,7 @@
       0 3px 12px #0009,
       0 0 0 1.5px #fff;
   }
-  .node.selected ~ .node.selected {
+  .nodes :has(.node.selected) ~ * .node.selected {
     box-shadow:
       0 3px 12px #0009,
       0 0 0 1.5px #ed5700;
@@ -259,13 +259,6 @@
   .group-title {
     justify-content: center;
     font-size: 14px;
-  }
-  .collapse {
-    position: absolute;
-    left: 4px;
-    background: none;
-    border: 0;
-    padding: 2px 4px;
   }
 
   .popover,

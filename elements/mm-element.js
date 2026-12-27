@@ -217,6 +217,9 @@ export class MmElement extends HTMLElement {
     guard(this, () => this.disconnected());
   }
 
+  // Moved with moveBefore(): it never left the page, so nothing stops or starts.
+  connectedMoveCallback() {}
+
   requestUpdate() {
     ticker.pending.add(this);
     ticker.request();

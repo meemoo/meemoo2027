@@ -109,6 +109,8 @@ export function ViewPanel() {
           <dd>remove nodes or wires</dd>
           <dt>arrows, with Shift</dt>
           <dd>move by 1 or 10; in the list, reorder</dd>
+          <dt>B</dt>
+          <dd>lid on or off</dd>
           <dt>V</dt>
           <dd>list or canvas</dd>
           <dt>L, F</dt>

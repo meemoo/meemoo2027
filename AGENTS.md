@@ -17,7 +17,8 @@ Rules that keep the design intact:
    `src/model/` stays pure; signals live in `src/state/`.
 3. Positions, on the canvas and in the list, come from `src/view/geometry.ts`, never from measuring the page.
 4. Don't move live elements in the DOM: a camera or iframe would restart. Order
-   on the canvas is `z-index`, in the list it is `order`; groups are drawn, not nested.
+   on the canvas is `z-index`, in the list it is `order`. Only `src/view/Nodes.tsx` moves
+   them, when they change groups.
 5. A theme is CSS plus the metrics in `themes/index.ts`. No theme checks in views,
    except through `metrics`. Layers decide which rule wins, never specificity.
 6. An app can come from anyone, and its code runs. So the login and saved apps stay in

@@ -5,6 +5,7 @@ import {
   isPlugged,
   membersOf,
   nodeId,
+  startsOnLid,
   samePort,
   type Doc,
   type End,
@@ -14,6 +15,7 @@ import {
 } from './doc.ts';
 import {arrange, isGroup, itemById, lastOrder, listOf} from './order.ts';
 import {ownTag, retag} from './sources.ts';
+import {renameIn} from './style.ts';
 
 export const updateNode = (doc: Doc, id: string, change: Partial<NodeDoc>): Doc => ({
   ...doc,
@@ -40,6 +42,7 @@ export function addNode(doc: Doc, tag: string, change: Partial<NodeDoc> = {}): {
     h: 210,
     order: lastOrder(doc),
     attrs: {},
+    lid: startsOnLid(tag),
     ...change,
   };
   return {doc: {...doc, nodes: [...doc.nodes, node]}, id};
@@ -114,7 +117,7 @@ export function makeGroup(doc: Doc, ids: string[], label = 'group'): {doc: Doc; 
     doc: tidyGroups({
       ...doc,
       nodes: doc.nodes.map(move),
-      groups: [...doc.groups.map(move), {id, label, collapsed: false, group, order, ports: []}],
+      groups: [...doc.groups.map(move), {id, label, collapsed: false, group, order, ports: [], lid: true}],
     }),
   };
 }
@@ -167,7 +170,9 @@ export function renameNode(doc: Doc, from: string, to: string): Doc {
     groups: doc.groups.map((group) => ({
       ...group,
       ports: group.ports.map(rename),
+      ...(group.style && {style: renameIn(group.style, (id) => (id === from ? to : id))}),
     })),
+    info: {...doc.info, style: renameIn(doc.info.style, (id) => (id === from ? to : id))},
   };
 }
 

@@ -7,7 +7,7 @@ interface Props {
   /** Another name, another document: history and scroll start afresh. */
   name: string;
   value: string;
-  language: 'js' | 'html';
+  language: 'js' | 'html' | 'css';
   problem?: Problem;
   onChange(text: string): void;
   onApply(): void;

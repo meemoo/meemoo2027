@@ -4,6 +4,7 @@ import {defineConfig, devices} from '@playwright/test';
 // features.json. PORT lets several runs share one checkout. With BUILD, the
 // built site is tested instead of the dev server: minifying can break things.
 const port = Number(process.env.PORT || 8011);
+const viewport = {width: 1440, height: 900};
 const serve = `--port ${port} --strictPort --bypass-lock`;
 
 export default defineConfig({
@@ -13,19 +14,30 @@ export default defineConfig({
   workers: 4,
   reporter: [['list']],
   use: {
-    ...devices['Desktop Chrome'],
     baseURL: `http://localhost:${port}/`,
-    viewport: {width: 1440, height: 900},
+    viewport,
     screenshot: 'only-on-failure',
-    permissions: ['camera', 'microphone'],
-    launchOptions: {
-      args: [
-        '--use-fake-device-for-media-stream',
-        '--use-fake-ui-for-media-stream',
-        '--autoplay-policy=no-user-gesture-required',
-      ],
-    },
   },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport,
+        permissions: ['camera', 'microphone'],
+        launchOptions: {
+          args: [
+            '--use-fake-device-for-media-stream',
+            '--use-fake-ui-for-media-stream',
+            '--autoplay-policy=no-user-gesture-required',
+          ],
+        },
+      },
+    },
+    // Only where browsers are known to differ: moving what runs
+    {name: 'firefox', testMatch: 'editor/lid.spec.ts', use: {...devices['Desktop Firefox'], viewport}},
+    {name: 'webkit', testMatch: 'editor/lid.spec.ts', use: {...devices['Desktop Safari'], viewport}},
+  ],
   webServer: {
     command: process.env.BUILD ? `npx vite build && npx vite preview ${serve}` : `npx vite ${serve}`,
     port,

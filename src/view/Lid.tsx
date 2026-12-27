@@ -1,0 +1,104 @@
+// The app with its lid on: as it looks as a page, in here. The elements are the
+// ones that run in the wiring; only what the editor draws around them is gone.
+import {useEffect} from 'preact/hooks';
+import {cssFor} from '../model/style.ts';
+import {setOnLid} from '../state/commands.ts';
+import {doc} from '../state/document.ts';
+import {lidOn, path, setLid, within} from '../state/view.ts';
+import {stop} from '../util.ts';
+import {goInto} from './camera.ts';
+import {Hole, Screw} from './Screw.tsx';
+
+/** The CSS of every lid that shows: that of closed boxes in the wiring, and with the lid on, of all in it. */
+export function LidStyles() {
+  const {info, groups} = doc.value;
+  // Inside a box nothing around it has a say
+  const around = new Set(path.value.slice(0, -1).map((group) => group.id));
+  return (
+    <>
+      {lidOn.value && !within.value && <LidStyle css={info.style} root=".canvas.lid" />}
+      {groups.map(
+        ({id, style}) =>
+          style &&
+          !around.has(id) && (
+            <LidStyle
+              key={id}
+              css={style}
+              root={`:is(.canvas.lid mm-group, mm-group.closed, mm-group.closed mm-group)#${CSS.escape(id)}`}
+            />
+          )
+      )}
+    </>
+  );
+}
+
+function LidStyle({css, root}: {css: string; root: string}) {
+  useEffect(() => {
+    if (!css.trim()) return;
+    const element = document.createElement('style');
+    element.textContent = cssFor(css, root);
+    document.head.append(element);
+    return () => element.remove();
+  }, [css, root]);
+  return null;
+}
+
+/** Whether something is on the lid of the box it is in. */
+export const OnLid = ({id, lid}: {id: string; lid: boolean}) => (
+  <button
+    type="button"
+    class="on-lid plain"
+    aria-pressed={lid}
+    aria-label={`${id} on the lid`}
+    title={lid ? 'on the lid: shows in the app' : 'not on the lid: runs out of sight'}
+    onPointerDown={stop}
+    onClick={() => setOnLid(id, !lid)}
+  >
+    <svg viewBox="0 0 20 14" aria-hidden="true">
+      <path class="top" d="M5 1H19L15 8H1Z" />
+      <path class="box" d="M1 8V12H15L19 5V1M15 8V12" />
+    </svg>
+  </button>
+);
+
+/** The screw of the window: of the app, or of the box someone is in. */
+export const WindowScrew = () =>
+  lidOn.value ? (
+    <Screw
+      class="of-window"
+      label="take the lid off"
+      title="take the lid off: wiring inside (B)"
+      inside="wiring"
+      onClick={() => setLid(false)}
+    />
+  ) : (
+    <Hole class="of-window" label="put the lid on" title="put the lid on (B)" onClick={() => setLid(true)} />
+  );
+
+/** The way back out of a box. */
+export function Path() {
+  const groups = path.value;
+  if (!groups.length) return null;
+  const steps = [{id: null, label: doc.value.info.title || 'app'}, ...groups];
+  return (
+    <nav class="path" aria-label="boxes around this one">
+      {steps.map(({id, label}, index) => {
+        const isHere = index === steps.length - 1;
+        return (
+          <span key={id ?? ''}>
+            <button
+              type="button"
+              class="plain"
+              aria-current={isHere ? 'page' : undefined}
+              disabled={isHere}
+              onClick={() => goInto(id)}
+            >
+              {label || 'group'}
+            </button>
+            {!isHere && ' › '}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}

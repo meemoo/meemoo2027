@@ -73,19 +73,14 @@ function PortRow({view}: {view: PortView}) {
   );
 }
 
-/** Inputs above the content, outputs below it. */
-export function PortRows({box: {content, inputs, outputs}}: {box: Box}) {
-  const {header, pad} = theme.value.metrics;
+/** Inputs, and under them outputs. */
+export function PortRows({box: {inputs, outputs}}: {box: Box}) {
   const rows = (views: PortView[]) =>
-    views.map((view) => <PortRow key={`${view.node} ${view.port.name}`} view={view} />);
+    views.map((view) => <PortRow key={`${view.side} ${view.node} ${view.port.name}`} view={view} />);
   return (
-    <>
-      <div class="ports ports-in" style={{top: `${header}px`}} onPointerDown={stop}>
-        {rows(inputs)}
-      </div>
-      <div class="ports ports-out" style={{top: `${content.y + content.h + pad / 2}px`}} onPointerDown={stop}>
-        {rows(outputs)}
-      </div>
-    </>
+    <div class="ports" style={{top: `${theme.value.metrics.header}px`}} onPointerDown={stop}>
+      {rows(inputs)}
+      {rows(outputs)}
+    </div>
   );
 }

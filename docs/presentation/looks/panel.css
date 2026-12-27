@@ -1,0 +1,82 @@
+/* The front panel of Jyri Pieniniemi's drawing: metal, one screen. The screw is Meemoo's */
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #d9bf8c;
+}
+mm-graph {
+  display: grid;
+  grid-template: 'draw across' 'draw down' 'screen screen' / 84px 1fr;
+  gap: 6px 18px;
+  width: min(330px, 94vw);
+  padding: 30px;
+  border: 1px solid #888;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #c6c6ca, #f4f4f6 45%, #bdbdc2);
+  box-shadow:
+    0 5px 0 #8e8e94,
+    0 26px 30px #0005;
+}
+#draw {
+  grid-area: draw;
+  align-self: center;
+}
+#draw button {
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 50%;
+  color: #045;
+  font:
+    bold 13px system-ui,
+    sans-serif;
+  background: radial-gradient(circle at 40% 30%, #bdeaff, #49b8e8 65%);
+  box-shadow:
+    0 7px 0 #2584ad,
+    0 11px 10px #0005;
+}
+#draw button.active {
+  translate: 0 5px;
+  box-shadow: 0 2px 0 #2584ad;
+}
+#ratio-x {
+  grid-area: across;
+}
+#ratio-y {
+  grid-area: down;
+}
+input[type='range'] {
+  appearance: none;
+  height: 34px;
+  background: linear-gradient(#333, #333) center / 100% 4px no-repeat;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 30px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ff7a5c, #e2452b 45%, #b52f18);
+  box-shadow: 0 3px 4px #0006;
+}
+input[type='range']::-moz-range-thumb {
+  width: 26px;
+  height: 30px;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ff7a5c, #e2452b 45%, #b52f18);
+}
+#curve {
+  grid-area: screen;
+  margin-top: 12px;
+  border: 3px solid #999;
+  border-radius: 6px;
+  background: #151b16;
+}
+#curve canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: hue-rotate(170deg) saturate(2);
+}

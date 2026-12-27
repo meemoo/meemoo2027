@@ -11,8 +11,6 @@ import {finishLogin} from './github.ts';
 import {applyTheme} from './prefs.ts';
 import {route} from './router.ts';
 
-// Whoever opened this window has no business here
-window.opener = null;
 applyTheme();
 isOpen.value = finishLogin();
 const root = document.createElement('div');

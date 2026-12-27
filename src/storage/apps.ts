@@ -1,12 +1,12 @@
 // Opening and saving whole apps. The shell does what needs a place to keep them;
 // embedded, the document is always saved, and files are opened here.
 import {embedImages} from '../export/embed.ts';
-import {theme} from '../../themes/index.ts';
 import {can} from '../host.ts';
 import {emptyDoc, type Doc, type Info} from '../model/doc.ts';
 import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
 import {same} from '../model/patch.ts';
+import {boxed} from '../model/style.ts';
 import {ask} from '../shell.ts';
 import {insert, load, setInfo} from '../state/commands.ts';
 import {doc, markSaved} from '../state/document.ts';
@@ -50,7 +50,7 @@ export function newApp() {
 
 export const toKey = (text: string) => text.trim().toLowerCase().replace(/\s+/g, '-');
 
-const pageOf = async (saved: Doc) => toHtml(await embedImages(saved), {'data-theme': theme.peek().id});
+const pageOf = async (saved: Doc) => toHtml(await embedImages(saved));
 
 /** After saving `before`: `change` is saved already, and what else changed meanwhile is not. */
 function saved(before: Doc, change: Partial<Info>) {
@@ -88,7 +88,15 @@ export function insertAsGroup(text: string, name: string) {
       ...part,
       nodes: part.nodes.map(wrap),
       groups: [
-        {id, label: part.info.title || name, collapsed: true, order: 0, ports: []},
+        {
+          id,
+          label: part.info.title || name,
+          collapsed: true,
+          order: 0,
+          ports: [],
+          lid: true,
+          style: boxed(part.info.style),
+        },
         ...part.groups.map(wrap),
       ],
     },

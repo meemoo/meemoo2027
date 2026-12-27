@@ -57,10 +57,10 @@ keeps old documents, and a drag is a function from the old document to the new o
 A wire's end is either `{node, port}` or a loose spot `{x, y}`. That small
 union is all it takes for wires to be dropped on the canvas.
 
-**HTML is the file format** (`src/model/html.ts`). It holds two arrangements, and
-neither is CSS. The order of the markup is the list; `data-at="x,y"` and
-`data-size="w,h"` are places on the canvas. What only the editor needs is in `data-*`
-attributes too. JSON from 2012 is converted on opening (`src/model/json.ts`).
+**HTML is the file format** (`src/model/html.ts`), and the markup is the lid: what has
+`lid` shows, in the order of the markup, which is the list too. `data-at="x,y"` and
+`data-size="w,h"` are places in the wiring; what only the editor needs is in `data-*`
+attributes. JSON from 2012 is converted on opening (`src/model/json.ts`).
 
 ## List and canvas
 
@@ -76,16 +76,14 @@ One document, two ways to look at it. Which one is each person's own choice (`mo
 - The list scrolls natively. A finger scrolls from anywhere but a grip or a port's hole.
 - Height is shared, width is not. Loose ends have a place on the canvas only; the list
   draws them beside their port.
-- A saved page is a canvas where there is room, and a list, in the order of its markup,
-  on a phone (`<mm-graph layout="canvas">`).
 
 ## Groups instead of subgraphs
 
 A subgraph was a graph inside a node, with its own view, ids and ports kept in sync
 by hand. A group is only a label on nodes in the same graph: collapsing it hides
 its nodes and draws one box with the ports that cross its border. Nothing about the
-data flow changes, so nothing can break. In a saved page a collapsed group is
-hidden: show the controls, hide the machinery.
+data flow changes, so nothing can break. Collapsed or not is only about the wiring; what
+shows in the app is on a lid or not, see [Lids](#lids).
 
 On opening an old app, a subgraph's nodes move into a collapsed group. Its input and
 output nodes become relays, published on the group under their old labels.
@@ -98,7 +96,7 @@ keeps the content of nodes in place when the theme changes.
 
 ## A node is one stack
 
-Title, inputs, content, outputs, from top to bottom, in every theme. The document
+Title, inputs, outputs, content, and a foot with the screw, from top to bottom, in every theme. The document
 stores where the _content_ is; the rest is stacked around it. In 2012 the ports
 stuck out as tabs on both sides. As rows they have room for their values, and
 there is one layout to compute instead of two. Apps of 2012 are laid out once
@@ -153,11 +151,63 @@ shows code someone can learn from.
 
 `themes/index.css` orders cascade layers: the elements' own styles, the structure, the
 theme's controls, the theme's editor, the list. A later layer wins whatever its selectors, so no
-theme needs to outbid another rule. The class `plain` keeps a button or field that has
+theme needs to outbid another rule. A theme is one person's choice for the editor, and never
+part of an app. The class `plain` keeps a button or field that has
 a look of its own, such as a port, out of the theme's controls.
 
 An element's styles are in the lowest layer, also in exported pages. Any page that uses
 the elements can restyle them with a simple selector.
+
+## Lids
+
+Take the lid off an app to see its wiring; take the lid off a node to see its code. What is
+under a lid doesn't decide what is on it.
+
+- **What is on it:** `lid` of a node or group, for the lid of the box it is _directly_ in: a
+  group, or the app. So a slider shows in the app if it is on the lid of its group, and
+  that group on the lid of the app. What is off the lid runs out of sight.
+  `<mm-graph layout="lid">` marks a file that says so. In older ones everything was on
+  the lid but what sat in a collapsed group.
+- **How it looks:** a column in list order, of plain browser controls, until its CSS says
+  otherwise. The app has CSS (`doc.info.style`) and so has every group (`style`), written as
+  `style.css` in the source panel and saved as a `<style>` in `<mm-graph>` or `<mm-group>`.
+  A group's is in an `@scope`, which keeps it to that group; `:scope` is the group itself.
+  Rules of an app win from ours, but can't show what is off the lid.
+
+```css
+mm-graph {
+  display: grid;
+  grid-template-columns: auto 1fr;
+}
+#draw button {
+  border-radius: 50%;
+}
+```
+
+- **Closed and open:** a closed group (`collapsed`) is a box with its lid on, and that lid
+  works. `src/view/Nodes.tsx` lays the `<mm-group>` over the plate that `Groups.tsx` draws, so
+  these too are the same elements. The size of the plate is computed from what is on it, or
+  is the one someone gave it. Its screw opens the box in place; the empty hole closes it.
+  The lid of a node is its content, and what is under it is its code.
+- **Inside:** `within` in `src/state/view.ts` is the group someone is in, each person their own.
+  `elsewhere` holds what is not in it: the canvas, the list, layout and new nodes all go by
+  that. Wires that cross its border end at the box's own ports (`borderPorts`).
+- **The screw of a saved page** (`elements/mm-screw.js`) opens the editor and hands it the app as
+  it was written. Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's:
+  text for the frame, once, and nothing goes back. `mm-screw { display: none }` hides it.
+
+In the editor one screw takes the lid off and puts it on (`src/view/Lid.tsx`, `lidOn`). Both
+show the same running elements, so a camera runs on and a recording isn't lost:
+
+- `src/view/Nodes.tsx` nests the elements in the page as the saved file does, with an
+  `<mm-group>` for each group. The editor's boxes are drawn around them.
+- On the lid those boxes get `display: contents`, so the app's CSS doesn't see them, except
+  for `>` and `:nth-child()`. The CSS is applied in an `@scope`, where `body` is the lid.
+  The theme's `@scope` ends there.
+- An element moves in the page only when it goes into another group, by `moveBefore()`: it
+  doesn't stop. Safari doesn't have that yet; there it leaves the page and comes back, which
+  starts a camera again and reloads an iframe. `tests/editor/lid.spec.ts` runs in Firefox and
+  WebKit too.
 
 ## Security
 

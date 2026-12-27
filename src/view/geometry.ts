@@ -2,11 +2,24 @@
 // theme's metrics; nothing is measured from the page.
 import {computed} from '@preact/signals';
 import {theme, type Metrics} from '../../themes/index.ts';
-import {isPlugged, membersOf, type Doc, type End, type Side, type Spot, type WireDoc} from '../model/doc.ts';
+import {
+  isPlugged,
+  membersOf,
+  type Doc,
+  type End,
+  type GroupDoc,
+  type PortRef,
+  type Side,
+  type Spot,
+  type WireDoc,
+} from '../model/doc.ts';
 import {portsSignal, type Port} from '../runtime/elements.ts';
-import {problems} from '../runtime/own.ts';
-import {doc, hidden} from '../state/document.ts';
-import {inList} from '../state/view.ts';
+import {fileOf} from '../model/sources.ts';
+import {hasFile} from '../runtime/modules.ts';
+import {isOwn, problems} from '../runtime/own.ts';
+import {isGroup, listOf} from '../model/order.ts';
+import {doc} from '../state/document.ts';
+import {elsewhere, hidden, inList, within} from '../state/view.ts';
 import {held, lanesOf, layOutList, listRoom} from './list.ts';
 
 export interface Rect extends Spot {
@@ -25,14 +38,18 @@ export interface Contents {
   content: Rect;
   inputs: PortView[];
   outputs: PortView[];
+  /** Whether there is something under its lid, and so a screw. */
+  hasScrew: boolean;
 }
 /** A node, or a collapsed group, with its frame and ports placed. */
 export interface Box {
   id: string;
-  /** The whole node, from the top: title, inputs, content, outputs. */
+  /** The whole node, from the top: title, inputs, outputs, content, and a foot with the screw. */
   frame: Rect;
   /** Content area, relative to the frame. */
   content: Rect;
+  /** Where the screw is, relative to the frame; without height if there is none. */
+  foot: Rect;
   inputs: PortView[];
   outputs: PortView[];
   /** Where a wire attaches, by portKey(). */
@@ -44,9 +61,12 @@ const portKey = (side: Side, node: string, port: string) => `${side} ${node} ${p
 /** Room for a label and a value beside it. */
 const minWidth = 170;
 
-/** Height of the title and the inputs. */
-export const aboveContent = (inputs: number, {header, pad, row}: Metrics) =>
-  header + inputs * row + (inputs ? pad / 2 : 0);
+/** Height of the foot, with the screw at its right. */
+const footHeight = 28;
+
+/** Height of the title and the ports. */
+export const aboveContent = (ports: number, {header, pad, row}: Metrics) =>
+  header + ports * row + (ports ? pad / 2 : 0);
 
 /**
  * The content stays where it is told to; everything else is stacked around it.
@@ -54,14 +74,13 @@ export const aboveContent = (inputs: number, {header, pad, row}: Metrics) =>
  */
 export function placeBox(
   id: string,
-  {content, inputs, outputs}: Contents,
+  {content, inputs, outputs, hasScrew}: Contents,
   metrics: Metrics,
   leave: 'left' | 'right' = 'right'
 ): Box {
   const {header, pad, row} = metrics;
-  const gap = pad / 2;
-  const above = aboveContent(inputs.length, metrics);
-  const below = outputs.length * row + (outputs.length ? gap : pad);
+  const above = aboveContent(inputs.length + outputs.length, metrics);
+  const below = hasScrew ? footHeight : pad;
   const frame = {
     x: content.x - pad,
     y: content.y - above,
@@ -74,7 +93,7 @@ export function placeBox(
       anchors.set(portKey(view.side, view.node, view.port.name), {x, y: top + i * row + row / 2})
     );
   place(inputs, frame.x, frame.y + header);
-  place(outputs, leave === 'left' ? frame.x : frame.x + frame.w, content.y + content.h + gap);
+  place(outputs, leave === 'left' ? frame.x : frame.x + frame.w, frame.y + header + inputs.length * row);
   return {
     id,
     frame,
@@ -82,6 +101,7 @@ export function placeBox(
     outputs,
     anchors,
     content: {x: pad, y: above, w: frame.w - 2 * pad, h: content.h},
+    foot: {x: pad, y: above + content.h, w: frame.w - 2 * pad, h: hasScrew ? footHeight : 0},
   };
 }
 
@@ -160,19 +180,41 @@ function groupPorts(current: Doc, group: string): {inputs: PortView[]; outputs: 
 export const hasContent = ({id, tag}: {id: string; tag: string}) =>
   portsSignal(id).value.ui || Boolean(problems.value[tag]);
 
-const collapsedSize = {w: 170, h: 30};
+const lidGap = 12;
+
+/** Whether the code of this kind of node can be seen. */
+export const hasCode = (tag: string) => isOwn(tag) || hasFile(fileOf(tag));
+
+/** The size of a closed box: as someone made it, or with room for what is on its lid. */
+export function lidSize(current: Doc, group: GroupDoc): {w: number; h: number} {
+  if (group.w && group.h) return {w: group.w, h: group.h};
+  const {w, h} = lidContent(current, group.id);
+  return {w: Math.min(360, Math.max(minWidth, w)), h: Math.min(480, h)};
+}
+function lidContent(current: Doc, group: string): {w: number; h: number} {
+  const sizes = listOf(current, group).flatMap((item) => {
+    if (!item.lid) return [];
+    if (isGroup(item)) return [lidContent(current, item.id)];
+    return hasContent(item) ? [item] : [];
+  });
+  if (!sizes.length) return {w: 0, h: 0};
+  return {
+    w: Math.max(...sizes.map((size) => size.w)) + 2 * lidGap,
+    h: sizes.reduce((sum, size) => sum + size.h + lidGap, lidGap),
+  };
+}
 
 /** All visible nodes and collapsed groups, by id. */
 const contents = computed(() => {
   const current = doc.value;
   const result = new Map<string, Contents>();
   for (const node of current.nodes) {
-    if (hidden.value.has(node.id)) continue;
+    if (hidden.value.has(node.id) || elsewhere.value.has(node.id)) continue;
     const content = hasContent(node) ? node : {x: node.x, y: node.y, w: 0, h: 0};
-    result.set(node.id, {content, ...portViews(current, node.id)});
+    result.set(node.id, {content, hasScrew: hasCode(node.tag), ...portViews(current, node.id)});
   }
   for (const group of current.groups) {
-    if (!group.collapsed || hidden.value.has(group.id)) continue;
+    if (!group.collapsed || hidden.value.has(group.id) || elsewhere.value.has(group.id)) continue;
     // Stands where its top-left node is, so expanding stays in place
     const inside = new Set(membersOf(current, group.id).nodes);
     const members = current.nodes.filter((node) => inside.has(node.id));
@@ -180,7 +222,11 @@ const contents = computed(() => {
     const {x, y} = members.reduce((a, b) =>
       Math.hypot(b.x - corner.x, b.y - corner.y) < Math.hypot(a.x - corner.x, a.y - corner.y) ? b : a
     );
-    result.set(group.id, {content: {x, y, ...collapsedSize}, ...groupPorts(current, group.id)});
+    result.set(group.id, {
+      content: {x, y, ...lidSize(current, group)},
+      hasScrew: true,
+      ...groupPorts(current, group.id),
+    });
   }
   return result;
 });
@@ -192,12 +238,20 @@ export const canvasBoxes = computed(() => {
 });
 
 export const list = computed(() =>
-  layOutList(doc.value, contents.value, theme.value.metrics, listRoom.value, held.value)
+  layOutList(
+    doc.value,
+    contents.value,
+    theme.value.metrics,
+    listRoom.value,
+    held.value,
+    within.value ?? undefined
+  )
 );
 /** Their boxes as they show now. */
 export const boxes = computed(() => (inList.value ? list.value.boxes : canvasBoxes.value));
 
-export const groupPad = {side: 16, top: 34, bottom: 16};
+/** Below there is room for the corner with the hole of the screw. */
+export const groupPad = {side: 16, top: 34, bottom: 32};
 
 /** Frames of the visible expanded groups on the canvas, by id: always around their members. */
 export const canvasFrames = computed(() => {
@@ -225,12 +279,42 @@ export const canvasFrames = computed(() => {
     return frame;
   };
   for (const group of current.groups) {
-    if (!group.collapsed && !hidden.value.has(group.id)) frameOf(group.id);
+    if (!group.collapsed && !hidden.value.has(group.id) && !elsewhere.value.has(group.id)) frameOf(group.id);
   }
   return result;
 });
 
 export const groupFrames = computed(() => (inList.value ? list.value.frames : canvasFrames.value));
+
+/** Room beside the wiring of a box for the names of its ports. */
+const border = {gap: 90, step: 28, width: 130};
+export interface BorderPort extends PortView {
+  at: Spot;
+}
+/** Inside a box: its own ports, at its sides, each level with the port it stands for. Not in the list. */
+export const borderPorts = computed((): BorderPort[] => {
+  const box = within.value;
+  if (!box || inList.value) return [];
+  const {inputs, outputs} = groupPorts(doc.value, box);
+  const {x, w} = union([
+    ...[...canvasBoxes.value.values()].map((item) => item.frame),
+    ...canvasFrames.value.values(),
+  ]);
+  const place = (views: PortView[], at: number) => {
+    let next = -Infinity;
+    return views
+      .map((view) => ({view, y: anchorOf({node: view.node, port: view.port.name}, view.side)?.y ?? 0}))
+      .sort((a, b) => a.y - b.y)
+      .map(({view, y}) => {
+        next = Math.max(next + border.step, y);
+        return {...view, at: {x: at, y: next}};
+      });
+  };
+  return [...place(inputs, x - border.gap), ...place(outputs, x + w + border.gap)];
+});
+const borderSpot = (side: Side, {node, port}: PortRef): Spot | null =>
+  borderPorts.value.find((view) => view.side === side && view.node === node && view.port.name === port)?.at ??
+  null;
 
 /** Where an end is drawn, and on which box. */
 export function anchorOf(
@@ -262,6 +346,9 @@ export const wireViews = computed((): WireView[] => {
   for (const wire of doc.value.wires) {
     let from = anchorOf(wire.from, 'out');
     let to = anchorOf(wire.to, 'in');
+    // To or from the outside of the box: by way of its own port
+    if (from && !to && isPlugged(wire.from)) to = borderSpot('out', wire.from);
+    if (to && !from && isPlugged(wire.to)) from = borderSpot('in', wire.to);
     if (!from || !to) continue;
     if (inList.value && !(isPlugged(wire.from) && isPlugged(wire.to))) {
       // Loose ends have a place on the canvas only: here they stay beside their port
@@ -293,6 +380,12 @@ export const bounds = computed(() =>
   union([
     ...[...boxes.value.values()].map((box) => box.frame),
     ...groupFrames.value.values(),
+    ...borderPorts.value.map(({side, at: {x, y}}) => ({
+      x: side === 'in' ? x - border.width : x,
+      y,
+      w: border.width,
+      h: 0,
+    })),
     ...wireViews.value.flatMap(({from, to}) => [
       {...from, w: 0, h: 0},
       {...to, w: 0, h: 0},

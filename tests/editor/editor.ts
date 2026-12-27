@@ -98,7 +98,7 @@ export class Editor {
 
   /** Waits for every node's ports, then fits the view once and for all. */
   async settle() {
-    await expect(this.page.locator('.node[data-node]:visible:not(:has(.port))')).toHaveCount(0);
+    await expect(this.page.locator('.node[data-node]:not(.bare):visible:not(:has(.port))')).toHaveCount(0);
     // A press on the canvas ends the automatic fitting; "f" fits
     await this.page.mouse.click(4, 890);
     await this.page.keyboard.press('f');

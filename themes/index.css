@@ -9,9 +9,9 @@
 @import './base/icons.css' layer(base);
 @import './base/code.css';
 @import './base/list.css' layer(list);
+@import './base/lid.css' layer(list);
 
-/* Scoped by [data-theme], so switching needs no loading. An exported page gets
-   the controls of its theme too. */
+/* Scoped by [data-theme], so switching needs no loading. */
 @import './meemoo-2012/controls.css' layer(controls);
 @import './meemoo-2012/editor.css' layer(theme);
 @import './mac-classic/controls.css' layer(controls);

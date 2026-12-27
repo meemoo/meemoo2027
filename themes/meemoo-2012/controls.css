@@ -1,10 +1,12 @@
-/* Buttons and fields as in Meemoo 2012; also part of exported pages */
-[data-theme='meemoo-2012'] {
-  background: #eee;
-  font:
-    12px Verdana,
-    'DejaVu Sans',
-    sans-serif;
+/* Buttons and fields as in Meemoo 2012 */
+@scope ([data-theme='meemoo-2012']) to (.lid > .world, mm-group.closed) {
+  :scope {
+    background: #eee;
+    font:
+      12px Verdana,
+      'DejaVu Sans',
+      sans-serif;
+  }
 
   :is(button, .button):not(.plain) {
     padding: 1px 3px;

@@ -1,27 +1,29 @@
 import {heldBy} from '../collab/people.ts';
 import type {NodeDoc} from '../model/doc.ts';
 import {updateNode} from '../model/edits.ts';
-import {beginGesture, hidden} from '../state/document.ts';
-import {inList, raise, selection, stack, viewport} from '../state/view.ts';
+import {elsewhere, hidden, lidOn, openCode, openFile, panel, raise, selection, stack} from '../state/view.ts';
 import {classes} from '../util.ts';
 import {LiveElement} from './LiveElement.tsx';
 import {PortRows} from './Ports.tsx';
 import {TitleBar} from './TitleBar.tsx';
-import {boxes, hasContent, type Box} from './geometry.ts';
-import {startDrag} from './gestures.ts';
+import {boxes, hasContent, type Rect} from './geometry.ts';
 import {placed, pressItem} from './moving.ts';
 import {carried} from './reorder.ts';
+import {ResizeHandle} from './Resize.tsx';
+import {Hole, Screw} from './Screw.tsx';
 
 /** One node: title, inputs, its live element, and outputs. */
 export function NodeBox({node}: {node: NodeDoc}) {
-  const isHidden = hidden.value.has(node.id);
   const box = boxes.value.get(node.id);
   const {id} = node;
   const content = hasContent(node);
+  // On the lid of the app, or of a closed box, nothing is drawn around it
+  const lid = lidOn.value || hidden.value.has(id);
   return (
     <div
       class={classes(
         'node',
+        lid && 'bare',
         selection.value.has(id) && 'selected',
         heldBy.value.has(id) && 'held',
         carried.value.has(id) && 'carried'
@@ -31,50 +33,36 @@ export function NodeBox({node}: {node: NodeDoc}) {
         ...(box && placed(box.frame)),
         zIndex: stack.value[id] ?? 1,
         '--person': heldBy.value.get(id)?.color,
-        display: isHidden ? 'none' : undefined,
+        display: !lid && elsewhere.value.has(id) ? 'none' : undefined,
       }}
-      onPointerDownCapture={() => raise(id)}
-      onPointerDown={(event) => pressItem(event, id, true)}
+      onPointerDownCapture={() => lid || raise(id)}
+      onPointerDown={(event) => lid || pressItem(event, id, true)}
     >
-      <TitleBar node={node} />
+      {!lid && <TitleBar node={node} />}
       <div
         class="node-content"
         style={{...(box && placed(box.content)), display: content ? undefined : 'none'}}
-        onPointerDown={(event) => pressItem(event, id, false)}
+        onPointerDown={(event) => lid || pressItem(event, id, false)}
       >
-        <LiveElement node={node} />
+        <LiveElement node={node} lid={lid} />
       </div>
-      {box && <PortRows box={box} />}
-      {box && content && <ResizeHandle node={node} box={box} />}
+      {!lid && box && <PortRows box={box} />}
+      {!lid && box && <CodeScrew id={id} tag={node.tag} foot={box.foot} />}
+      {!lid && box && content && (
+        <ResizeHandle box={box} name={id} resize={(before, size) => updateNode(before, id, size)} />
+      )}
     </div>
   );
 }
 
-/** At the corner of the content, because that is what it resizes. */
-function ResizeHandle({node, box}: {node: NodeDoc; box: Box}) {
-  const {x, y, w, h} = box.content;
-  const start = (event: PointerEvent) => {
-    event.stopPropagation();
-    if (event.button) return;
-    const gesture = beginGesture();
-    const {zoom} = viewport.peek();
-    startDrag(event, {
-      move(e) {
-        const w = Math.max(80, Math.round(node.w + (e.clientX - event.clientX) / zoom));
-        const h = Math.max(24, Math.round(node.h + (e.clientY - event.clientY) / zoom));
-        // The list has a width of its own
-        gesture.show((before) => updateNode(before, node.id, inList.peek() ? {h} : {w, h}));
-      },
-      end: () => gesture.commit(),
-      cancel: () => gesture.cancel(),
-    });
-  };
+/** The lid of a node is its content; under it is code. That opens beside it. */
+function CodeScrew({id, tag, foot}: {id: string; tag: string; foot: Rect}) {
+  if (!foot.h) return null;
+  if (panel.value === 'source' && openFile.value.node === id && openFile.value.tag === tag)
+    return <Hole label={`put the lid on ${id}`} onClick={() => (panel.value = null)} />;
   return (
-    <span
-      class="resize"
-      title="resize"
-      style={{left: `${x + w}px`, top: `${y + h}px`}}
-      onPointerDown={start}
-    />
+    <div class="foot" style={placed(foot)}>
+      <Screw label={`take the lid off ${id}`} inside="code" onClick={() => openCode(tag, id)} />
+    </div>
   );
 }

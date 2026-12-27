@@ -1,7 +1,8 @@
 import {examples} from '../examples/index.ts';
 import {isFirst, refuse, requested, settle} from './address.ts';
-import {mayReplace, openApp} from './apps.ts';
+import {mayReplace, openApp, openNew, openText} from './apps.ts';
 import {say} from './frame.ts';
+import {fromPage} from './fromPage.ts';
 import {openGist} from './github.ts';
 import {readApp} from './savedApps.ts';
 
@@ -21,6 +22,12 @@ export async function route() {
     if (text !== null) return openApp({text}, {kind: 'local', key: name});
   }
   if (kind === 'gist') return openGist(name);
+  if (kind === 'page') {
+    const text = await fromPage();
+    if (text !== null) return openText(text, true);
+    openNew();
+    return say('The page with this app is gone, or didn’t answer');
+  }
   openApp({text: ''});
   if (kind === 'local') say(`“${name}” is not saved in this browser`);
 }

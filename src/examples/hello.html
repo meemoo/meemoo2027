@@ -1,5 +1,5 @@
-<mm-graph layout="canvas" data-title="Hello" data-description="A slider, a circle, a wire. Move the slider!" data-author="meemoo" data-url="hello">
-  <mm-ui-hslider id="size" value="60" max="140" data-at="62,329" data-size="260,50"></mm-ui-hslider>
-  <mm-image-circle id="circle" x="150" y="150" r="60" fill="#29C6AD" data-at="432,231" data-size="300,300"></mm-image-circle>
+<mm-graph layout="lid" data-title="Hello" data-description="A slider, a circle, a wire. Move the slider!" data-author="meemoo" data-url="hello">
+  <mm-ui-hslider id="size" lid value="60" max="140" data-at="62,347" data-size="260,50"></mm-ui-hslider>
+  <mm-image-circle id="circle" lid x="150" y="150" r="60" fill="#29C6AD" data-at="432,249" data-size="300,300"></mm-image-circle>
   <mm-wire from="size" out="value" to="circle" in="r" color="#FF9292"></mm-wire>
 </mm-graph>

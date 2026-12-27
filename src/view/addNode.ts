@@ -5,7 +5,7 @@ import {listOf} from '../model/order.ts';
 import type {LibraryItem} from '../runtime/library.data.ts';
 import {addNodeAt, indexAfter} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
-import {inList, selection, viewport} from '../state/view.ts';
+import {inList, selection, viewport, within} from '../state/view.ts';
 import {canvasRef, reveal} from './camera.ts';
 import {canvasBoxes, canvasFrames, list, overlaps} from './geometry.ts';
 
@@ -41,7 +41,7 @@ export function addAt(tag: string, {x, y}: Spot, attrs: Attrs = {}, plug?: Plug)
   const after = other && isPlugged(other) ? indexAfter(other.node) : undefined;
   if (after !== undefined) return addToList(tag, plug!.side === 'in' ? after : after - 1, attrs, plug);
   const {boxes, frames} = list.peek();
-  const middles = listOf(doc.peek(), undefined).map((item) => {
+  const middles = listOf(doc.peek(), within.peek() ?? undefined).map((item) => {
     const frame = boxes.get(item.id)?.frame ?? frames.get(item.id);
     return frame ? frame.y + frame.h / 2 : 0;
   });
@@ -51,7 +51,7 @@ export function addAt(tag: string, {x, y}: Spot, attrs: Attrs = {}, plug?: Plug)
 /** Adds a node at an index in the list; on the canvas it goes to a free spot near its neighbor there. */
 function addToList(tag: string, index: number, attrs: Attrs, plug?: Plug): string {
   const {w, h} = sizeFor(tag);
-  const neighbor = listOf(doc.peek(), undefined)[Math.max(0, index - 1)];
+  const neighbor = listOf(doc.peek(), within.peek() ?? undefined)[Math.max(0, index - 1)];
   const taken = [...canvasBoxes.peek().values()].map((box) => box.frame);
   taken.push(...canvasFrames.peek().values());
   const near =
@@ -59,7 +59,7 @@ function addToList(tag: string, index: number, attrs: Attrs, plug?: Plug): strin
   // The rows it will have; a guess, on the large side, if its kind has not loaded yet
   const kind = customElements.get(tag) as Partial<Record<'inputs' | 'outputs', object>> | undefined;
   const rows = (ports: object | undefined, guess: number) => (ports ? Object.keys(ports).length : guess) * 22;
-  const [above, below] = [rows(kind?.inputs, 12) + 40, rows(kind?.outputs, 4) + 20];
+  const [above, below] = [rows(kind?.inputs, 12) + rows(kind?.outputs, 4) + 40, 30];
   const room = {x: 100, y: 100, w: Math.max(w, 170) + 40, h: above + h + below};
   if (near) {
     room.x = plug?.side === 'out' ? near.x - room.w - 60 : near.x + near.w + 60;
@@ -76,7 +76,7 @@ function addToList(tag: string, index: number, attrs: Attrs, plug?: Plug): strin
 export function addInView(tag: string, attrs: Attrs = {}) {
   if (inList.peek()) {
     const [chosen] = selection.peek();
-    return addToList(tag, indexAfter(chosen) ?? listOf(doc.peek(), undefined).length, attrs);
+    return addToList(tag, indexAfter(chosen) ?? listOf(doc.peek(), within.peek() ?? undefined).length, attrs);
   }
   const canvas = canvasRef.current!;
   const {x, y, zoom} = viewport.peek();

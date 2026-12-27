@@ -51,6 +51,7 @@ export function fromJson(graph: LegacyGraph): Doc {
     author: info.author ?? '',
     url: info.url ? safeDecode(info.url) : '',
     parents: Array.isArray(info.parents) ? info.parents : [],
+    style: '',
   };
 
   const ids = new Map<string, string>();
@@ -82,6 +83,7 @@ export function fromJson(graph: LegacyGraph): Doc {
             id: group,
             label: state.label ?? 'subgraph',
             collapsed: true,
+            lid: false,
             order: 0,
             ports: inner.ports,
           },
@@ -118,7 +120,10 @@ export function fromJson(graph: LegacyGraph): Doc {
     ids.set(legacyId, id);
     doc = {
       ...doc,
-      nodes: [...doc.nodes, {id, tag: element.tag, x, y, w, h, order: 0, attrs: allowedAttributes(attrs)}],
+      nodes: [
+        ...doc.nodes,
+        {id, tag: element.tag, x, y, w, h, order: 0, attrs: allowedAttributes(attrs), lid: true},
+      ],
     };
   });
 
