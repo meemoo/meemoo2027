@@ -119,6 +119,16 @@ const sizes: Record<string, [number, number]> = {
   'mm-video-player': [360, 320],
   'mm-webgl-sphere': [320, 260],
   'mm-audio-mic': [200, 110],
+  'mm-audio-out': [200, 130],
+  'mm-audio-head': [360, 420],
+  'mm-audio-synth': [140, 30],
+  'mm-audio-osc': [120, 10],
+  'mm-audio-gain': [120, 10],
+  'mm-audio-filter': [140, 10],
+  'mm-audio-echo': [120, 10],
+  'mm-audio-reverb': [120, 10],
+  'mm-melody-notes': [420, 200],
+  'mm-melody-harmony': [320, 160],
   'mm-iframe': [340, 260],
 };
 export const sizeFor = (tag: string) => {

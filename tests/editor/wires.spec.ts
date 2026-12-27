@@ -167,6 +167,43 @@ test('values are edited in place: typing, scrubbing, colors, choices, boxes, ban
   await expect(editor.box('paint').locator('mm-image-paint')).toHaveAttribute('tool', other!);
 });
 
+test('text keeps its lines, in the field and in the node [port-edit]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(app(node('mm-melody-notes', 'melody', 0, 0, 'notes="C4 D4&#10;E4"', 300, 200)));
+  const notes = editor.box('melody').locator('mm-melody-notes');
+  const field = editor.value('melody', 'notes');
+  await expect(field).toHaveValue('C4 D4 ↵ E4');
+  const row = (await field.boundingBox())!.height;
+  // Looking is not changing
+  await field.click();
+  await expect(field).toHaveValue('C4 D4\nE4');
+  await field.blur();
+  await expect(notes).toHaveAttribute('notes', 'C4 D4\nE4');
+  // Enter adds a line, and the field shows them all
+  await field.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('F4 G4');
+  await expect(field).toHaveValue('C4 D4\nE4\nF4 G4');
+  expect((await field.boundingBox())!.height).toBeGreaterThan(row * 2);
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(notes).toHaveAttribute('notes', 'C4 D4\nE4\nF4 G4');
+  expect((await field.boundingBox())!.height).toBe(row);
+  // The same in the node's own box
+  const own = notes.getByRole('textbox', {name: 'notes'});
+  await expect(own).toHaveValue('C4 D4\nE4\nF4 G4');
+  await own.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('A4');
+  await expect(notes).toHaveAttribute('notes', 'C4 D4\nE4\nF4 G4\nA4');
+  await expect(field).toHaveValue('C4 D4 ↵ E4 ↵ F4 G4 ↵ A4');
+  // Nothing is lost when typing fast
+  const more = '\nA4 B4 C5\nD5 E5 F5'.repeat(4);
+  await page.keyboard.type(more);
+  await expect(notes).toHaveAttribute('notes', 'C4 D4\nE4\nF4 G4\nA4' + more);
+});
+
 test('the popover shows a port: type, value and wires [port-popover]', async ({editor}) => {
   const {page} = editor;
   await editor.load(wired);

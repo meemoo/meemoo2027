@@ -1,5 +1,5 @@
 // What an app may put into the page. Apps come from anyone, by HTML, by JSON of
-// 2012 and from the shared state of a widget; all three go through here.
+// 2012 and from a shared document; all three go through here.
 
 const controls = ['button', 'input', 'select', 'textarea'];
 

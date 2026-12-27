@@ -1,34 +1,53 @@
 import {useEffect, useRef} from 'preact/hooks';
-import type {TargetedPointerEvent} from 'preact';
+import type {TargetedEvent, TargetedKeyboardEvent, TargetedPointerEvent} from 'preact';
 import {isNumeric, liveSignal} from '../runtime/elements.ts';
 import {classes} from '../util.ts';
 import {editableValue, formatValue, savedText, saveValue, type ValueProps} from './values.ts';
 
-/** Text and numbers. Numbers also change by dragging sideways, and take equations. */
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+/** Breaks are lost on one line, so show where they are. */
+const onOneLine = (text: string) => text.replaceAll('\n', ' ↵ ');
+
+/** As high as its lines, over what is below it; the row itself keeps its height. */
+function grow(field: Field) {
+  field.style.height = '0';
+  field.style.height = `${field.scrollHeight}px`;
+}
+
+/**
+ * Text and numbers. Numbers also change by dragging sideways, and take equations. Text may have
+ * several lines: shift+enter adds one, and so does enter where they are usual (`lines`).
+ */
 export function TextField({node, port}: ValueProps) {
   const live = liveSignal(node, port.name);
-  const ref = useRef<HTMLInputElement>(null);
+  const ref = useRef<any>(null);
   const saved = savedText(node, port);
   const equation = saved?.startsWith('=') && isNumeric(port.type);
   const shown = formatValue(live.value);
+  const long = !isNumeric(port.type) && port.type !== 'color';
   // Never replace text while someone types
   useEffect(() => {
-    const input = ref.current!;
-    if (document.activeElement !== input) input.value = shown;
+    const input: Field = ref.current!;
+    if (document.activeElement !== input) input.value = onOneLine(shown);
   }, [shown]);
 
   /** The text as it was when editing began; a wire may bring other values meanwhile. */
   const began = useRef('');
-  const begin = (input: HTMLInputElement) => {
-    input.value = began.current = saved ?? editableValue(live.peek());
+  const begin = (input: Field) => {
+    input.value = saved ?? editableValue(live.peek());
+    began.current = input.value; // as the field has it: only a person's change is one
+    if (long) grow(input);
   };
-  const finish = (input: HTMLInputElement) => {
+  const finish = (input: Field) => {
+    input.style.height = '';
+    input.scrollTop = input.scrollLeft = 0;
     const text = input.value.trim();
     if (input.value !== began.current) saveValue(node, port, text === '' ? null : text);
-    input.value = formatValue(live.peek());
+    input.value = onOneLine(formatValue(live.peek()));
   };
 
-  const scrub = (event: TargetedPointerEvent<HTMLInputElement>) => {
+  const scrub = (event: TargetedPointerEvent<Field>) => {
     const input = event.currentTarget;
     if (!isNumeric(port.type) || equation || event.button || document.activeElement === input) return;
     const start = Number(live.peek() ?? port.default ?? 0);
@@ -62,36 +81,42 @@ export function TextField({node, port}: ValueProps) {
     window.addEventListener('pointercancel', up, options);
   };
 
-  return (
-    <input
-      ref={ref}
-      type="text"
-      class={classes(
-        'value-text plain',
-        isNumeric(port.type) && 'value-number',
-        equation && 'value-equation'
-      )}
-      aria-label={port.name}
-      spellcheck={false}
-      placeholder={isNumeric(port.type) ? '' : '—'}
-      title={
-        equation
-          ? `${saved} → ${shown}`
-          : isNumeric(port.type)
-            ? `${shown}\ndrag to change; "=x*100" changes incoming values`
-            : shown
-      }
-      onPointerDown={scrub}
-      onFocus={(event) => begin(event.currentTarget)}
-      onBlur={(event) => finish(event.currentTarget)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === 'Enter') event.currentTarget.blur();
-        if (event.key === 'Escape') {
-          event.currentTarget.value = began.current;
-          event.currentTarget.blur();
+  const props = {
+    ref,
+    class: classes(
+      'value-text plain',
+      long && 'value-lines',
+      isNumeric(port.type) && 'value-number',
+      equation && 'value-equation'
+    ),
+    'aria-label': port.name,
+    spellcheck: false,
+    placeholder: isNumeric(port.type) ? '' : '—',
+    title: equation
+      ? `${saved} → ${shown}`
+      : isNumeric(port.type)
+        ? `${shown}\ndrag to change; "=x*100" changes incoming values`
+        : shown,
+    onPointerDown: scrub,
+    onFocus: (event: TargetedEvent<Field>) => begin(event.currentTarget),
+    onBlur: (event: TargetedEvent<Field>) => finish(event.currentTarget),
+    onKeyDown: (event: TargetedKeyboardEvent<Field>) => {
+      event.stopPropagation();
+      const field = event.currentTarget;
+      if (event.key === 'Enter' && !event.isComposing) {
+        const usual = port.lines || field.value.includes('\n');
+        const adds = long && (event.shiftKey || (usual && !event.metaKey && !event.ctrlKey));
+        if (!adds) {
+          event.preventDefault();
+          field.blur();
         }
-      }}
-    />
-  );
+      }
+      if (event.key === 'Escape') {
+        field.value = began.current;
+        field.blur();
+      }
+    },
+  };
+  if (!long) return <input type="text" {...props} />;
+  return <textarea rows={1} wrap="off" onInput={(event) => grow(event.currentTarget)} {...props} />;
 }

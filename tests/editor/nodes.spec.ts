@@ -99,6 +99,44 @@ test('a node is resized by its corner [node-resize]', async ({editor}) => {
   expect((await editor.place('a')).h).toBeGreaterThan(before.h + 20);
 });
 
+test('a node with nothing to show is only its title and ports [node-bare]', async ({editor}) => {
+  await editor.load(
+    app(
+      node('mm-audio-osc', 'osc', 0, 0, '', 120, 90),
+      node('mm-audio-reverb', 'room', 400, 0, '', 300, 200),
+      node('mm-audio-synth', 'synth', 800, 0, '', 140, 30),
+      wire('osc', 'audio', 'room', 'audio')
+    )
+  );
+  const room = editor.box('room');
+  await expect(room.locator('.node-content')).toBeHidden();
+  await expect(room.locator('.resize')).toHaveCount(0);
+  await expect(editor.box('synth').locator('.node-content')).toBeVisible();
+  // The output follows the last input, and its wire with it
+  const place = async (side: 'in' | 'out', name: string) =>
+    (await editor.port('room', side, name).boundingBox())!;
+  const [mix, audio] = [await place('in', 'mix'), await place('out', 'audio')];
+  expect(audio.y - mix.y - mix.height).toBeLessThan(15);
+  await expect.poll(() => editor.statuses()).toEqual(['connected']);
+});
+
+test('every sound in the library has a drawing [library-icons]', async ({editor}) => {
+  const {page} = editor;
+  await editor.open();
+  const library = await editor.openPanel('library');
+  await library.getByText('sound', {exact: true}).click();
+  const icons = library.locator('details[open] .module-icon');
+  await expect(icons).toHaveCount(10);
+  const urls = await icons.evaluateAll((all) =>
+    all.map((icon) => getComputedStyle(icon).backgroundImage.slice(5, -2))
+  );
+  expect(new Set(urls).size).toBe(10);
+  for (const url of urls) {
+    expect(url).toMatch(/\.svg$/);
+    expect((await page.request.get(url)).headers()['content-type']).toContain('image/svg+xml');
+  }
+});
+
 test('removing a node takes its wires along [node-remove]', async ({editor}) => {
   await editor.load(app(...pair, wire('hslider', 'value', 'circle', 'r'), node('mm-ui-button', 'a', 0, 400)));
   await expect(editor.page.getByRole('button', {name: 'remove circle'})).toHaveCount(0);

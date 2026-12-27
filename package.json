@@ -23,7 +23,6 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "widget": "node scripts/widget.ts",
     "check": "prettier --check . --log-level warn && tsc && node scripts/check-elements.ts && node scripts/features.ts --check",
     "features": "node scripts/features.ts",
     "test": "playwright test",

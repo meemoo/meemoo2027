@@ -1,5 +1,5 @@
 import {useState} from 'preact/hooks';
-import {isWidget} from '../host.ts';
+import {can} from '../host.ts';
 import {baseName, type NodeDoc} from '../model/doc.ts';
 import {fileOf} from '../model/sources.ts';
 import {classInfo, elementOf, type LiveNode, type NodeInfo} from '../runtime/elements.ts';
@@ -76,8 +76,9 @@ function Controls({node, element}: {node: NodeDoc; element: LiveNode | undefined
   const [open, setOpen] = useState(false);
   const {id, tag} = node;
   const actions: [icon: string, label: string, run: () => void][] = [];
-  if (!isWidget && element?.saveImage) actions.push(['install', 'save image', () => element.saveImage?.()]);
-  if (!isWidget && element?.popout) actions.push(['popup', 'pop out', () => element.popout?.()]);
+  if (can.download && element?.saveImage)
+    actions.push(['install', 'save image', () => element.saveImage?.()]);
+  if (can.popUp && element?.popout) actions.push(['popup', 'pop out', () => element.popout?.()]);
   if (element?.reload) actions.push(['cw', 'reload the page', () => element.reload?.()]);
   if (isOwn(tag) || hasFile(fileOf(tag))) actions.push(['cog', `code of ${id}`, () => openCode(tag, id)]);
   actions.push(['trash', `remove ${id}`, () => removeItems([id])]);

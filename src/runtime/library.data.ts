@@ -292,6 +292,34 @@ export const everything: Record<string, LibraryItem[]> = {
       description: 'HTML5 microphone with getUserMedia.',
     },
   ],
+  sound: [
+    {
+      tag: 'mm-audio-out',
+      title: 'audio out',
+      description: 'plays the sounds wired to it: every patch ends here',
+    },
+    {
+      tag: 'mm-audio-head',
+      title: 'singing head',
+      description: 'a 3D head that sings your words to a melody (choir, voice, vocal synth)',
+    },
+    {tag: 'mm-melody-notes', title: 'melody', description: 'write a melody, and drag its notes'},
+    {
+      tag: 'mm-melody-harmony',
+      title: 'harmony',
+      description: 'four voices from one melody: soprano, alto, tenor and bass',
+    },
+    {tag: 'mm-audio-synth', title: 'synth', description: 'plays a melody with a simple tone'},
+    {
+      tag: 'mm-audio-osc',
+      title: 'oscillator',
+      description: 'a steady tone, or a slow wave to move others with',
+    },
+    {tag: 'mm-audio-gain', title: 'mixer', description: 'mix sounds: volume (gain) and left or right (pan)'},
+    {tag: 'mm-audio-filter', title: 'filter', description: 'lowpass, highpass and bandpass filter'},
+    {tag: 'mm-audio-echo', title: 'echo', description: 'delay with feedback'},
+    {tag: 'mm-audio-reverb', title: 'reverb', description: 'a room, or a cathedral'},
+  ],
   pages: [
     {
       tag: 'mm-iframe',

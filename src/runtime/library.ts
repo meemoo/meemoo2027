@@ -1,19 +1,11 @@
 // The library menu, and what a node is called.
-import {isWidget} from '../host.ts';
+import {can} from '../host.ts';
 import type {NodeInfo} from './elements.ts';
 import {everything, type LibraryItem} from './library.data.ts';
 
-// A widget may not show other pages, nor use the camera or microphone
-export const library = isWidget
-  ? Object.fromEntries(
-      Object.entries(everything)
-        .filter(([name]) => name !== 'pages')
-        .map(([name, items]) => [
-          name,
-          items.filter((item) => !['mm-image-cam', 'mm-audio-mic'].includes(item.tag)),
-        ])
-    )
-  : everything;
+export const library = can.showPages
+  ? everything
+  : Object.fromEntries(Object.entries(everything).filter(([name]) => name !== 'pages'));
 
 export const items = Object.values(library).flat();
 const byTag = new Map(items.map((item) => [item.tag, item]));

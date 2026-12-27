@@ -179,6 +179,41 @@
   background-position: 0 -1500px;
 }
 
+/* sound: a drawing each, in the colors of soulfulsock's */
+.module-icon-audio-mic {
+  background: url('/img/library/audio-mic.svg') 0 0 / 50px;
+}
+.module-icon-audio-out {
+  background: url('/img/library/audio-out.svg') 0 0 / 50px;
+}
+.module-icon-audio-head {
+  background: url('/img/library/audio-head.svg') 0 0 / 50px;
+}
+.module-icon-melody-notes {
+  background: url('/img/library/melody-notes.svg') 0 0 / 50px;
+}
+.module-icon-melody-harmony {
+  background: url('/img/library/melody-harmony.svg') 0 0 / 50px;
+}
+.module-icon-audio-synth {
+  background: url('/img/library/audio-synth.svg') 0 0 / 50px;
+}
+.module-icon-audio-osc {
+  background: url('/img/library/audio-osc.svg') 0 0 / 50px;
+}
+.module-icon-audio-gain {
+  background: url('/img/library/audio-gain.svg') 0 0 / 50px;
+}
+.module-icon-audio-filter {
+  background: url('/img/library/audio-filter.svg') 0 0 / 50px;
+}
+.module-icon-audio-echo {
+  background: url('/img/library/audio-echo.svg') 0 0 / 50px;
+}
+.module-icon-audio-reverb {
+  background: url('/img/library/audio-reverb.svg') 0 0 / 50px;
+}
+
 /* nodes without a drawing of their own borrow one */
 .module-icon-view-layers {
   background-position: -150px -100px;

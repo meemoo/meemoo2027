@@ -152,7 +152,7 @@ export class Editor {
   }
   /** The value field of an input. */
   value(id: string, name: string): Locator {
-    return this.port(id, 'in', name).locator('input.value-text');
+    return this.port(id, 'in', name).locator('.value-text');
   }
   wires(): Locator {
     return this.page.locator('svg.wires:not(.wires-preview) g[data-wire]');

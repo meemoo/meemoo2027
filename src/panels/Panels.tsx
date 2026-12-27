@@ -1,5 +1,5 @@
 import type {ComponentChildren} from 'preact';
-import {isWidget} from '../host.ts';
+import {can} from '../host.ts';
 import {tidyView} from '../layout/tidy.ts';
 import {inList, message, panel, type PanelName} from '../state/view.ts';
 import {showAs} from '../view/camera.ts';
@@ -11,7 +11,7 @@ import {SourcePanel} from './SourcePanel.tsx';
 import {ViewPanel} from './ViewPanel.tsx';
 
 const tabs: [PanelName, string, () => ComponentChildren][] = [
-  ['app', 'icon-folder-open', () => (isWidget ? <SharedAppPanel /> : <AppPanel />)],
+  ['app', 'icon-folder-open', () => (can.save ? <AppPanel /> : <SharedAppPanel />)],
   ['source', 'icon-cog', () => <SourcePanel />],
   ['library', 'icon-plus', () => <LibraryPanel />],
   ['images', 'icon-picture', () => <ImagesPanel />],

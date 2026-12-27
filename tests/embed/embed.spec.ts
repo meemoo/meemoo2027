@@ -1,9 +1,5 @@
 import {test, expect, type Frame, type Page} from '@playwright/test';
-import {buildWidget, openFor} from './host.ts';
-
-// One worker: the build writes one file
-test.describe.configure({mode: 'serial'});
-test.beforeAll(() => buildWidget());
+import {openFor} from './host.ts';
 
 const nodeOf = (frame: Frame, id: string) => frame.locator(`.node[data-node="${id}"]`);
 const nodeWith = (frame: Frame, tag: string) => frame.locator('.node', {has: frame.locator(tag)});
@@ -96,7 +92,7 @@ test('a wire to a node someone just removed goes away for everyone [collab]', as
   await expect.poll(async () => Object.keys(await shared())).toEqual(['node:size']);
 });
 
-test('an agent builds with the state, and sloppy entries do no harm [collab]', async ({page}) => {
+test('a script builds with the state, and sloppy entries do no harm [collab]', async ({page}) => {
   const {frames, errors} = await openFor(page, ['ada'], {});
   const [ada] = frames;
   await page.evaluate(() =>
@@ -139,7 +135,7 @@ test('code written by one runs for the other [node-code] [collab]', async ({page
   expect(errors).toEqual([]);
 });
 
-test('tidy, themes, examples and asking the agent work in the sandbox [widget]', async ({page}) => {
+test('tidy, themes, examples and a note to someone outside [embed] [embed-note]', async ({page}) => {
   const {frames, errors} = await openFor(page, ['ada', 'bob'], {});
   const [ada, bob] = frames;
   await ada.getByRole('button', {name: 'app', exact: true}).click();
@@ -147,7 +143,7 @@ test('tidy, themes, examples and asking the agent work in the sandbox [widget]',
   await expect(bob.locator('.node')).toHaveCount(10);
   await ada.getByRole('button', {name: 'tidy', exact: true}).click();
   await ada.locator('.node[data-node=draw] .node-name').click();
-  await ada.getByLabel('ask the agent').fill('make it pink');
+  await ada.getByLabel('Ask for changes').fill('make it pink');
   await ada.getByRole('button', {name: 'send with the selection'}).click();
   await expect
     .poll(() => page.evaluate(() => (window as any).sent))

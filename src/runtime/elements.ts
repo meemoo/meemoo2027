@@ -20,10 +20,14 @@ export interface Port {
   max?: number;
   options?: string[];
   label?: string;
+  /** Text that usually has several lines. */
+  lines?: boolean;
 }
 export interface Ports {
   inputs: Port[];
   outputs: Port[];
+  /** False if the node has nothing to show but these. */
+  ui: boolean;
 }
 
 /** Loads the definition of a tag. Resolves to false if there is none. */
@@ -59,7 +63,7 @@ export interface NodeInfo {
 export const classInfo = (element: Element | undefined): NodeInfo | undefined =>
   (element?.constructor as {info?: NodeInfo} | undefined)?.info;
 
-const none: Ports = {inputs: [], outputs: []};
+const none: Ports = {inputs: [], outputs: [], ui: true};
 const elements = new Map<string, Signal<LiveNode | undefined>>();
 const ports = new Map<string, Signal<Ports>>();
 const live = new Map<string, Signal<unknown>>();
@@ -120,6 +124,7 @@ export function register(id: string, element: LiveNode, events: NodeEvents): () 
     portsSignal(id).value = {
       inputs: Object.values(found.inputs) as Port[],
       outputs: Object.values(found.outputs) as Port[],
+      ui: (element.constructor as {ui?: boolean}).ui !== false,
     };
     const values = element.values ?? {};
     for (const port of Object.keys(found.inputs)) {

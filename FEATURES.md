@@ -5,20 +5,20 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
-| [Nodes](#nodes) | 54 | 7 | 0 | 1 |
+| [Nodes](#nodes) | 64 | 7 | 0 | 1 |
 | [Runtime and export](#runtime-and-export) | 8 | 0 | 0 | 0 |
 | [Wires](#wires) | 7 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
 | [Groups](#groups) | 5 | 0 | 0 | 1 |
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
-| [Canvas and editing](#canvas-and-editing) | 13 | 0 | 0 | 0 |
+| [Canvas and editing](#canvas-and-editing) | 15 | 0 | 0 | 0 |
 | [Apps](#apps) | 7 | 2 | 0 | 5 |
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
-| [Together](#together) | 3 | 1 | 0 | 0 |
-| **all** | **116** | **14** | **2** | **7** |
+| [Together](#together) | 4 | 0 | 0 | 0 |
+| **all** | **129** | **13** | **2** | **7** |
 
 ## How the parts relate
 
@@ -75,12 +75,6 @@ flowchart LR
 - [ ] `accessibility` Keyboard-only wiring: start a wire from a focused port, pick a target, confirm or cancel
 - [ ] `accessibility` Check focus order, contrast in each theme and screen reader names
 - [ ] `deployment` Decide when to switch: set Pages to GitHub Actions, run the Publish workflow by hand, then let it run on pushes to main
-
-### Together
-
-- [ ] `widget` No camera or microphone: Pi Roam’s frame allows neither. Ask for it, or make a plugin with a view of its own
-- [ ] `widget` No exchange of live values between people: a button pressed or a camera started is only in one’s own copy
-- [ ] `widget` Text in a code file is last-one-wins: merge edits by character
 
 Status: ✅ done, 🟡 partial, ⬜ todo, ➖ dropped. *(new)* means since 1.0; the rest was in the 2012 app.
 
@@ -178,6 +172,21 @@ One element per node, grouped as in the library.
 | ✅ | makeymakey<br>`ui-makeymakey` | MaKey MaKey board: keys and clicks become bangs. Drawn with buttons instead of the 2012 photo. | [mm-ui-makeymakey.js](elements/nodes/mm-ui-makeymakey.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | mic<br>`audio-mic` | microphone to web audio | [mm-audio-mic.js](elements/nodes/mm-audio-mic.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 
+### sound
+
+| | Feature | About | Code | Test |
+| --- | --- | --- | --- | --- |
+| ✅ | audio out<br>`audio-out` *(new)* | Builds the Web Audio patch drawn by the wires that lead to it, and keeps it up to date while it plays. | [mm-audio-out.js](elements/nodes/mm-audio-out.js) [patch.js](elements/lib/patch.js) [sound.js](elements/lib/sound.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | singing head<br>`audio-head` *(new)* | A 3D head that sings lyrics to a melody. The voice and head are CHIMERA's. | [mm-audio-head.js](elements/nodes/mm-audio-head.js) [singing.js](elements/lib/singing.js) [sound.js](elements/lib/sound.js) [build.ts](scripts/chimera/build.ts) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | melody<br>`melody-notes` *(new)* | a melody, written as notes; drag a note up or down to change it | [mm-melody-notes.js](elements/nodes/mm-melody-notes.js) [melody.js](elements/lib/melody.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | harmony<br>`melody-harmony` *(new)* | writes three voices under a melody, for four to sing together | [mm-melody-harmony.js](elements/nodes/mm-melody-harmony.js) [harmony.js](elements/lib/harmony.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | synth<br>`audio-synth` *(new)* | plays a melody with a simple tone | [mm-audio-synth.js](elements/nodes/mm-audio-synth.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | oscillator<br>`audio-osc` *(new)* | a steady tone | [mm-audio-osc.js](elements/nodes/mm-audio-osc.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | mixer<br>`audio-gain` *(new)* | adds up all sounds wired to it, and sets how loud and from which side they come | [mm-audio-gain.js](elements/nodes/mm-audio-gain.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | filter<br>`audio-filter` *(new)* | lets some of a sound through | [mm-audio-filter.js](elements/nodes/mm-audio-filter.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | echo<br>`audio-echo` *(new)* | repeats a sound, fainter each time | [mm-audio-echo.js](elements/nodes/mm-audio-echo.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | reverb<br>`audio-reverb` *(new)* | puts a sound in a room, or a cathedral | [mm-audio-reverb.js](elements/nodes/mm-audio-reverb.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+
 ### pages
 
 | | Feature | About | Code | Test |
@@ -226,7 +235,7 @@ Seeing and editing what goes into a node.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | Every value in view<br>`port-values` *(new)* | Inputs show their current value, live. | [PortValue.tsx](src/view/PortValue.tsx) [elements.ts](src/runtime/elements.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
-| 🟡 | Edit values in place<br>`port-edit` | Text, scrubbing numbers, colors, choices, checkboxes and bangs. | [PortValue.tsx](src/view/PortValue.tsx) [TextField.tsx](src/view/TextField.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| 🟡 | Edit values in place<br>`port-edit` | Text of one or more lines, scrubbing numbers, colors, choices, checkboxes and bangs. | [PortValue.tsx](src/view/PortValue.tsx) [TextField.tsx](src/view/TextField.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Port popover<br>`port-popover` | Name, type, description, value and wires of one port; connects without dragging. | [Popover.tsx](src/view/Popover.tsx) | [list.spec.ts](tests/editor/list.spec.ts) [wires.spec.ts](tests/editor/wires.spec.ts) |
 
 ## Groups
@@ -258,7 +267,7 @@ The same document as one column, for phones and for reading along.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | List or canvas<br>`list` *(new)* | One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running. | [list.ts](src/view/list.ts) [geometry.ts](src/view/geometry.ts) [camera.ts](src/view/camera.ts) [list.css](themes/base/list.css) | [list.spec.ts](tests/editor/list.spec.ts) |
-| ✅ | Reorder the list<br>`list-reorder` *(new)* | By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas. | [reorder.ts](src/view/reorder.ts) [Grip.tsx](src/view/Grip.tsx) [order.ts](src/model/order.ts) | [list.spec.ts](tests/editor/list.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Reorder the list<br>`list-reorder` *(new)* | By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas. | [reorder.ts](src/view/reorder.ts) [Grip.tsx](src/view/Grip.tsx) [order.ts](src/model/order.ts) | [list.spec.ts](tests/editor/list.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Tidy the list<br>`list-tidy` *(new)* | Orders it along the wires, as one undoable step (L). | [order.ts](src/model/order.ts) [tidy.ts](src/layout/tidy.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Add to the list<br>`list-add` *(new)* | After the selected node, where it is dropped, or beside a loose wire's other end; on the canvas it gets a free spot. | [addNode.ts](src/view/addNode.ts) [QuickAdd.tsx](src/view/QuickAdd.tsx) | [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Wires in the list<br>`list-wires` *(new)* | Drawn beside the nodes, short ones inside. | [list.ts](src/view/list.ts) [paths.ts](src/view/paths.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
@@ -272,14 +281,16 @@ Adding, moving, selecting and undoing.
 | ✅ | Add from the library<br>`node-add` | By click, drag, search or address. | [LibraryPanel.tsx](src/panels/LibraryPanel.tsx) [library.ts](src/runtime/library.ts) [library.data.ts](src/runtime/library.data.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Double-click to add<br>`node-quick-add` *(new)* | A search box where you double-click. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Canvas.tsx](src/view/Canvas.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Move nodes<br>`node-move` | Drag one or several; arrows move by 1, with Shift by 10. | [moving.ts](src/view/moving.ts) [commands.ts](src/state/commands.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Sounds have drawings<br>`library-icons` *(new)* | An SVG for each, in the colors of the icons from 2012. | [icons.css](themes/base/icons.css) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Only ports<br>`node-bare` *(new)* | A node with nothing to show (`static ui = false`), such as a reverb, is just its title and ports. | [geometry.ts](src/view/geometry.ts) [NodeBox.tsx](src/view/NodeBox.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Resize a node<br>`node-resize` | Corner handle. | [NodeBox.tsx](src/view/NodeBox.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Remove nodes<br>`node-remove` | Trash button or Delete; their wires go too. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Select<br>`node-select` | Click, shift-click, marquee, select all. | [moving.ts](src/view/moving.ts) [navigation.ts](src/view/navigation.ts) [view.ts](src/state/view.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Pan and zoom<br>`canvas-pan-zoom` *(new)* | Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled. | [navigation.ts](src/view/navigation.ts) [camera.ts](src/view/camera.ts) | [look.spec.ts](tests/editor/look.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [widget.spec.ts](tests/widget/widget.spec.ts) |
+| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
 
@@ -342,11 +353,11 @@ What must be true before people rely on it.
 
 ## Together
 
-One app, edited by several people and agents, as a Pi Roam widget.
+One app, edited by several people, inside a page of someone else's.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| 🟡 | Pi Roam widget<br>`widget` *(new)* | The whole editor in one file under 2 MiB, working inside a sandboxed frame. | [main.tsx](widget/main.tsx) [widget.ts](scripts/widget.ts) [host.ts](src/host.ts) | [widget.spec.ts](tests/widget/widget.spec.ts) |
-| ✅ | Shared document<br>`collab` *(new)* | Changes merge field by field; undo takes back only your own. | [share.ts](src/collab/share.ts) [state.ts](src/collab/state.ts) [patch.ts](src/model/patch.ts) | [widget.spec.ts](tests/widget/widget.spec.ts) |
-| ✅ | Pointers and selections of others<br>`presence` *(new)* |  | [people.ts](src/collab/people.ts) [People.tsx](src/view/People.tsx) | [widget.spec.ts](tests/widget/widget.spec.ts) |
-| ✅ | Ask the session’s agent<br>`ask-agent` *(new)* | A note with the selected nodes, sent as your message. | [SharedAppPanel.tsx](src/panels/SharedAppPanel.tsx) | untested: covered by the [widget] test |
+| ✅ | Embed the editor<br>`embed` *(new)* | One call puts it in another page, which brings the shared document and says what is allowed. | [embed.ts](src/embed.ts) [embedded.tsx](src/embedded.tsx) [host.ts](src/host.ts) | [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Shared document<br>`collab` *(new)* | Changes merge field by field; undo takes back only your own. | [share.ts](src/collab/share.ts) [state.ts](src/collab/state.ts) [patch.ts](src/model/patch.ts) | [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Pointers and selections of others<br>`presence` *(new)* |  | [people.ts](src/collab/people.ts) [People.tsx](src/view/People.tsx) | [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Write to someone outside<br>`embed-note` *(new)* | A note with the selected nodes, sent to whoever embeds the editor: an agent, for example. | [SharedAppPanel.tsx](src/panels/SharedAppPanel.tsx) | [embed.spec.ts](tests/embed/embed.spec.ts) |

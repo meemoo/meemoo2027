@@ -22,7 +22,7 @@ export function LibraryPanel() {
   };
   return (
     <>
-      {/* No <form>: a widget's sandbox never submits one */}
+      {/* No <form>: a sandbox may not submit one */}
       <div class="controls">
         <input
           type="text"

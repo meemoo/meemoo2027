@@ -1,7 +1,7 @@
 import {computed} from '@preact/signals';
 import {useEffect, useState} from 'preact/hooks';
 import {downloadApp, previewApp} from '../export/download.ts';
-import {isWidget} from '../host.ts';
+import {can} from '../host.ts';
 import {fork} from '../model/edits.ts';
 import {toHtml} from '../model/html.ts';
 import {openText} from '../model/open.ts';
@@ -101,20 +101,20 @@ function AppFile() {
         <button type="button" class="icon-cw" disabled={text === null} onClick={() => setText(null)}>
           revert
         </button>
-        {!isWidget && (
-          <>
-            <button
-              type="button"
-              class="icon-popup"
-              title="run the saved page in a new tab"
-              onClick={previewApp}
-            >
-              run as page
-            </button>
-            <button type="button" class="icon-export" onClick={downloadApp}>
-              save as HTML
-            </button>
-          </>
+        {can.popUp && (
+          <button
+            type="button"
+            class="icon-popup"
+            title="run the saved page in a new tab"
+            onClick={previewApp}
+          >
+            run as page
+          </button>
+        )}
+        {can.download && (
+          <button type="button" class="icon-export" onClick={downloadApp}>
+            save as HTML
+          </button>
         )}
       </div>
     </>

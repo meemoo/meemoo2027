@@ -51,6 +51,8 @@ In `elements/lib/`:
 | `slider.js`                  | `MmSliderElement`                                                                               |
 | `worker.js`                  | `workerFrom`, and `imageWorker` for one image at a time                                         |
 | `media.js`                   | camera and microphone: `deviceOptions`, `stopStream`                                            |
+| `sound.js`                   | `MmSoundElement`, a part of a Web Audio patch; `audioContext()`                                 |
+| `melody.js`, `harmony.js`    | melodies as text and on wires, piano rolls; four-part harmony                                   |
 | `blobs.js`                   | `DownloadList` of generated files, `afterRemoval`                                               |
 | `keys.js`                    | `onKeys` shortcuts, `isTyping`                                                                  |
 | `expression.js`, `easing.js` | formulas without `eval`, easing curves                                                          |
@@ -58,6 +60,37 @@ In `elements/lib/`:
 Members go in this order: `info`, `inputs`, `outputs`, `state`, `css`, `setup`,
 `connected`, `disconnected`, input handlers (`onName`), `unplugged` and other wire
 hooks, `update`/`tick`, helpers.
+
+## Sound
+
+An `audio` wire carries a handle on the node it comes from, not samples. The audio nodes of an app
+are a drawing of a patch; `mm-audio-out` follows the wires back from itself and builds it. A node
+says what it builds, once per output that plays it:
+
+```js
+import {MmSoundElement} from '../lib/sound.js';
+
+export class MmAudioThing extends MmSoundElement {
+  static info = {title: 'thing', description: 'turns a sound down'};
+  static inputs = {
+    audio: {type: 'audio', description: 'the sound'},
+    level: {type: 'float', description: 'how loud', default: 0.5},
+  };
+
+  build(context) {
+    const gain = context.createGain();
+    return {inputs: {audio: gain}, params: {level: gain.gain}, output: gain};
+  }
+}
+MmAudioThing.define('mm-audio-thing');
+```
+
+A node with nothing to show but its ports says `static ui = false`, like `mm-audio-reverb`: the
+editor then leaves out its content.
+
+`params` follow their inputs without clicks. Other inputs are for `adjust(part)`. A melody or a
+voice is made ahead as a `clip`, so that all of them start on the same sample: see
+`elements/lib/sound.js`, and `mm-audio-synth` for an example.
 
 ## Rules
 

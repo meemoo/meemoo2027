@@ -7,7 +7,7 @@ export class MmUiTextarea extends MmElement {
     description: 'a multiline text box to save and send text',
   };
   static inputs = {
-    value: {type: 'string', description: 'the text'},
+    value: {type: 'string', lines: true, description: 'the text'},
     send: {type: 'bang', description: 'send the text'},
   };
   static outputs = {string: {type: 'string', retain: true}};

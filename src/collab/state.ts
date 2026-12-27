@@ -1,6 +1,6 @@
 // The document as a flat shared object: one key per node, wire and group, so
 // that people changing different things never collide. Agents read and write
-// the same keys; widget/README.md documents them.
+// the same keys; docs/embedding.md documents them.
 //
 //   "node:circle": {tag, x, y, w, h, order?, group?, attrs: {r: "60"}}
 //   "wire:wire-1": {from: {node, port} or {x, y}, to: …, color}

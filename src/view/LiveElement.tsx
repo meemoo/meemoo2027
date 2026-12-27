@@ -3,7 +3,7 @@ import type {NodeDoc} from '../model/doc.ts';
 import {loadElement, register, type LiveNode} from '../runtime/elements.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, revisionOf} from '../runtime/own.ts';
 import {setValue} from '../state/commands.ts';
-import {doc} from '../state/document.ts';
+import {doc, nodeById} from '../state/document.ts';
 import {openCode} from '../state/view.ts';
 
 /** The real element. Attributes follow the document; its inside is its own. */
@@ -67,12 +67,14 @@ export function LiveElement({node}: {node: NodeDoc}) {
   useEffect(() => {
     const target = current.current?.element;
     if (!target) return;
-    for (const [name, value] of Object.entries(node.attrs)) {
+    // As they are by now: someone typing in the node may be ahead of what was rendered
+    const attrs = nodeById.peek().get(id)?.attrs ?? node.attrs;
+    for (const [name, value] of Object.entries(attrs)) {
       if (target.getAttribute(name) !== value) target.setAttribute(name, value);
     }
     // Only what was set here before: an element may have set others itself
-    for (const name of applied.current) if (!(name in node.attrs)) target.removeAttribute(name);
-    applied.current = Object.keys(node.attrs);
+    for (const name of applied.current) if (!(name in attrs)) target.removeAttribute(name);
+    applied.current = Object.keys(attrs);
   }, [node.attrs]);
 
   const problem = own && problems.value[tag];

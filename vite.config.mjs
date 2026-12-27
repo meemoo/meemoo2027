@@ -1,11 +1,7 @@
-import {readFileSync} from 'node:fs';
 import {defineConfig} from 'vite';
 import preact from '@preact/preset-vite';
 
-const elk = JSON.parse(readFileSync(new URL('node_modules/elkjs/package.json', import.meta.url), 'utf8'));
-
 export default defineConfig({
-  define: {__ELK_VERSION__: JSON.stringify(elk.version)},
   // Relative URLs: works at app.meemoo.org, on a branch preview, or in a folder
   base: './',
   plugins: [preact()],

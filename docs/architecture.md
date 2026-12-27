@@ -28,7 +28,7 @@ flowchart LR
 | `src/shell/`                                 | the page around the editor: login, saved apps, GitHub, Imgur, address                                              | never imports the editor, nor parses an app |
 | `src/export/`, `src/storage/`, `src/collab/` | saved pages; opening and saving through the shell; editing together                                                |                                             |
 | `themes/`                                    | structure in `base/`, one folder per theme                                                                         | cascade layers, see `index.css`             |
-| `widget/`                                    | the same editor as a Pi Roam widget                                                                                |                                             |
+| `src/embed.ts`                               | the editor in someone else's page                                                                                  | the only file others import                 |
 
 ## One runtime
 
@@ -131,8 +131,8 @@ it travels with every way an app is saved, copied or shared.
 ## Together
 
 `src/collab/` keeps the document equal to a flat shared object, one key per node,
-wire and group. It is written against a small interface (`watch`, `change`), which a
-Pi Roam widget's `pi.state` fits; see `widget/README.md`. Everyone runs their own copy
+wire and group. It is written against a small interface (`watch`, `change`), which the
+page that embeds the editor provides; see `embedding.md`. Everyone runs their own copy
 of the app: what is shared is the document, not the camera picture in it.
 
 ## Layout
@@ -181,8 +181,8 @@ app.meemoo.org   index.html, src/shell/     login, saved apps, address; never pa
   one window could open a second one and reach the app in there: same origin.
 - **`src/origins.ts`** pairs the two origins. Elsewhere the frame has no origin at all:
   just as safe, but browsers then refuse it the camera.
-- `src/model/allowed.ts` still filters handlers and forms from markup, for the widget
-  and for whoever reads the HTML.
+- `src/model/allowed.ts` still filters handlers and forms from markup, for shared
+  documents and for whoever reads the HTML.
 
 What this does not stop: an app can use the network, slow the page down, and in "run as
 page" ask for the camera under the name of `run.meemoo.org`.

@@ -143,6 +143,25 @@
   background: transparent;
   border-radius: 0;
 }
+.value-lines {
+  display: block;
+  box-sizing: border-box;
+  line-height: calc(var(--row) - 3px);
+  padding-block: 0;
+  overflow: hidden;
+  resize: none;
+  white-space: pre;
+}
+.value-lines:focus {
+  line-height: 1.5;
+  padding-block: 2px;
+  overflow-x: auto;
+}
+.port > .value-lines:focus {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto 0;
+}
 .value-number {
   cursor: ew-resize;
 }
@@ -210,6 +229,7 @@
   cursor: pointer;
 }
 .value-readout {
+  line-height: calc(var(--row) - 3px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

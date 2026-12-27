@@ -21,8 +21,11 @@ export function formatValue(value: unknown): string {
   }
   if (Array.isArray(value)) return value.map(formatValue).join(', ');
   if (typeof value === 'object') {
-    const {frames} = value as {frames?: unknown[]};
-    return frames ? `${frames.length} frames` : '{…}';
+    // An animation, a melody, a sound
+    const {frames, phrases, label} = value as {frames?: unknown[]; phrases?: unknown[][]; label?: string};
+    if (frames) return `${frames.length} frames`;
+    if (phrases) return `${phrases.flat().length} notes`;
+    return label ?? '{…}';
   }
   return String(value);
 }

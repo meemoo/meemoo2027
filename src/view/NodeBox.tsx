@@ -7,7 +7,7 @@ import {classes} from '../util.ts';
 import {LiveElement} from './LiveElement.tsx';
 import {PortRows} from './Ports.tsx';
 import {TitleBar} from './TitleBar.tsx';
-import {boxes, type Box} from './geometry.ts';
+import {boxes, hasContent, type Box} from './geometry.ts';
 import {startDrag} from './gestures.ts';
 import {placed, pressItem} from './moving.ts';
 import {carried} from './reorder.ts';
@@ -17,6 +17,7 @@ export function NodeBox({node}: {node: NodeDoc}) {
   const isHidden = hidden.value.has(node.id);
   const box = boxes.value.get(node.id);
   const {id} = node;
+  const content = hasContent(node);
   return (
     <div
       class={classes(
@@ -38,13 +39,13 @@ export function NodeBox({node}: {node: NodeDoc}) {
       <TitleBar node={node} />
       <div
         class="node-content"
-        style={box && placed(box.content)}
+        style={{...(box && placed(box.content)), display: content ? undefined : 'none'}}
         onPointerDown={(event) => pressItem(event, id, false)}
       >
         <LiveElement node={node} />
       </div>
       {box && <PortRows box={box} />}
-      {box && <ResizeHandle node={node} box={box} />}
+      {box && content && <ResizeHandle node={node} box={box} />}
     </div>
   );
 }

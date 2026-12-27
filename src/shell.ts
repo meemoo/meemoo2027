@@ -1,5 +1,5 @@
 // The way out of the frame: everything the editor can't do itself.
-import {ready, type Ask, type Asks, type Media, type Start, type Tell} from './bridge.ts';
+import {ready, type Ask, type Asks, type Start, type Tell} from './bridge.ts';
 import {shellOriginOf} from './origins.ts';
 
 /** Where the shell is; the same place as here when this frame has no origin of its own. */
@@ -44,21 +44,3 @@ export const ask = <K extends keyof Asks>(kind: K, data: Asks[K][0]): Promise<As
     waiting.set(++count, resolve);
     port.postMessage({id: count, kind, data} as Ask);
   });
-
-/**
- * Nodes ask the browser for the camera, but the browser remembers its yes for all
- * apps. So the first time, the shell asks for this one, and starts it again.
- * On the prototype: Safari forgets what is set on `navigator.mediaDevices` itself.
- */
-export function guardMedia(allowed: Media[], request: (media: Media[]) => void) {
-  if (!navigator.mediaDevices) return;
-  const original = MediaDevices.prototype.getUserMedia;
-  MediaDevices.prototype.getUserMedia = async function (constraints = {}) {
-    const wanted: Media[] = [];
-    if (constraints.video) wanted.push('camera');
-    if (constraints.audio) wanted.push('microphone');
-    if (wanted.every((item) => allowed.includes(item))) return original.call(this, constraints);
-    request(wanted);
-    throw new DOMException('waiting for you to allow it', 'NotAllowedError');
-  };
-}

@@ -1,5 +1,5 @@
 // Keeps the document and a shared object the same, in both directions. Made
-// for the `pi.state` of a Pi Roam widget; anything with watch() and change()
+// for `embed`; anything with watch() and change()
 // will do.
 import {effect} from '@preact/signals';
 import {emptyDoc, useRandomIds, type Doc} from '../model/doc.ts';

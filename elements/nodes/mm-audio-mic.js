@@ -1,7 +1,6 @@
 import {MmElement} from '../mm-element.js';
 import {deviceOptions, stopStream} from '../lib/media.js';
-
-let audioContext;
+import {audioContext} from '../lib/sound.js';
 
 // The average of three FFT bins, from 0 to 1
 const average = (fft, from) => (fft[from] + fft[from + 1] + fft[from + 2]) / 3 / 255;
@@ -101,12 +100,11 @@ export class MmAudioMic extends MmElement {
 
   // The stream through a gain (the audio output) into an analyser (the levels)
   listen(stream) {
-    audioContext ||= new AudioContext();
-    audioContext.resume();
+    const context = audioContext();
     this.stream = stream;
-    this.source = audioContext.createMediaStreamSource(stream);
-    this.gain = audioContext.createGain();
-    this.analyser = audioContext.createAnalyser();
+    this.source = context.createMediaStreamSource(stream);
+    this.gain = context.createGain();
+    this.analyser = context.createAnalyser();
     this.analyser.fftSize = 32;
     this.fft = new Uint8Array(this.analyser.frequencyBinCount);
     this.source.connect(this.gain).connect(this.analyser);

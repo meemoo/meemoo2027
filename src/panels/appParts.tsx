@@ -1,4 +1,4 @@
-// Parts of the app panel that the web app and the widget share.
+// Parts of the app panel, for an app of your own and a shared one.
 import type {Info} from '../model/doc.ts';
 import {setInfo} from '../state/commands.ts';
 import {doc} from '../state/document.ts';

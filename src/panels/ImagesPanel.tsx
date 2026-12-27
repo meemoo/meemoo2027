@@ -1,7 +1,7 @@
 import {copyImage} from '../../elements/lib/image.js';
 import {useEffect, useRef} from 'preact/hooks';
 import {dropKept, keepImage, shelf, type KeptImage} from '../storage/images.ts';
-import {isWidget} from '../host.ts';
+import {can} from '../host.ts';
 import {ask} from '../shell.ts';
 import {dragImage} from '../view/dragImage.ts';
 import {press} from '../view/gestures.ts';
@@ -33,7 +33,7 @@ export function ImagesPanel() {
           <Kept key={image.id} image={image} />
         ))}
       </div>
-      {!isWidget && (
+      {can.save && (
         <>
           <h2>Public images (Imgur)</h2>
           <p class="mm-info">Anyone can see these. “Make public” uploads an image from above.</p>
@@ -58,7 +58,7 @@ function Kept({image}: {image: KeptImage}) {
     <figure>
       <span ref={host} onPointerDown={(event) => press(event, {drag: () => dragImage(image.source)})} />
       <figcaption>
-        {!isWidget && (
+        {can.save && (
           <button type="button" class="icon-globe-1" title="make public on Imgur" onClick={publish}>
             public
           </button>

@@ -35,7 +35,6 @@ npm run check     # formatting, types, node rules, feature catalog
 npm test          # Playwright; first time: npx playwright install chromium
 npm run build     # dist/, a static site
 npm run test:build  # the editor's tests against that
-npm run widget    # dist-widget/meemoo.html, for Pi Roam
 ```
 
 ## Find your way
@@ -43,7 +42,7 @@ npm run widget    # dist-widget/meemoo.html, for Pi Roam
 - [FEATURES.md](FEATURES.md): everything the app does, where it lives, and what is left to do
 - [docs/architecture.md](docs/architecture.md): how the parts fit, and why
 - [docs/elements.md](docs/elements.md): how to write a node
-- [widget/README.md](widget/README.md): editing together, with people and agents
+- [docs/embedding.md](docs/embedding.md): the editor in a page of yours, to edit together
 - [docs/presentation/](docs/presentation/index.html): the rewrite as slides
 
 ## Credits

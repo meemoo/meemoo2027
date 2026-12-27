@@ -63,7 +63,7 @@
     {
       "id": "together",
       "title": "Together",
-      "about": "One app, edited by several people and agents, as a Pi Roam widget."
+      "about": "One app, edited by several people, inside a page of someone else's."
     }
   ],
   "features": [
@@ -75,6 +75,93 @@
       "since": "2012",
       "code": ["elements/nodes/mm-audio-mic.js"],
       "legacy": ["src/nodes/audio-mic.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-echo",
+      "title": "echo",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-audio-echo.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-filter",
+      "title": "filter",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-audio-filter.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-gain",
+      "title": "mixer",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-audio-gain.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-head",
+      "title": "singing head",
+      "about": "A 3D head that sings lyrics to a melody. The voice and head are CHIMERA's.",
+      "status": "done",
+      "since": "1.0",
+      "code": [
+        "elements/nodes/mm-audio-head.js",
+        "elements/lib/singing.js",
+        "elements/lib/sound.js",
+        "scripts/chimera/build.ts"
+      ]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-osc",
+      "title": "oscillator",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-audio-osc.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-out",
+      "title": "audio out",
+      "about": "Builds the Web Audio patch drawn by the wires that lead to it, and keeps it up to date while it plays.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-audio-out.js", "elements/lib/patch.js", "elements/lib/sound.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-reverb",
+      "title": "reverb",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-audio-reverb.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "audio-synth",
+      "title": "synth",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-audio-synth.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "melody-harmony",
+      "title": "harmony",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-melody-harmony.js", "elements/lib/harmony.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "melody-notes",
+      "title": "melody",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-melody-notes.js", "elements/lib/melody.js"]
     },
     {
       "area": "nodes",
@@ -803,7 +890,7 @@
       "area": "ports",
       "id": "port-edit",
       "title": "Edit values in place",
-      "about": "Text, scrubbing numbers, colors, choices, checkboxes and bangs.",
+      "about": "Text of one or more lines, scrubbing numbers, colors, choices, checkboxes and bangs.",
       "status": "partial",
       "since": "2012",
       "code": ["src/view/PortValue.tsx", "src/view/TextField.tsx"],
@@ -977,6 +1064,24 @@
       "since": "2012",
       "code": ["src/view/moving.ts", "src/state/commands.ts"],
       "legacy": ["src/node-box-view.js"]
+    },
+    {
+      "area": "canvas",
+      "id": "library-icons",
+      "title": "Sounds have drawings",
+      "about": "An SVG for each, in the colors of the icons from 2012.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["themes/base/icons.css"]
+    },
+    {
+      "area": "canvas",
+      "id": "node-bare",
+      "title": "Only ports",
+      "about": "A node with nothing to show (`static ui = false`), such as a reverb, is just its title and ports.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/view/geometry.ts", "src/view/NodeBox.tsx"]
     },
     {
       "area": "canvas",
@@ -1381,15 +1486,14 @@
       "legacy": ["src/nodes/ui-smartphone.js"]
     },
     {
-      "id": "widget",
+      "id": "embed",
       "area": "together",
-      "title": "Pi Roam widget",
-      "about": "The whole editor in one file under 2 MiB, working inside a sandboxed frame.",
-      "status": "partial",
+      "title": "Embed the editor",
+      "about": "One call puts it in another page, which brings the shared document and says what is allowed.",
+      "status": "done",
       "since": "1.0",
-      "code": ["widget/main.tsx", "scripts/widget.ts", "src/host.ts"],
+      "code": ["src/embed.ts", "src/embedded.tsx", "src/host.ts"],
       "todo": [
-        "No camera or microphone: Pi Roam’s frame allows neither. Ask for it, or make a plugin with a view of its own",
         "No exchange of live values between people: a button pressed or a camera started is only in one’s own copy",
         "Text in a code file is last-one-wins: merge edits by character"
       ]
@@ -1413,14 +1517,13 @@
       "code": ["src/collab/people.ts", "src/view/People.tsx"]
     },
     {
-      "id": "ask-agent",
+      "id": "embed-note",
       "area": "together",
-      "title": "Ask the session’s agent",
-      "about": "A note with the selected nodes, sent as your message.",
+      "title": "Write to someone outside",
+      "about": "A note with the selected nodes, sent to whoever embeds the editor: an agent, for example.",
       "status": "done",
       "since": "1.0",
-      "code": ["src/panels/SharedAppPanel.tsx"],
-      "untested": "covered by the [widget] test"
+      "code": ["src/panels/SharedAppPanel.tsx"]
     },
     {
       "id": "trust",

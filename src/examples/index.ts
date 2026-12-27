@@ -20,6 +20,7 @@ const about: Record<string, string> = {
   hello: 'a slider, a circle, a wire',
   lissajous: 'two sines draw a curve that never quite repeats',
   mirror: 'camera, mirrored tiles and Atkinson dither, with its effects in a group',
+  quartet: 'four heads sing one melody in harmony',
   intro: 'Meemoo introduction by @aut0mata, 2012, with iframe modules',
   cam2gif: 'webcam to animated gif',
   kiosk: 'webcam to animated gif, for an exhibition',

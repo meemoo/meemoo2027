@@ -22,6 +22,9 @@
 //   }
 //   MmThing.define('mm-thing');
 //
+// `static ui = false`: it has nothing to show, so in the editor it is only its ports.
+// `lines: true` on a string input: it usually has several lines, so enter adds one.
+//
 // Rules a node can rely on, and must keep:
 // - Images arrive as live canvases, videos or images. They are borrowed: copy
 //   before you change or keep one.

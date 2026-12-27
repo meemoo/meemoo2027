@@ -4,6 +4,7 @@ import {computed} from '@preact/signals';
 import {theme, type Metrics} from '../../themes/index.ts';
 import {isPlugged, membersOf, type Doc, type End, type Side, type Spot, type WireDoc} from '../model/doc.ts';
 import {portsSignal, type Port} from '../runtime/elements.ts';
+import {problems} from '../runtime/own.ts';
 import {doc, hidden} from '../state/document.ts';
 import {inList} from '../state/view.ts';
 import {held, lanesOf, layOutList, listRoom} from './list.ts';
@@ -155,6 +156,10 @@ function groupPorts(current: Doc, group: string): {inputs: PortView[]; outputs: 
   return result;
 }
 
+/** Whether a node has content: some are only their ports. What is wrong with its code shows there too. */
+export const hasContent = ({id, tag}: {id: string; tag: string}) =>
+  portsSignal(id).value.ui || Boolean(problems.value[tag]);
+
 const collapsedSize = {w: 170, h: 30};
 
 /** All visible nodes and collapsed groups, by id. */
@@ -163,7 +168,8 @@ const contents = computed(() => {
   const result = new Map<string, Contents>();
   for (const node of current.nodes) {
     if (hidden.value.has(node.id)) continue;
-    result.set(node.id, {content: node, ...portViews(current, node.id)});
+    const content = hasContent(node) ? node : {x: node.x, y: node.y, w: 0, h: 0};
+    result.set(node.id, {content, ...portViews(current, node.id)});
   }
   for (const group of current.groups) {
     if (!group.collapsed || hidden.value.has(group.id)) continue;

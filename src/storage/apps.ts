@@ -1,8 +1,8 @@
 // Opening and saving whole apps. The shell does what needs a place to keep them;
-// a widget is always saved, and opens files itself.
+// embedded, the document is always saved, and files are opened here.
 import {embedImages} from '../export/embed.ts';
 import {theme} from '../../themes/index.ts';
-import {isWidget} from '../host.ts';
+import {can} from '../host.ts';
 import {emptyDoc, type Doc, type Info} from '../model/doc.ts';
 import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
@@ -37,12 +37,12 @@ export async function openFromDisk(file: File) {
   } catch (error) {
     return say(`This is not a Meemoo app: ${(error as Error).message}`);
   }
-  if (!isWidget) await ask('open', {text});
+  if (can.save) await ask('open', {text});
   else if (mayReplace()) openApp(text);
 }
 
 export function newApp() {
-  if (!isWidget) return void ask('open', {text: ''});
+  if (can.save) return void ask('open', {text: ''});
   if (!mayReplace()) return;
   load(emptyDoc());
   panel.value = 'library';
@@ -60,7 +60,7 @@ function saved(before: Doc, change: Partial<Info>) {
 }
 
 export async function saveApp(copy = false) {
-  if (isWidget) return;
+  if (!can.save) return;
   const {url, title} = doc.peek().info;
   const name = await ask('name', {name: url, title, copy});
   if (!name) return;
