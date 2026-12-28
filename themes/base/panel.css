@@ -184,17 +184,18 @@ summary {
 .image-drop p {
   margin: auto;
 }
-figure {
+/* Only these: an app may have figures too */
+:is(.image-drop, .image-list) figure {
   margin: 0;
 }
-figure :is(canvas, img) {
+:is(.image-drop, .image-list) figure :is(canvas, img) {
   display: block;
   max-width: 90px;
   max-height: 90px;
   cursor: grab;
   touch-action: none;
 }
-figcaption {
+:is(.image-drop, .image-list) figcaption {
   display: flex;
   justify-content: center;
 }

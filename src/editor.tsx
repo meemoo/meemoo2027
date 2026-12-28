@@ -9,7 +9,7 @@ import {toHtml} from './model/html.ts';
 import {guardMedia} from './media.ts';
 import {ask, onTell} from './shell.ts';
 import {doc, isDirty, markUnsaved} from './state/document.ts';
-import {isArranging, panel, say} from './state/view.ts';
+import {isArranging, lidOn, panel, say, setLid} from './state/view.ts';
 import {insertAsGroup, openApp} from './storage/apps.ts';
 import {addInView, addressToNode} from './view/addNode.ts';
 
@@ -23,16 +23,17 @@ function requestMedia(media: Media[]) {
       const html = toHtml(await embedImages(doc.peek()));
       const media = [...new Set(wanted)];
       wanted = [];
-      ask('media', {media, html, unsaved: isDirty.peek()});
+      ask('media', {media, html, unsaved: isDirty.peek(), lid: lidOn.peek()});
     }, 300);
   wanted.push(...media);
 }
 
-export function open({text, parent, unsaved, media}: Start) {
+export function open({text, parent, unsaved, lid, media}: Start) {
   guardMedia(media, requestMedia);
   if (text) openApp(text, parent);
   else panel.value = 'library';
   if (unsaved) markUnsaved();
+  if (lid) setLid(true);
   render(<App />, document.getElementById('app')!);
 
   onTell((message) => {

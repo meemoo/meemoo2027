@@ -167,6 +167,10 @@
 .value-equation {
   font-style: italic;
 }
+.value-text[aria-invalid='true'] {
+  outline: 1px solid #e5484d;
+  outline-offset: -1px;
+}
 .value-choice {
   appearance: none;
   text-overflow: ellipsis;

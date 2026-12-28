@@ -83,7 +83,7 @@ export function deleteApp(key: string) {
 // --- camera and microphone
 
 /** The browser remembers a yes for the whole site; here every app has to ask. */
-export function allowMedia(media: Media[], html: string, unsaved: boolean) {
+export function allowMedia(media: Media[], html: string, unsaved: boolean, lid: boolean) {
   const wanted = media.filter((item) => !allowed.includes(item));
   if (!wanted.length || !html) return;
   if (!canUseMedia) return void say('The camera and microphone don’t work at this address');
@@ -94,5 +94,5 @@ export function allowMedia(media: Media[], html: string, unsaved: boolean) {
   }
   // A frame's rights are fixed when it loads
   allowed = [...allowed, ...wanted];
-  start({text: html, unsaved}, allowed);
+  start({text: html, unsaved, lid}, allowed);
 }

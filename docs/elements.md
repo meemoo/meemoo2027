@@ -148,4 +148,5 @@ camera.addEventListener('image', ({detail}) => context.drawImage(detail, 0, 0));
 ```
 
 By hand, `defineBox()` in `elements/mm-box.js` does the same from markup; its head says how. The
-camera of the library, `elements/nodes/mm-camera.js`, is one.
+camera of the library, `elements/nodes/mm-camera.js`, is one; `elements/nodes/mm-animation.js` has another
+in it.

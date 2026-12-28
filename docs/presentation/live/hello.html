@@ -1036,6 +1036,7 @@ class MmSliderElement extends MmElement {
     min: {type: 'float', description: 'smallest value', default: 0},
     max: {type: 'float', description: 'largest value', default: 1},
     step: {type: 'float', description: 'jump by this amount; 0 is smooth', default: 0},
+    label: {type: 'string', description: 'text beside the value'},
   };
   static outputs = {value: {type: 'float', retain: true}};
 
@@ -1061,18 +1062,23 @@ class MmSliderElement extends MmElement {
     this.emit('value', this.values.value);
   }
 
+  onLabel(label) {
+    this.slider.setAttribute('aria-label', label || 'value');
+    this.show();
+  }
+
   // min, max or step changed
   update() {
     this.show();
   }
 
   show() {
-    const {value, min, max, step} = this.values;
+    const {value, min, max, step, label = ''} = this.values;
     this.slider.min = min;
     this.slider.max = max;
     this.slider.step = step > 0 ? step : 'any';
     this.slider.value = value;
-    this.info.textContent = Math.round(value * 1e6) / 1e6;
+    this.info.textContent = `${Math.round(value * 1e6) / 1e6} ${label}`.trim();
   }
 }
 return {MmSliderElement};

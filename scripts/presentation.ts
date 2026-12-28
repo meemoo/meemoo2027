@@ -107,7 +107,7 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
 // A group, open and closed
 {
   const page = await open('#example/mirror');
-  await film(page, page.locator('#start button'));
+  await film(page, page.locator('#start button').first());
   await tab(page, 'tidy').click();
   await page.waitForTimeout(1500);
   await look(page, '[data-group=kaleidoscope]');
@@ -127,7 +127,7 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   const {page} = editor;
   await editor.openText(await readFile(`${out}looks/stop-motion.html`, 'utf8'));
   await page.waitForTimeout(1200);
-  await film(page, page.locator('#start button'));
+  await film(page, page.locator('#start button').first());
   await page.getByRole('button', {name: 'make an element of camera'}).click();
   const library = await editor.openPanel('library');
   await library.getByText('your own', {exact: true}).click();
@@ -136,7 +136,7 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   await tab(page, 'tidy').click();
   await page.waitForTimeout(5000);
   await page.keyboard.press('f');
-  for (const one of await page.locator('my-camera #start button').all()) await one.click();
+  for (const one of await page.locator('my-camera #start button:visible').all()) await one.click();
   await page.waitForTimeout(700);
   await shoot(page, 'kind');
   await page.context().close();
@@ -155,6 +155,33 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   await page.keyboard.press('f');
   await page.waitForTimeout(400);
   await shoot(page, 'camera-inside');
+  await page.context().close();
+}
+
+// Inside the animation, and the box in that; the app that is made of both
+{
+  const editor = await start('#example/stop-motion', 'meemoo-2012', {width: 1700, height: 900});
+  const {page} = editor;
+  await film(page, page.locator('mm-camera #start button'));
+  await page.getByRole('button', {name: 'take the lid off', exact: true}).click();
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#capture button').click();
+    await page.waitForTimeout(300);
+  }
+  await page.keyboard.press('f');
+  await page.waitForTimeout(400);
+  await shoot(page, 'stop-motion-wiring', {x: 180, y: 0, width: 1340, height: 900});
+  await page.getByRole('button', {name: 'take the lid off film', exact: true}).click();
+  await page.waitForTimeout(700);
+  await page.keyboard.press('f');
+  await page.waitForTimeout(400);
+  await shoot(page, 'animation-inside', {x: 370, y: 0, width: 960, height: 900});
+  await page.getByRole('button', {name: 'take the lid off export', exact: true}).click();
+  await page.locator('#makeGif button').click();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('f');
+  await page.waitForTimeout(400);
+  await shoot(page, 'export-inside', {x: 0, y: 150, width: 1690, height: 600});
   await page.context().close();
 }
 
@@ -199,6 +226,7 @@ const demos: Record<string, string> = {
   hello: await (await fetch(base + 'src/examples/hello.html')).text(),
 };
 demos.lissajous = await (await fetch(base + 'src/examples/lissajous.html')).text();
+demos['stop-motion'] = await (await fetch(base + 'src/examples/stop-motion.html')).text();
 // The same app without a look, and with two of its own
 for (const look of ['panel', 'poster']) {
   const css = await readFile(`${out}looks/${look}.css`, 'utf8');
@@ -209,7 +237,9 @@ for (const [name, markup] of Object.entries(demos)) {
   await editor.load(markup);
   const panel = await editor.openPanel('app');
   const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
-  await writeFile(`${out}live/${name}.html`, data);
+  // Their screw opens the editor as people have it, not this one
+  const page = data.toString().replaceAll(`editor="${base}"`, 'editor="https://app.meemoo.org/"');
+  await writeFile(`${out}live/${name}.html`, page);
   await editor.page.context().close();
 }
 
@@ -219,6 +249,7 @@ for (const [name, markup] of Object.entries(demos)) {
     width: 390,
     height: 844,
   });
+  await page.getByRole('button', {name: 'take the lid off', exact: true}).click();
   await page.waitForTimeout(400);
   await shoot(page, 'phone');
 }

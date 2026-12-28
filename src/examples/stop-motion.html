@@ -1,0 +1,156 @@
+<mm-graph layout="lid" data-title="Stop-motion" data-description="Move something a little, capture, and again. The last picture shines through, so you see how far it went." data-author="meemoo" data-url="stop-motion">
+  <style>
+/* A table at night: the camera's screen, a red button, and a strip of film */
+body {
+  margin: 0;
+  background: #14232c radial-gradient(circle at 50% 0, #2c5364, #14232c 75%) fixed;
+}
+mm-graph {
+  display: grid;
+  grid-template: 'camera film' auto 'capture film' 1fr / 1.25fr 1fr;
+  gap: 20px 28px;
+  box-sizing: border-box;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 28px 20px 70px;
+  color: #f6ecd2;
+  font:
+    15px/1.4 'Trebuchet MS',
+    system-ui,
+    sans-serif;
+}
+/* The buttons of both boxes, too */
+button {
+  height: auto;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 9px;
+  color: #2a2013;
+  background: #f3cf7a;
+  box-shadow: 0 3px 0 #b48d3b;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:is(:active, .active) {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 #b48d3b;
+}
+input {
+  accent-color: #f3cf7a;
+}
+
+#camera,
+#film {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  align-content: start;
+  gap: 8px 14px;
+}
+
+/* The capture button sends; what starts the camera is on its screen */
+#camera {
+  grid-area: camera;
+  position: relative;
+}
+#screen {
+  flex: 0 0 100%;
+}
+#screen canvas {
+  box-sizing: border-box;
+  width: min(100%, 66vh);
+  margin: 0 auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 10px solid #0b1013;
+  border-radius: 16px;
+  background: #0b1013;
+  box-shadow: 0 10px 24px #0007;
+}
+#start {
+  position: absolute;
+  /* The middle of the screen, which is three quarters as high as it is wide */
+  top: 0;
+  left: 50%;
+  margin-top: min(37.5%, 24.75vh);
+  translate: -50% -50%;
+}
+#start button {
+  padding: 12px 22px;
+  font-size: 18px;
+}
+#send {
+  display: none;
+}
+
+#capture {
+  grid-area: capture;
+  justify-self: center;
+}
+#capture button {
+  width: 108px;
+  height: 108px;
+  border: 7px solid #f6ecd2;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 40% 30%, #ff7d63, #d3301b 70%);
+  box-shadow:
+    0 7px 0 #7e1a0d,
+    0 14px 18px #0006;
+}
+#capture button.active {
+  translate: 0 5px;
+  box-shadow: 0 2px 0 #7e1a0d;
+}
+
+/* A strip of film with its holes */
+#film {
+  grid-area: film;
+}
+#player {
+  flex: 0 0 100%;
+  padding: 26px 0;
+  color: #f3cf7a;
+  text-align: center;
+  background:
+    linear-gradient(90deg, #0000 25%, #14232c 0 75%, #0000 0) 0 7px / 26px 12px round no-repeat,
+    linear-gradient(90deg, #0000 25%, #14232c 0 75%, #0000 0) 0 calc(100% - 7px) / 26px 12px round no-repeat,
+    #0b0906;
+}
+#player canvas {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+#pingpong,
+#speed,
+#export {
+  flex: 0 0 100%;
+}
+#export {
+  flex-flow: row wrap;
+}
+:is(#gif, #gifs, #sheets) {
+  flex: 0 0 100%;
+}
+#export figure img {
+  max-width: 180px;
+}
+#film a {
+  color: #f3cf7a;
+}
+
+@media (max-width: 700px) {
+  mm-graph {
+    grid-template: 'camera' 'capture' 'film' / 1fr;
+    padding: 12px 12px 70px;
+  }
+}
+</style>
+  <mm-ui-button id="capture" lid label="capture" key="c" data-at="62,300" data-size="160,60"></mm-ui-button>
+  <mm-camera id="camera" lid show-onionskin="true" data-at="400,200" data-size="300,460"></mm-camera>
+  <mm-animation id="film" lid data-at="860,200" data-size="320,480"></mm-animation>
+  <mm-wire from="capture" out="bang" to="camera" in="send" color="#FF9292"></mm-wire>
+  <mm-wire from="camera" out="image" to="film" in="push" color="#00C2EE"></mm-wire>
+</mm-graph>

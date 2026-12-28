@@ -724,13 +724,61 @@
     },
     {
       "area": "nodes",
-      "id": "variable-animation",
+      "id": "animation",
       "title": "animation",
-      "status": "partial",
+      "about": "A box of small nodes, with a box for the files in it. It takes the place of the animation of 2012, in old apps too.",
+      "status": "done",
       "since": "2012",
-      "code": ["elements/nodes/mm-variable-animation.js", "elements/vendor/gif.js"],
-      "legacy": ["src/nodes/variable-animation.js"],
-      "todo": ["Lowering length keeps the oldest frames, while pushing past it keeps the newest: choose one"]
+      "code": ["elements/nodes/mm-animation.js", "src/model/old.ts"],
+      "legacy": ["src/nodes/variable-animation.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "animation-frames",
+      "title": "frames",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-animation-frames.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "animation-player",
+      "title": "player",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-animation-player.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "animation-export",
+      "title": "animation export",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-animation-export.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "animation-gif",
+      "title": "gif",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-animation-gif.js", "elements/vendor/gif.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "animation-sheet",
+      "title": "spritesheet",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-animation-sheet.js"]
+    },
+    {
+      "area": "nodes",
+      "id": "file-download",
+      "title": "download",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/nodes/mm-file-download.js"]
     },
     {
       "area": "nodes",

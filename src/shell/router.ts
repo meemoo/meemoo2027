@@ -15,7 +15,11 @@ export async function route() {
   const {kind, name} = request;
   if (kind === 'example') {
     const example = examples.find((item) => item.key === name);
-    if (example) return openApp({text: await example.read()});
+    if (example) {
+      const text = await example.read();
+      // One with a look of its own shows that first; its wiring is under it
+      return openApp({text, lid: /^<mm-graph[^>]*>\s*<style>/.test(text)});
+    }
   }
   if (kind === 'local') {
     const text = readApp(name);

@@ -29,7 +29,7 @@ for (const key of examples) {
     await expect(editor.page).toHaveURL(new RegExp(`#example/${key}$`));
     await expect(editor.nodes().first()).toBeAttached();
     // The introduction of 2012 has modules only, no wires
-    if (key !== 'intro') await expect(editor.wires().first()).toBeAttached();
+    if (key !== 'intro') await expect(editor.page.locator('mm-wire').first()).toBeAttached();
     // Iframe modules declare their ports by message, which a stand-in doesn't
     await expect
       .poll(() =>
@@ -258,8 +258,8 @@ test('addresses open examples, saved apps and new ones, and Back works [router]'
   await page.addInitScript((html) => localStorage.setItem('meemoo.app.dots', html), wired);
   await editor.open('#local/dots');
   await expect(editor.nodes()).toHaveCount(2);
-  await page.goto(`/#example/cam2gif`);
-  await expect(editor.box('camera')).toBeVisible();
+  await page.goto(`/#example/mirror`);
+  await expect(editor.box('cam')).toBeVisible();
   await page.goBack();
   await expect(editor.box('circle')).toBeVisible();
   await expect(editor.nodes()).toHaveCount(2);

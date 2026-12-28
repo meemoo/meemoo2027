@@ -5,7 +5,7 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
-| [Nodes](#nodes) | 68 | 7 | 0 | 1 |
+| [Nodes](#nodes) | 75 | 6 | 0 | 1 |
 | [Runtime and export](#runtime-and-export) | 10 | 0 | 0 | 0 |
 | [Wires](#wires) | 7 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
@@ -18,7 +18,7 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 4 | 0 | 0 | 0 |
-| **all** | **143** | **13** | **2** | **7** |
+| **all** | **150** | **12** | **2** | **7** |
 
 ## How the parts relate
 
@@ -51,7 +51,6 @@ flowchart LR
 - [ ] `image-transform` The composite options "normal" and "darker" of 2012 are not canvas modes: choosing them does nothing. Drop them, but keep old apps loading
 - [ ] `ui-leap` Try with a Leap Motion controller and its current service: only a fake socket has been tested
 - [ ] `util-gate` "one", pressed while the gate is open, stays armed and lets a value through after it closes
-- [ ] `variable-animation` Lowering length keeps the oldest frames, while pushing past it keeps the newest: choose one
 
 ### Ports and values
 
@@ -102,7 +101,12 @@ One element per node, grouped as in the library.
 | 🟡 | image<br>`image-in` | hold a canvas or get image from url | [mm-image-in.js](elements/nodes/mm-image-in.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | mapper<br>`image-mapper` | projection mapping: warp images by their corners | [mm-image-mapper.js](elements/nodes/mm-image-mapper.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
-| 🟡 | animation<br>`variable-animation` | holds a stack of canvases to use as an animation | [mm-variable-animation.js](elements/nodes/mm-variable-animation.js) [gif.js](elements/vendor/gif.js) | [look.spec.ts](tests/editor/look.spec.ts) [time.spec.ts](tests/elements/time.spec.ts) |
+| ✅ | animation<br>`animation` | A box of small nodes, with a box for the files in it. It takes the place of the animation of 2012, in old apps too. | [mm-animation.js](elements/nodes/mm-animation.js) [old.ts](src/model/old.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | frames<br>`animation-frames` *(new)* | keeps a copy of each picture it gets, as the frames of an animation | [mm-animation-frames.js](elements/nodes/mm-animation-frames.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | player<br>`animation-player` *(new)* | plays an animation, or shows one frame of it | [mm-animation-player.js](elements/nodes/mm-animation-player.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | animation export<br>`animation-export` *(new)* | makes a GIF or a spritesheet of an animation, to download | [mm-animation-export.js](elements/nodes/mm-animation-export.js) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | gif<br>`animation-gif` *(new)* | makes a GIF of an animation | [mm-animation-gif.js](elements/nodes/mm-animation-gif.js) [gif.js](elements/vendor/gif.js) | [look.spec.ts](tests/editor/look.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | spritesheet<br>`animation-sheet` *(new)* | puts all frames of an animation in one picture, side by side | [mm-animation-sheet.js](elements/nodes/mm-animation-sheet.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | view layers<br>`view-layers` | Stacks the canvases of other nodes. Deprecated since 2012 in favour of image-layers. | [mm-view-layers.js](elements/nodes/mm-view-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 
 ### effects
@@ -133,6 +137,7 @@ One element per node, grouped as in the library.
 | ✅ | color-hsla<br>`util-color-hsla` | make hsla() css color (hue, saturation, lightness, alpha) | [mm-util-color-hsla.js](elements/nodes/mm-util-color-hsla.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | math<br>`util-math` | math equation evaluator | [mm-util-math.js](elements/nodes/mm-util-math.js) [expression.js](elements/lib/expression.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | logic<br>`util-logic` | greater than (>) less than (&lt;) equal (==) not equal (!=) logic | [mm-util-logic.js](elements/nodes/mm-util-logic.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
+| ✅ | download<br>`file-download` *(new)* | lists what it gets, each with a link to download it | [mm-file-download.js](elements/nodes/mm-file-download.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | webm<br>`file-webm` | encode canvas stream to WebM video | [mm-file-webm.js](elements/nodes/mm-file-webm.js) | [time.spec.ts](tests/elements/time.spec.ts) |
 | ✅ | markov<br>`string-markov` | makes a markov chain based on seed text, useful for gibberish, a kind of cutup method. | [mm-string-markov.js](elements/nodes/mm-string-markov.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | lottie<br>`file-lottie` | encode animation to lottie.json file | [mm-file-lottie.js](elements/nodes/mm-file-lottie.js) | [time.spec.ts](tests/elements/time.spec.ts) |
@@ -161,7 +166,7 @@ One element per node, grouped as in the library.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | button<br>`ui-button` | a button sends a bang, and you can attach a keyboard key | [mm-ui-button.js](elements/nodes/mm-ui-button.js) [keys.js](elements/lib/keys.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
-| ✅ | hslider<br>`ui-hslider` | horizontal slider | [mm-ui-hslider.js](elements/nodes/mm-ui-hslider.js) | untested: no tagged test of its own; runtime tests use it |
+| ✅ | hslider<br>`ui-hslider` | horizontal slider | [mm-ui-hslider.js](elements/nodes/mm-ui-hslider.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | vslider<br>`ui-vslider` | vertical slider | [mm-ui-vslider.js](elements/nodes/mm-ui-vslider.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | number<br>`ui-number` | a number box to save and send int/float | [mm-ui-number.js](elements/nodes/mm-ui-number.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | text<br>`ui-text` | a text box to save and send text | [mm-ui-text.js](elements/nodes/mm-ui-text.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
@@ -214,11 +219,11 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | Wire runtime<br>`wire-runtime` *(new)* | &lt;mm-wire> connects ports, breaks feedback loops and reports its status. | [mm-graph.js](elements/mm-graph.js) [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Wiring plain HTML and foreign elements<br>`wire-html` *(new)* | Buttons, inputs, selects and elements with an mmManifest() have ports too. | [ports.js](elements/lib/ports.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself, and shows what is on the lid. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
-| ✅ | An app has its own look<br>`app-style` *(new)* | CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [standalone.ts](src/export/standalone.ts) [html.ts](src/model/html.ts) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
+| ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself, and shows what is on the lid. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | An app has its own look<br>`app-style` *(new)* | CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [standalone.ts](src/export/standalone.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | The screw of a saved page<br>`page-screw` *(new)* | It opens the page's app in the editor, its lid off: view source for everyone. The app's CSS can hide it. | [mm-screw.js](elements/mm-screw.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
-| ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 
 ## Wires
 
@@ -241,7 +246,7 @@ Seeing and editing what goes into a node.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | Every value in view<br>`port-values` *(new)* | Inputs show their current value, live. | [PortValue.tsx](src/view/PortValue.tsx) [elements.ts](src/runtime/elements.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
-| 🟡 | Edit values in place<br>`port-edit` | Text of one or more lines, scrubbing numbers, colors, choices, checkboxes and bangs. | [PortValue.tsx](src/view/PortValue.tsx) [TextField.tsx](src/view/TextField.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| 🟡 | Edit values in place<br>`port-edit` | Text of one or more lines, scrubbing numbers, colors, choices, checkboxes and bangs. | [PortValue.tsx](src/view/PortValue.tsx) [TextField.tsx](src/view/TextField.tsx) | [values.spec.ts](tests/editor/values.spec.ts) [wires.spec.ts](tests/editor/wires.spec.ts) [values.spec.ts](tests/elements/values.spec.ts) |
 | ✅ | Port popover<br>`port-popover` | Name, type, description, value and wires of one port; connects without dragging. | [Popover.tsx](src/view/Popover.tsx) | [list.spec.ts](tests/editor/list.spec.ts) [wires.spec.ts](tests/editor/wires.spec.ts) |
 
 ## Groups
@@ -253,7 +258,7 @@ Nesting nodes; the subgraphs of 2012.
 | ✅ | A box is an element<br>`box-kind` *(new)* | Make an element of a group, such as &lt;my-camera>, and use it as often as you like. Its ports are attributes, methods and events. | [kinds.ts](src/model/kinds.ts) [mm-box.js](elements/mm-box.js) [boxes.ts](src/runtime/boxes.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
 | ✅ | Change all of a kind<br>`box-kind-edit` *(new)* | Go into one of them and change its wiring: the others follow, and nothing in them restarts. | [boxes.ts](src/runtime/boxes.ts) [KindInside.tsx](src/view/KindInside.tsx) | [camera.spec.ts](tests/editor/camera.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) |
 | ✅ | Save a box as a module<br>`box-module` *(new)* | my-camera.js makes &lt;my-camera> an element in any page. | [standalone.ts](src/export/standalone.ts) [download.ts](src/export/download.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
-| ✅ | Boxes of the library<br>`box-library` *(new)* | The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed. | [scene.ts](src/state/scene.ts) [commands.ts](src/state/commands.ts) [mm-camera.js](elements/nodes/mm-camera.js) | [bay.spec.ts](tests/editor/bay.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) |
+| ✅ | Boxes of the library<br>`box-library` *(new)* | The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed. | [scene.ts](src/state/scene.ts) [commands.ts](src/state/commands.ts) [mm-camera.js](elements/nodes/mm-camera.js) | [animation.spec.ts](tests/editor/animation.spec.ts) [bay.spec.ts](tests/editor/bay.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) |
 | ✅ | The patch bay of a box<br>`box-ports` *(new)* | Inside a box its ports are rows, the ins at the left and the outs at the right, wired like any other. A wire to it makes a port, one port may go to several nodes, and its name is edited there. | [bay.ts](src/model/bay.ts) [PatchBay.tsx](src/view/PatchBay.tsx) [geometry.ts](src/view/geometry.ts) | [bay.spec.ts](tests/editor/bay.spec.ts) |
 | ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Collapse a group<br>`group-collapse` | A box with the ports that matter; the nodes keep running. | [Groups.tsx](src/view/Groups.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
@@ -289,9 +294,9 @@ Adding, moving, selecting and undoing.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Lid on, lid off<br>`lid` *(new)* | One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own. | [Lid.tsx](src/view/Lid.tsx) [Nodes.tsx](src/view/Nodes.tsx) [style.ts](src/model/style.ts) [mm-graph.js](elements/mm-graph.js) [lid.css](themes/base/lid.css) | [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Lid on, lid off<br>`lid` *(new)* | One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own. | [Lid.tsx](src/view/Lid.tsx) [Nodes.tsx](src/view/Nodes.tsx) [style.ts](src/model/style.ts) [mm-graph.js](elements/mm-graph.js) [lid.css](themes/base/lid.css) | [animation.spec.ts](tests/editor/animation.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Take the lid off a box<br>`box-open` *(new)* | Closed, a group shows its lid, working. Its screw opens it where it stands; the empty hole closes it. The mark beside a screw says what is inside: wiring, or code. | [Screw.tsx](src/view/Screw.tsx) [Groups.tsx](src/view/Groups.tsx) [Nodes.tsx](src/view/Nodes.tsx) [NodeBox.tsx](src/view/NodeBox.tsx) | [lid.spec.ts](tests/editor/lid.spec.ts) |
-| ✅ | Go into a box<br>`box-inside` *(new)* | The window becomes that box, with its ports at the sides. A path and Escape lead back. | [view.ts](src/state/view.ts) [camera.ts](src/view/camera.ts) [Lid.tsx](src/view/Lid.tsx) [PatchBay.tsx](src/view/PatchBay.tsx) | [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
+| ✅ | Go into a box<br>`box-inside` *(new)* | The window becomes that box, with its ports at the sides. A path and Escape lead back. | [view.ts](src/state/view.ts) [camera.ts](src/view/camera.ts) [Lid.tsx](src/view/Lid.tsx) [PatchBay.tsx](src/view/PatchBay.tsx) | [animation.spec.ts](tests/editor/animation.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | Add from the library<br>`node-add` | By click, drag, search or address. | [LibraryPanel.tsx](src/panels/LibraryPanel.tsx) [library.ts](src/runtime/library.ts) [library.data.ts](src/runtime/library.data.ts) [addNode.ts](src/view/addNode.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Double-click to add<br>`node-quick-add` *(new)* | A search box where you double-click. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Canvas.tsx](src/view/Canvas.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Move nodes<br>`node-move` | Drag one or several; arrows move by 1, with Shift by 10. | [moving.ts](src/view/moving.ts) [commands.ts](src/state/commands.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
@@ -318,7 +323,7 @@ Saving, opening and sharing.
 | ✅ | Name, title, description<br>`app-info` | Edited in the app panel. | [appParts.tsx](src/panels/appParts.tsx) [commands.ts](src/state/commands.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
-| ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Addresses<br>`router` | #example/, #local/, #gist/ and #new. | [router.ts](src/shell/router.ts) [address.ts](src/shell/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/shell/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/shell/main.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |

@@ -37,7 +37,8 @@ export class MmBox extends MmElement {
   static ends = {ins: {}, outs: {}};
   static css = `
     .mm-box { display: flex; flex-direction: column; gap: 12px; }
-    mm-graph.mm-inside.mm-inside { display: contents; }
+    /* For good: the rules an app has for mm-graph are for its own lid */
+    mm-graph.mm-inside { display: contents !important; }
   `;
   get ends() {
     return this.constructor.ends;

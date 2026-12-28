@@ -13,5 +13,6 @@ const renewed: Record<string, (attrs: Attributes) => Element> = {
     tag: 'mm-camera',
     attrs: {resolution: `${width}x${height}`, ...attrs},
   }),
+  'mm-variable-animation': (attrs) => ({tag: 'mm-animation', attrs}),
 };
 export const renew = (tag: string, attrs: Attributes): Element => renewed[tag]?.(attrs) ?? {tag, attrs};

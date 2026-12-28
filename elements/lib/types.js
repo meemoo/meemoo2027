@@ -42,14 +42,29 @@ export function coerce(type, value) {
   }
 }
 
+// Text meant as JSON that isn't: a bracket is missing, say. coerce() would
+// make something else of it.
+export function isBrokenJson(type, text) {
+  if (!['array', 'json', 'data'].includes(baseType(type)) || !/^\s*[[{]/.test(text)) return false;
+  try {
+    JSON.parse(text);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 // The attribute text that coerce() reads back as the same value.
 export function serialize(type, value) {
   if (value === undefined || value === null) return null;
   if (typeof value === 'object') {
-    if (baseType(type) === 'array' && value.every?.((v) => typeof v === 'number')) {
-      return value.join(', ');
+    const json = JSON.stringify(value);
+    if (baseType(type) === 'array' && Array.isArray(value)) {
+      // Easier to read, if nothing is lost: not for "red, warm" or [5]
+      const list = value.join(', ');
+      if (list && !isBrokenJson(type, list) && JSON.stringify(coerce(type, list)) === json) return list;
     }
-    return JSON.stringify(value);
+    return json;
   }
   return String(value);
 }

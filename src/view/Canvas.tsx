@@ -50,12 +50,19 @@ export function Canvas() {
     return () => observer.disconnect();
   }, []);
 
-  // Fit a newly opened app; and again once its nodes know their ports, unless
-  // someone started working meanwhile
+  // Fit an app the first time its wiring shows: when it opens, or when its lid comes off
+  const lid = lidOn.value;
+  const seen = useRef<object | null>(null);
+  useEffect(() => {
+    if (lid || seen.current === opened.value) return;
+    seen.current = opened.value;
+    fit(true);
+  }, [lid, opened.value]);
+
+  // And again once its nodes know their ports, unless someone started working meanwhile
   const {arrange} = opened.value;
   useEffect(() => {
     isArranging.value = arrange;
-    fit(true);
     const canvas = ref.current!;
     const before = doc.peek();
     const timer = setTimeout(async () => {
@@ -91,7 +98,6 @@ export function Canvas() {
   const {x, y, zoom} = viewport.value;
   const {groups} = doc.value;
   const {wires} = insideOf(doc.value);
-  const lid = lidOn.value;
   const area = marquee.value;
   return (
     <div

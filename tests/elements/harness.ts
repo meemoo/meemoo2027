@@ -29,7 +29,8 @@ export class Harness {
       // Listen before connecting, so the first values count too
       const nodes = document.importNode(template.content, true);
       for (const element of nodes.querySelectorAll<any>('[id]')) {
-        for (const name of Object.keys(element.outputs ?? {})) {
+        // A box has none before its nodes are there; its class knows
+        for (const name of Object.keys({...element.constructor.outputs, ...element.outputs})) {
           element.addEventListener(name, (event: CustomEvent) => {
             if (event.target === element) (sent[`${element.id}.${name}`] ??= []).push(event.detail);
           });

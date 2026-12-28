@@ -11,7 +11,7 @@ const film = app(
   `<style>${css}</style>`,
   node('mm-camera', 'cam', 0, 0, 'resolution="80x60"', 300, 460),
   node('mm-ui-button', 'shoot', -400, 0, 'label="shoot"', 160, 50),
-  node('mm-variable-animation', 'film', 500, 0, '', 260, 300),
+  node('mm-animation', 'film', 500, 0, '', 260, 300),
   wire('shoot', 'bang', 'cam', 'send'),
   wire('cam', 'image', 'film', 'push')
 );
@@ -42,7 +42,7 @@ async function openFilm(editor: Editor) {
   await editor.load(film);
   const {page} = editor;
   await page.evaluate(async () => {
-    await Promise.all(['mm-camera', 'mm-variable-animation'].map((tag) => customElements.whenDefined(tag)));
+    await Promise.all(['mm-camera', 'mm-animation'].map((tag) => customElements.whenDefined(tag)));
     const element = (id: string) => document.getElementById(id) as any;
     (window as any).before = {cam: element('cam'), film: element('film')};
     element('cam').start();
@@ -65,7 +65,7 @@ const running = (page: Page) =>
       same: cam === before.cam && film === before.film,
       started: camera.started,
       plays: video.currentTime > from,
-      frames: film.animation.length,
+      frames: film.retained('animation').length,
     };
   });
 

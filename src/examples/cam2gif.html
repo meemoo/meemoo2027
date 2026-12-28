@@ -1,0 +1,287 @@
+<mm-graph layout="lid" data-title="cam to gif" data-description="Two friends make an animated gif: the cat looks, the bear remembers." data-author="forresto" data-url="cam2gif">
+  <style>
+/* The camera is a cat and the animation is a bear. They sleep until there is something
+   to see: the nodes say so with attributes, such as "live", "empty" and "playing" */
+body {
+  margin: 0;
+  background: #ffe9f0 radial-gradient(#ffd3e1 5px, #0000 6px) 0 0 / 38px 38px;
+}
+mm-graph {
+  --ink: #4b2e5c;
+  display: grid;
+  grid-template: 'cat add bear' / minmax(0, 380px) auto minmax(0, 380px);
+  justify-content: center;
+  align-items: start;
+  gap: 26px;
+  padding: 58px 18px 80px;
+  color: var(--ink);
+  font:
+    bold 16px/1.4 ui-rounded,
+    'Baloo 2',
+    'Comic Sans MS',
+    'Chalkboard SE',
+    system-ui,
+    sans-serif;
+}
+
+/* What both have: a round body, ears behind it, and a face */
+#camera,
+#film {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: center;
+  justify-items: center;
+  padding: 88px 22px 24px;
+  border: 5px solid var(--ink);
+  border-radius: 64px 64px 48px 48px;
+  background:
+    radial-gradient(circle, #ff8fae99 15px, #0000 16px) calc(50% - 82px) 46px / 34px 34px no-repeat,
+    radial-gradient(circle, #ff8fae99 15px, #0000 16px) calc(50% + 82px) 46px / 34px 34px no-repeat,
+    var(--fur);
+  box-shadow: 0 10px 0 #4b2e5c26;
+}
+#camera {
+  grid-area: cat;
+  --fur: #9fe8d2;
+}
+#film {
+  grid-area: bear;
+  --fur: #ffd08a;
+}
+:is(#camera, #film)::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: calc(50% - 64px);
+  width: 128px;
+  height: 48px;
+  /* Two eyes with a gleam, and a mouth of two curves */
+  --curve: radial-gradient(circle at 50% 0, #0000 6px, var(--ink) 7px 9px, #0000 10px);
+  --mouth: var(--curve) 45px 30px / 20px 11px no-repeat, var(--curve) 63px 30px / 20px 11px no-repeat;
+  background:
+    radial-gradient(circle at 21px 17px, #fff 5px, #0000 6px),
+    radial-gradient(circle at 103px 17px, #fff 5px, #0000 6px),
+    radial-gradient(circle at 26px 23px, var(--ink) 15px, #0000 16px),
+    radial-gradient(circle at 102px 23px, var(--ink) 15px, #0000 16px),
+    var(--mouth);
+  transform-origin: 50% 23px;
+  animation: blink 5s infinite;
+}
+#film::before {
+  animation-delay: 1.7s;
+}
+/* Asleep */
+#camera:not(:has(mm-video-camera[live]))::before,
+#film:has(mm-animation-frames[empty])::before {
+  --lid: radial-gradient(circle at 50% 0, #0000 11px, var(--ink) 12px 15px, #0000 16px);
+  background:
+    var(--lid) 10px 18px / 32px 17px no-repeat,
+    var(--lid) 86px 18px / 32px 17px no-repeat,
+    var(--mouth);
+  animation: none;
+}
+#film:has([playing])::before {
+  animation: look 1.2s infinite alternate ease-in-out;
+}
+#film:has([busy])::before {
+  animation: munch 0.25s infinite alternate;
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    scale: 1 1;
+  }
+  97% {
+    scale: 1 0.1;
+  }
+}
+@keyframes look {
+  from {
+    translate: -9px 0;
+  }
+  to {
+    translate: 9px 0;
+  }
+}
+@keyframes munch {
+  to {
+    scale: 1.06 0.8;
+  }
+}
+:is(#camera, #film)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -34px;
+  left: 26px;
+  right: 26px;
+  height: 80px;
+}
+#camera::after {
+  background: var(--ink);
+  clip-path: polygon(0 100%, 6% 0, 32% 45%, 68% 45%, 94% 0, 100% 100%);
+}
+#film::after {
+  background:
+    radial-gradient(circle at 36px 38px, #ff8fae 16px, var(--ink) 17px 35px, #0000 36px),
+    radial-gradient(circle at calc(100% - 36px) 38px, #ff8fae 16px, var(--ink) 17px 35px, #0000 36px);
+}
+mm-graph:not(.mm-inside) {
+  isolation: isolate;
+}
+
+/* Their tummies */
+:is(#screen, #player) {
+  grid-area: 1 / 1 / 2 / 3;
+  width: 100%;
+}
+:is(#screen, #player) canvas {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border: 5px solid var(--ink);
+  border-radius: 34px;
+  background: #fffaf2;
+}
+#player {
+  text-align: center;
+}
+#film:has([empty]) #player::before {
+  content: 'your gif will be here';
+  position: absolute;
+  top: 45%;
+  left: 0;
+  right: 0;
+  opacity: 0.6;
+}
+#start {
+  grid-area: 1 / 1 / 2 / 3;
+  z-index: 1;
+}
+
+button,
+#gifs a {
+  height: auto;
+  padding: 7px 16px;
+  border: 4px solid var(--ink);
+  border-radius: 99px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 4px 0 var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:is(:active, .active) {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--ink);
+}
+button:focus-visible {
+  outline: 4px solid #6a8dff;
+}
+input {
+  accent-color: #ff6f91;
+}
+select {
+  max-width: 130px;
+}
+#start button,
+#makeGif button {
+  padding: 10px 22px;
+  background: #ffe45e;
+  font-size: 19px;
+}
+
+#add {
+  grid-area: add;
+  margin-top: 210px;
+}
+#add button {
+  width: 118px;
+  height: 118px;
+  padding: 10px;
+  border-width: 5px;
+  border-radius: 50%;
+  color: #fff;
+  background: #ff6f91;
+  box-shadow: 0 9px 0 var(--ink);
+  font-size: 21px;
+  line-height: 1.1;
+}
+#add button.active {
+  translate: 0 7px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+/* Fewer knobs. Take the lid off to find the rest */
+:is(#send, #resolution, #mirror, #skin, #prev, #next, #makeSheet) {
+  display: none;
+}
+:is(#pingpong, #speed, #export) {
+  grid-column: 1 / 3;
+  width: 100%;
+}
+#pingpong {
+  width: auto;
+}
+#onion {
+  white-space: nowrap;
+}
+#source {
+  font-size: 13px;
+}
+#export {
+  align-items: center;
+}
+#gifs {
+  text-align: center;
+}
+#gifs figure img {
+  box-sizing: border-box;
+  max-width: 240px;
+  margin: 10px auto 16px;
+  border: 10px solid #fff;
+  border-bottom-width: 26px;
+  box-shadow: 0 6px 14px #4b2e5c55;
+  rotate: -3deg;
+  animation: pop 0.5s;
+}
+#gifs figure:nth-child(even) img {
+  rotate: 3deg;
+}
+@keyframes pop {
+  from {
+    scale: 0;
+  }
+  70% {
+    scale: 1.1;
+  }
+}
+
+@media (max-width: 860px) {
+  mm-graph {
+    grid-template: 'cat' 'add' 'bear' / minmax(0, 380px);
+    padding-top: 48px;
+  }
+  #add {
+    justify-self: center;
+    margin: 0 0 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#camera, #film)::before,
+  #gifs figure img {
+    animation: none !important;
+  }
+}
+</style>
+  <mm-ui-button id="add" lid label="add frame" data-at="62,300" data-size="160,60"></mm-ui-button>
+  <mm-camera id="camera" lid resolution="500x500" fps="12" show-onionskin="true" mirror="true" data-at="400,200" data-size="300,460"></mm-camera>
+  <mm-animation id="film" lid fps="6" data-at="860,200" data-size="320,480"></mm-animation>
+  <mm-wire from="add" out="bang" to="camera" in="send" color="#FF9292"></mm-wire>
+  <mm-wire from="camera" out="image" to="film" in="push" color="#00C2EE"></mm-wire>
+</mm-graph>

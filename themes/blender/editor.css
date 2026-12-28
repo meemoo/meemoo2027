@@ -79,7 +79,7 @@
     .node-title {
     background: #79461d;
   }
-  .node:has(.module-icon:is([class*='icon-file-'], [class*='icon-variable-'], [class*='icon-view-']))
+  .node:has(.module-icon:is([class*='icon-file-'], [class*='icon-animation'], [class*='icon-view-']))
     .node-title {
     background: #1d5a3c;
   }

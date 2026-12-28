@@ -82,9 +82,34 @@ export const everything: Record<string, LibraryItem[]> = {
       description: 'projection mapping corner pin image warp',
     },
     {
-      tag: 'mm-variable-animation',
+      tag: 'mm-animation',
       title: 'animation',
-      description: 'holds a stack of canvases to use as an animation',
+      description: 'collects pictures as frames, plays them, makes a gif of them: a box, take its lid off',
+    },
+    {
+      tag: 'mm-animation-frames',
+      title: 'frames',
+      description: 'only keeps the frames of an animation, to build with',
+    },
+    {
+      tag: 'mm-animation-player',
+      title: 'player',
+      description: 'plays the frames of an animation, or shows one',
+    },
+    {
+      tag: 'mm-animation-export',
+      title: 'animation export',
+      description: 'buttons that make a gif or a spritesheet to download: a box, take its lid off',
+    },
+    {
+      tag: 'mm-animation-gif',
+      title: 'gif',
+      description: 'makes a gif of an animation',
+    },
+    {
+      tag: 'mm-animation-sheet',
+      title: 'spritesheet',
+      description: 'all frames of an animation in one picture',
     },
     {
       tag: 'mm-view-layers',
@@ -185,6 +210,11 @@ export const everything: Record<string, LibraryItem[]> = {
       tag: 'mm-util-logic',
       title: 'logic',
       description: 'greater than (>) less than (<) equal (==) not equal (!=) logic',
+    },
+    {
+      tag: 'mm-file-download',
+      title: 'download',
+      description: 'save images and data urls as files',
     },
     {
       tag: 'mm-file-webm',

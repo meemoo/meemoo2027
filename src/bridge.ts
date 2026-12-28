@@ -10,6 +10,8 @@ export interface Start {
   /** The gist it is from. */
   parent?: string;
   unsaved?: boolean;
+  /** Opens with its lid on, instead of the wiring. */
+  lid?: boolean;
   prefs: Record<string, string>;
   /** What this app may use. */
   media: Media[];
@@ -31,7 +33,7 @@ export interface Asks {
   publish: [{name: string; title: string; html: string}, string | null];
   upload: [{image: Blob}, void];
   /** On a yes the app starts again from `html`, in a frame that may. */
-  media: [{media: Media[]; html: string; unsaved: boolean}, void];
+  media: [{media: Media[]; html: string; unsaved: boolean; lid: boolean}, void];
 }
 export type Ask = {[K in keyof Asks]: {id: number; kind: K; data: Asks[K][0]}}[keyof Asks];
 

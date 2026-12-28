@@ -20,7 +20,7 @@ let answer: (ask: Ask) => Promise<unknown>;
 /** Who answers what the frame asks. */
 export const answerWith = (handle: typeof answer) => (answer = handle);
 
-export function start(next: Pick<Start, 'text' | 'parent' | 'unsaved'>, media: Media[] = []) {
+export function start(next: Pick<Start, 'text' | 'parent' | 'unsaved' | 'lid'>, media: Media[] = []) {
   stop();
   const frame = document.createElement('iframe');
   frame.title = 'Meemoo editor';

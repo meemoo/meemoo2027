@@ -1,5 +1,6 @@
-import {useEffect, useRef} from 'preact/hooks';
+import {useEffect, useRef, useState} from 'preact/hooks';
 import type {TargetedEvent, TargetedKeyboardEvent, TargetedPointerEvent} from 'preact';
+import {isBrokenJson} from '../../elements/lib/types.js';
 import {isNumeric, liveSignal} from '../runtime/elements.ts';
 import {classes} from '../util.ts';
 import {editableValue, formatValue, savedText, saveValue, type ValueProps} from './values.ts';
@@ -26,24 +27,34 @@ export function TextField({node, port}: ValueProps) {
   const equation = saved?.startsWith('=') && isNumeric(port.type);
   const shown = formatValue(live.value);
   const long = !isNumeric(port.type) && port.type !== 'color';
+  /** What someone typed that can't be saved: it stays here, and the input keeps its value. */
+  const [broken, setBroken] = useState<string | null>(null);
   // Never replace text while someone types
   useEffect(() => {
     const input: Field = ref.current!;
-    if (document.activeElement !== input) input.value = onOneLine(shown);
-  }, [shown]);
+    if (document.activeElement !== input) input.value = onOneLine(broken ?? shown);
+  }, [shown, broken]);
 
   /** The text as it was when editing began; a wire may bring other values meanwhile. */
   const began = useRef('');
   const begin = (input: Field) => {
-    input.value = saved ?? editableValue(live.peek());
+    input.value = saved ?? editableValue(port.type, live.peek());
     began.current = input.value; // as the field has it: only a person's change is one
+    if (broken !== null) input.value = broken;
     if (long) grow(input);
   };
   const finish = (input: Field) => {
     input.style.height = '';
     input.scrollTop = input.scrollLeft = 0;
     const text = input.value.trim();
-    if (input.value !== began.current) saveValue(node, port, text === '' ? null : text);
+    const changed = input.value !== began.current;
+    if (changed && isBrokenJson(port.type, text)) {
+      setBroken(input.value);
+      input.value = onOneLine(input.value);
+      return;
+    }
+    setBroken(null);
+    if (changed) saveValue(node, port, text === '' ? null : text);
     input.value = onOneLine(formatValue(live.peek()));
   };
 
@@ -90,13 +101,17 @@ export function TextField({node, port}: ValueProps) {
       equation && 'value-equation'
     ),
     'aria-label': port.name,
+    'aria-invalid': broken !== null,
     spellcheck: false,
     placeholder: isNumeric(port.type) ? '' : '—',
-    title: equation
-      ? `${saved} → ${shown}`
-      : isNumeric(port.type)
-        ? `${shown}\ndrag to change; "=x*100" changes incoming values`
-        : shown,
+    title:
+      broken !== null
+        ? 'not saved: this JSON has a mistake. Escape brings back what was there'
+        : equation
+          ? `${saved} → ${shown}`
+          : isNumeric(port.type)
+            ? `${shown}\ndrag to change; "=x*100" changes incoming values`
+            : shown,
     onPointerDown: scrub,
     onFocus: (event: TargetedEvent<Field>) => begin(event.currentTarget),
     onBlur: (event: TargetedEvent<Field>) => finish(event.currentTarget),

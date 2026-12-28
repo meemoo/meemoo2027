@@ -17,6 +17,9 @@ export const pair = [
   node('mm-image-circle', 'circle', 500, 0, '', 200, 180),
 ];
 
+/** Wires of the app, without those in a box of the library. */
+const ownWires = 'mm-wire:not(:is(mm-camera, mm-animation, mm-animation-export) mm-wire)';
+
 /**
  * The page, with the editor's frame in place of its content: locators and
  * evaluate() reach into the frame, all else is the page's.
@@ -175,7 +178,7 @@ export class Editor {
 
   /** "from.out>to.in" of each wire, "-" for a loose end; as in the saved page. */
   links(): Promise<string[]> {
-    return this.page.locator('mm-wire:not(mm-camera mm-wire)').evaluateAll((wires) =>
+    return this.page.locator(ownWires).evaluateAll((wires) =>
       wires.map((w) => {
         const end = (node: string, port: string) =>
           w.getAttribute(node) ? `${w.getAttribute(node)}.${w.getAttribute(port)}` : '-';
@@ -184,9 +187,7 @@ export class Editor {
     );
   }
   statuses(): Promise<string[]> {
-    return this.page
-      .locator('mm-wire:not(mm-camera mm-wire)')
-      .evaluateAll((wires) => wires.map((w: any) => w.status));
+    return this.page.locator(ownWires).evaluateAll((wires) => wires.map((w: any) => w.status));
   }
 
   async center(target: Locator) {

@@ -113,14 +113,14 @@ test('pictures are made public on Imgur, listed and deleted [images-imgur]', asy
   expect(requests).toEqual(['POST /3/image', 'DELETE /3/image/gone']);
 });
 
-test('nodes that work in a worker do so in the editor too [variable-animation] [image-palette] [image-monochrome]', async ({
+test('nodes that work in a worker do so in the editor too [animation-gif] [image-palette] [image-monochrome]', async ({
   editor,
 }) => {
   // Built, their code is minified: a worker must not depend on names in it
   await editor.load(
     app(
       node('mm-image-circle', 'dot', 0, 0, 'fill="#ff0000"'),
-      node('mm-variable-animation', 'film', 300, 0, '', 320, 400),
+      node('mm-animation', 'film', 300, 0, '', 320, 480),
       node('mm-image-palette', 'colors', 700, 0, '', 260, 200),
       node('mm-image-monochrome', 'dither', 1050, 0),
       wire('dot', 'image', 'film', 'push'),
@@ -129,7 +129,7 @@ test('nodes that work in a worker do so in the editor too [variable-animation] [
     )
   );
   await editor.box('film').getByRole('button', {name: 'make gif'}).click();
-  await expect(editor.box('film').locator('img.mm-export')).toHaveJSProperty('naturalWidth', 100);
+  await expect(editor.box('film').locator('figure img')).toHaveJSProperty('naturalWidth', 100);
   await expect
     .poll(() => editor.page.locator('#colors').evaluate((node: any) => node.retained('palette')?.length))
     .toBeGreaterThan(0);

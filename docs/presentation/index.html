@@ -76,7 +76,7 @@
 
 <section class="slide"><article class="node"><header>what you asked for</header><div>
   <table>
-    <tr><td>Nodes as custom elements; apps saved as stand-alone HTML</td><td>76 nodes, one of them a camera made of others, no dependencies. HTML is the save format.</td></tr>
+    <tr><td>Nodes as custom elements; apps saved as stand-alone HTML</td><td>81 nodes, some of them made of others, no dependencies. HTML is the save format.</td></tr>
     <tr><td>Wires dropped on the canvas stay</td><td>Yes, and the loose end shows what arrives there.</td></tr>
     <tr><td>Subgraphs as collapsible groups</td><td>Groups nest, collapse, and keep running. Old subgraphs convert.</td></tr>
     <tr><td>All in-port values visible</td><td>Live, and editable in place.</td></tr>
@@ -84,7 +84,7 @@
     <tr><td>Preact and signals, no jQuery</td><td>No jQuery, jQuery UI, Backbone or Underscore left.</td></tr>
     <tr><td>Features cataloged and mapped</td><td><code>features.json</code>, checked against code and tests.</td></tr>
     <tr><td>Four themes for the editor</td><td>Meemoo 2012, Mac Classic, Windows Me, Blender Nodes.</td></tr>
-    <tr><td>Basic Playwright suite</td><td>266 tests, 181 of them also against the built site.</td></tr>
+    <tr><td>Basic Playwright suite</td><td>289 tests, 191 of them also against the built site.</td></tr>
   </table>
 </div></article></section>
 
@@ -153,6 +153,21 @@ camera.addEventListener('image', …);</pre>
   <p style="margin-top:12px">The old camera was one module with buttons, a menu, a crop and an onion skin in it. The one in the library is a box of 13 small nodes. An app only says <code>&lt;mm-camera&gt;</code>. Take the lid off to look and to try; “make variation” turns this one into <code>&lt;my-camera&gt;</code>, yours to change.</p>
 </div></article></section>
 
+<section class="slide"><article class="node"><header>the animation, a box with a box in it</header><div class="two">
+  <figure><img src="shots/animation-inside.webp" alt="The inside of the animation: frames, a player, buttons, a speed slider, and a closed box for the export"><figcaption><code>&lt;mm-animation&gt;</code>: frames keep the pictures, a player shows one of them. The buttons and the slider are those everybody uses.</figcaption></figure>
+  <figure><img src="shots/export-inside.webp" alt="The inside of the export: two buttons, a GIF encoder, a spritesheet and two download lists"><figcaption>The export in it, with its lid off too: <code>&lt;mm-animation-export&gt;</code>. Under the lid of the GIF encoder is code.</figcaption>
+    <p style="margin-top:28px">One rule at every level: a lid, and under it wiring or code. Any of these parts can be used by itself.</p>
+  </figure>
+</div></article></section>
+
+<section class="slide"><article class="node"><header>stop-motion: three boxes, two wires</header><div class="two wide-left">
+  <figure><iframe src="live/stop-motion.html" width="100%" height="540" allow="camera" title="The stop-motion app, running"></iframe><figcaption>The saved page, running. Move something a little, capture, and again. Without a camera, choose images.</figcaption></figure>
+  <div>
+    <img src="shots/stop-motion-wiring.webp" alt="The wiring: a capture button, the camera and the animation">
+    <p style="margin-top:14px">A button, <code>&lt;mm-camera&gt;</code> and <code>&lt;mm-animation&gt;</code>. The app’s own CSS makes a screen, a red button and a strip of film of them, and leaves out the buttons it doesn’t need.</p>
+  </div>
+</div></article></section>
+
 <section class="slide"><article class="node"><header>tidy</header><div class="two">
   <figure><img src="shots/tidy-before.webp" alt="An app in disarray"><figcaption>An app that grew without a plan.</figcaption></figure>
   <figure><img src="shots/tidy-after.webp" alt="The same app after tidy"><figcaption>After one press of “tidy”. Undo brings it back.</figcaption></figure>
@@ -210,7 +225,7 @@ camera.addEventListener('image', …);</pre>
 
 <section class="slide"><article class="node"><header>a map, not a wish list</header><div class="two">
   <div>
-    <p class="big">166 features: 144 done, 13 partial, 2 to do, 7 dropped.</p>
+    <p class="big">171 features: 150 done, 12 partial, 2 to do, 7 dropped.</p>
     <p><code>features.json</code> links every feature to its code, its 2012 source and its tests. <code>FEATURES.md</code> is made from it: a map for reading, a checklist for working.</p>
     <p><code>npm run check</code> fails when a path is gone, when something marked done has no test, or when a node is missing from the catalog. So neither people nor agents can let it drift quietly.</p>
   </div>

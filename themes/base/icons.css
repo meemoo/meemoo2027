@@ -49,7 +49,7 @@
 .module-icon-image-mapper {
   background-position: 0 -150px;
 }
-.module-icon-variable-animation {
+.module-icon-animation {
   background-position: -50px -150px;
 }
 /* effects */
@@ -226,6 +226,24 @@
 }
 .module-icon-ui-select {
   background: url('/img/library/ui-select.svg') 0 0 / 50px;
+}
+.module-icon-animation-frames {
+  background: url('/img/library/animation-frames.svg') 0 0 / 50px;
+}
+.module-icon-animation-player {
+  background: url('/img/library/animation-player.svg') 0 0 / 50px;
+}
+.module-icon-animation-export {
+  background: url('/img/library/animation-export.svg') 0 0 / 50px;
+}
+.module-icon-animation-gif {
+  background: url('/img/library/animation-gif.svg') 0 0 / 50px;
+}
+.module-icon-animation-sheet {
+  background: url('/img/library/animation-sheet.svg') 0 0 / 50px;
+}
+.module-icon-file-download {
+  background: url('/img/library/file-download.svg') 0 0 / 50px;
 }
 
 /* nodes without a drawing of their own borrow one */

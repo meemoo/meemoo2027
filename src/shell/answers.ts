@@ -27,8 +27,8 @@ const answers: Answers = {
   save: ({name, html}) => save(text(name), text(html)),
   publish: ({name, title, html}) => publish(short(name), short(title), text(html)),
   upload: ({image}) => (image instanceof Blob ? upload(image) : undefined),
-  media: ({media, html, unsaved}) =>
-    allowMedia(Array.isArray(media) ? media.filter(isMedia) : [], text(html), Boolean(unsaved)),
+  media: ({media, html, unsaved, lid}) =>
+    allowMedia(Array.isArray(media) ? media.filter(isMedia) : [], text(html), Boolean(unsaved), Boolean(lid)),
 };
 
 export async function answer(ask: Ask): Promise<unknown> {

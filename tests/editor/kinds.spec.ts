@@ -12,7 +12,7 @@ const group = `<mm-graph layout="lid" data-title="Test">
     <mm-camera id="source" resolution="80x60" data-at="600,0" data-size="200,200"></mm-camera>
     <mm-image-fit id="fit" lid width="40" height="30" data-at="900,0" data-size="160,100"></mm-image-fit>
   </mm-group>
-  <mm-variable-animation id="film" lid data-at="1300,0" data-size="260,300"></mm-variable-animation>
+  <mm-animation id="film" lid data-at="1300,0" data-size="260,300"></mm-animation>
   <mm-wire from="start" out="bang" to="source" in="start"></mm-wire>
   <mm-wire from="source" out="stream" to="fit" in="image"></mm-wire>
   <mm-wire from="shoot" out="bang" to="source" in="send"></mm-wire>
@@ -84,7 +84,9 @@ test('a group becomes an element, wired as before and used again [box-kind]', as
   await editor.value(ids[1], 'width').press('Enter');
   await expect.poll(() => cameras(page)).toMatchObject({each: [{width: 40}, {width: 20}]});
   await button(editor, 'shoot').click();
-  await expect.poll(() => page.locator('#film').evaluate((film: any) => film.animation.length)).toBe(1);
+  await expect
+    .poll(() => page.locator('#film').evaluate((film: any) => film.retained('animation').length))
+    .toBe(1);
   // Undo makes it a group again
   for (const _ of Array(3)) await page.keyboard.press('ControlOrMeta+z');
   await expect(page.locator('my-camera')).toHaveCount(0);

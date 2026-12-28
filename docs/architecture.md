@@ -212,13 +212,18 @@ mm-graph {
   - What differs between two of a kind is what has a port, and that is kept as an attribute.
 - **Boxes of the library** are modules like any node, such as `elements/nodes/mm-camera.js`,
   that call `defineBox()`. An app uses one by its tag and holds nothing of its insides.
+  - One may be made of others: the export in `mm-animation` is a box too, `mm-animation-export`.
+    A variation is made from the outside in.
+  - The CSS of an app reaches into the boxes on its lid, so it can dress the camera's buttons or hide
+    one: `src/examples/stop-motion.html`. The names inside are thus part of what an app relies on.
   - To look into one the editor needs them all the same: `src/state/scene.ts` has the
     document, and what is in the box someone looks into. Views draw the scene; commands
     change the document.
   - In there `edit()` refuses (`refuseWhen`), and a value goes to that one running element
     only. “Make variation” (`adopt` in `src/model/kinds.ts`) copies the definition into the app,
     as `my-camera`, and makes this one node one of those.
-  - What was an element once and is a box now, such as `mm-image-cam` of 2012, is renewed
+  - What was an element once and is a box now, such as `mm-image-cam` and
+    `mm-variable-animation` of 2012, is renewed
     when an app opens: `src/model/old.ts`. Exported pages have what they were made with.
 - **Names in a box are its own.** In the flat lists they have its tag in front,
   `my-camera/start`; in markup, CSS and the page it is `start` (`localId`).
@@ -226,7 +231,8 @@ mm-graph {
   it was written. Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's:
   text for the frame, once, and nothing goes back. `mm-screw { display: none }` hides it.
 
-In the editor one screw takes the lid off and puts it on (`src/view/Lid.tsx`, `lidOn`). Both
+In the editor one screw takes the lid off and puts it on (`src/view/Lid.tsx`, `lidOn`). An app opens
+as its wiring; an example that has a look of its own opens with its lid on (`src/shell/router.ts`). Both
 show the same running elements, so a camera runs on and a recording isn't lost:
 
 - `src/view/Nodes.tsx` nests the elements in the page as the saved file does, with an

@@ -1,5 +1,6 @@
 // The value of an input: as text, as saved, and changed by hand.
 import {sizeOf} from '../../elements/lib/image.js';
+import {serialize} from '../../elements/lib/types.js';
 import {kebab, sendTo, type Port} from '../runtime/elements.ts';
 import {setValue} from '../state/commands.ts';
 import {nodeById} from '../state/scene.ts';
@@ -30,12 +31,13 @@ export function formatValue(value: unknown): string {
   return String(value);
 }
 
-/** For editing: whole, where formatValue() abbreviates. */
-export const editableValue = (value: unknown) => {
-  if (value === undefined || value === null) return '';
-  if (Array.isArray(value)) return value.join(', ');
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
-};
+/** For editing: whole, where formatValue() abbreviates, and read back as the same value. */
+export function editableValue(type: string, value: unknown): string {
+  const text = serialize(type, value) ?? '';
+  // A list of objects has one on each line
+  if (!Array.isArray(value) || !value.some((item) => item && typeof item === 'object')) return text;
+  return `[\n${value.map((item) => JSON.stringify(item) ?? 'null').join(',\n')}\n]`;
+}
 
 /** The saved text of an input: an attribute, like in the HTML. */
 export const savedText = (node: string, port: Port) => nodeById.value.get(node)?.attrs[kebab(port.name)];

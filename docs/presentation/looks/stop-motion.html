@@ -9,7 +9,7 @@ mm-ui-button button { border-radius: 20px; }
     <mm-camera id="cam" resolution="320x240" data-at="620,120" data-size="260,260"></mm-camera>
     <mm-image-fit id="fit" lid width="240" height="180" data-at="1000,160" data-size="240,200"></mm-image-fit>
   </mm-group>
-  <mm-variable-animation id="film" lid data-at="1400,140" data-size="260,340"></mm-variable-animation>
+  <mm-animation id="film" lid data-at="1400,140" data-size="300,480"></mm-animation>
   <mm-wire from="start" out="bang" to="cam" in="start"></mm-wire>
   <mm-wire from="cam" out="stream" to="fit" in="image"></mm-wire>
   <mm-wire from="capture" out="bang" to="cam" in="send"></mm-wire>

@@ -214,105 +214,6 @@ test('stats counts frames and switches to milliseconds [util-stats]', async ({h}
   ).toBeGreaterThan(0);
 });
 
-test('animation stacks frames, steps through them and keeps a maximum [variable-animation]', async ({h}) => {
-  await h.mount('<mm-variable-animation id="a"></mm-variable-animation>');
-  for (const color of ['#ff0000', '#00ff00', '#0000ff']) await paint(h, 'a', 'push', color);
-  expect(await h.pixel('a', 5, 5)).toEqual([0, 0, 255, 255]);
-  expect(
-    await h.run('a', (el) => {
-      el.send();
-      return [el.animation.length, el.animation.width, el.animation.fps];
-    })
-  ).toEqual([3, 20, 12]);
-  await h.run('a', (el) => el.next());
-  expect(await h.pixel('a', 5, 5)).toEqual([255, 0, 0, 255]);
-  await h.run('a', (el) => el.prev());
-  expect(await h.pixel('a', 5, 5)).toEqual([0, 0, 255, 255]);
-  await h.run('a', (el) => (el.sendOne = 1));
-  expect(await h.pixel('a', 5, 5)).toEqual([0, 255, 0, 255]);
-
-  await h.page.locator('#a canvas').hover();
-  await h.page.mouse.wheel(0, 100);
-  await expect(h.page.locator('#a')).toContainText('frame 1/3');
-
-  await h.page.getByRole('button', {name: 'delete frame'}).click();
-  await expect(h.page.locator('#a')).toContainText('frame 1/2');
-  expect(await h.pixel('a', 5, 5)).toEqual([0, 255, 0, 255]);
-  await h.run('a', (el) => (el.length = 1));
-  expect(await h.run('a', (el) => el.animation.length)).toBe(1);
-  await paint(h, 'a', 'push', '#ffff00');
-  expect(await h.run('a', (el) => el.animation.length)).toBe(1);
-  expect(await h.pixel('a', 5, 5)).toEqual([255, 255, 0, 255]);
-  await h.run('a', (el) => el.clear());
-  await expect(h.page.locator('#a')).toContainText('frame 0/0');
-  expect(await h.pixel('a', 5, 5)).toEqual([0, 0, 0, 0]);
-});
-
-test('animation plays at its fps, also back and forth, and saves pingpong [variable-animation]', async ({
-  h,
-}) => {
-  await h.mount('<mm-variable-animation id="a" fps="20"></mm-variable-animation>');
-  for (const color of ['#ff0000', '#00ff00', '#0000ff']) await paint(h, 'a', 'push', color);
-  await h.page.getByLabel('pingpong').check();
-  await expect(h.page.locator('#a')).toHaveAttribute('pingpong', 'true');
-  const seen = await h.run('a', async (el) => {
-    const shown: number[] = [];
-    el.addEventListener('image', () => shown.push(el.index));
-    el.play();
-    await new Promise((done) => setTimeout(done, 520));
-    el.pause();
-    return shown;
-  });
-  expect(seen.length).toBeGreaterThanOrEqual(6);
-  expect(seen.length).toBeLessThanOrEqual(12);
-  expect(seen.slice(0, 5)).toEqual([1, 0, 1, 2, 1]);
-  await h.frames(10);
-  await h.run('a', (el) => (el.pingpong = false));
-  await expect(h.page.getByLabel('pingpong')).not.toBeChecked();
-});
-
-test('animation makes a gif and a spritesheet [variable-animation]', async ({h}) => {
-  await h.mount('<mm-variable-animation id="a" fps="10"></mm-variable-animation>');
-  await h.run('a', (el) => el.sendGif());
-  for (const color of ['#ff0000', '#00ff00', '#0000ff']) await paint(h, 'a', 'push', color);
-
-  await h.page.getByRole('button', {name: 'make gif'}).click();
-  const images = h.page.locator('#a img.mm-export');
-  await expect(images).toHaveCount(1, {timeout: 10000});
-  await expect(h.page.locator('#a figcaption')).toContainText('3 frames');
-  await expect(h.page.getByRole('button', {name: 'make gif'})).toBeEnabled();
-  const [url] = await h.sent('a.gif');
-  expect(url).toMatch(/^data:image\/gif;base64,R0lGOD/);
-  const decoded = await h.page.evaluate(async (src) => {
-    const image = new Image();
-    image.src = src;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.width;
-    canvas.height = image.height;
-    canvas.getContext('2d')!.drawImage(image, 0, 0);
-    return [image.width, image.height, ...canvas.getContext('2d')!.getImageData(5, 5, 1, 1).data];
-  }, url);
-  expect(decoded.slice(0, 2)).toEqual([20, 20]);
-  expect(decoded[2]).toBeGreaterThan(240);
-  expect(decoded[3]).toBeLessThan(15);
-
-  // sendGif only sends; pingpong adds the way back
-  await h.run('a', (el) => {
-    el.pingpong = true;
-    el.sendGif();
-  });
-  await expect.poll(async () => (await h.sent('a.gif')).length, {timeout: 10000}).toBe(2);
-  expect((await h.sent('a.gif'))[1].length).toBeGreaterThan(url.length);
-  await expect(images).toHaveCount(1);
-
-  await h.page.getByRole('button', {name: 'make spritesheet'}).click();
-  await expect(images).toHaveCount(2);
-  await expect
-    .poll(() => images.first().evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
-    .toEqual([60, 20]);
-});
-
 test('webm records an image into a video [file-webm]', async ({h}) => {
   await h.mount(`
     <mm-image-circle id="c" fill="#ff0000"></mm-image-circle>
@@ -348,7 +249,7 @@ test('webm records an image into a video [file-webm]', async ({h}) => {
 
 test('lottie builds a file from an animation and clears it [file-lottie]', async ({h}) => {
   await h.mount(`
-    <mm-variable-animation id="a"></mm-variable-animation>
+    <mm-animation id="a"></mm-animation>
     <mm-file-lottie id="l" quality="0.5"></mm-file-lottie>
     <mm-wire from="a" out="animation" to="l" in="animation"></mm-wire>`);
   await h.run('l', (el) => el.build());
