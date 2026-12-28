@@ -1,5 +1,5 @@
 {
-  "name": "meemooapp",
+  "name": "meemoo2027",
   "title": "Meemoo App",
   "description": "hackable web apps",
   "version": "1.0.0-alpha.0",
@@ -13,10 +13,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git://github.com/meemoo/meemooapp.git"
+    "url": "git://github.com/meemoo/meemoo2027.git"
   },
   "bugs": {
-    "url": "https://github.com/meemoo/meemooapp/issues"
+    "url": "https://github.com/meemoo/meemoo2027/issues"
   },
   "license": "(MIT OR AGPL-3.0)",
   "scripts": {

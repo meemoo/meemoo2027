@@ -59,7 +59,6 @@ flowchart LR
 ### Apps
 
 - [ ] `gist` Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)
-- [ ] `trust` Host dist/ on run.meemoo.org too
 - [ ] `trust` Try a real camera in the frame in Firefox and Safari
 
 ### Images
@@ -73,7 +72,7 @@ flowchart LR
 - [ ] `browsers` Try the editor and an exported page in real Firefox and Safari, desktop and mobile
 - [ ] `accessibility` Keyboard-only wiring: start a wire from a focused port, pick a target, confirm or cancel
 - [ ] `accessibility` Check focus order, contrast in each theme and screen reader names
-- [ ] `deployment` Decide when to switch: set Pages to GitHub Actions, run the Publish workflow by hand, then let it run on pushes to main
+- [ ] `deployment` Connect the repository to a Netlify site with both names, and run trust.spec.ts against them
 
 Status: ✅ done, 🟡 partial, ⬜ todo, ➖ dropped. *(new)* means since 1.0; the rest was in the 2012 app.
 
@@ -368,7 +367,7 @@ What must be true before people rely on it.
 | 🟡 | Usable on a phone<br>`mobile` *(new)* | The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [list.spec.ts](tests/editor/list.spec.ts) [look.spec.ts](tests/editor/look.spec.ts) |
 | ⬜ | Firefox and Safari<br>`browsers` *(new)* | Tests run in desktop Chromium only. | [playwright.config.ts](playwright.config.ts) |  |
 | ⬜ | Accessibility pass<br>`accessibility` *(new)* | Ports and buttons are labeled, but wiring needs a pointer. | [Ports.tsx](src/view/Ports.tsx) [Wires.tsx](src/view/Wires.tsx) |  |
-| 🟡 | Publish the new app<br>`deployment` *(new)* | GitHub Pages served the old app from the repository root; this one needs a build. | [pages.yml](.github/workflows/pages.yml) [index.html](index.html) |  |
+| 🟡 | Publish the new app<br>`deployment` *(new)* | Netlify builds dist/ and serves it at 2027.meemoo.org and run2027.meemoo.org. The app of before stays at app.meemoo.org. | [netlify.toml](netlify.toml) [index.html](index.html) |  |
 
 ## Together
 

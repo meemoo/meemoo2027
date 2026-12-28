@@ -256,9 +256,9 @@ Apps come from anyone and hold code, and someone's browser holds a GitHub token 
 their saved apps. So they never meet: apps run on an origin of their own.
 
 ```
-app.meemoo.org   index.html, src/shell/     login, saved apps, address; never parses an app
-  └ iframe       run.html, src/run.ts       the editor, with one app running in it
-    run.meemoo.org
+2027.meemoo.org        index.html, src/shell/   login, saved apps, address; never parses an app
+  └ iframe             run.html, src/run.ts     the editor, with one app running in it
+    run2027.meemoo.org
 ```
 
 - **The bridge** (`src/bridge.ts`) lists all that the frame may ask of the shell. It can
@@ -277,16 +277,15 @@ app.meemoo.org   index.html, src/shell/     login, saved apps, address; never pa
   documents and for whoever reads the HTML.
 
 What this does not stop: an app can use the network, slow the page down, and in "run as
-page" ask for the camera under the name of `run.meemoo.org`.
+page" ask for the camera under the name of `run2027.meemoo.org`.
 
 `tests/editor/trust.spec.ts` attacks each of these.
 
-**Hosting:** both origins serve the same `dist/`. They must be different sites to the
-browser (another host name is enough), and the second must hold nothing else.
+**Hosting:** both origins serve the same `dist/`, from one Netlify site (`netlify.toml`).
+They must be different origins to the browser (another host name is enough), and the
+second must hold nothing else.
 
 ## Decisions still open
 
-- **Hosting.** The old site was served from the repository root; this one needs
-  `npm run build` and `dist/` published, for example by a GitHub action.
 - **Gists.** New public apps are saved as `.meemoo.html`. The old editor cannot open
   those; the new one opens both.

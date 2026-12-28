@@ -238,7 +238,7 @@ for (const [name, markup] of Object.entries(demos)) {
   const panel = await editor.openPanel('app');
   const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
   // Their screw opens the editor as people have it, not this one
-  const page = data.toString().replaceAll(`editor="${base}"`, 'editor="https://app.meemoo.org/"');
+  const page = data.toString().replaceAll(`editor="${base}"`, 'editor="https://2027.meemoo.org/"');
   await writeFile(`${out}live/${name}.html`, page);
   await editor.page.context().close();
 }

@@ -3,7 +3,7 @@
 // Hosts listed here have such a pair. Elsewhere the frame gets no origin at all,
 // which is as safe, but browsers then refuse it the camera and microphone.
 const pairs: Record<string, string> = {
-  'https://app.meemoo.org': 'https://run.meemoo.org',
+  'https://2027.meemoo.org': 'https://run2027.meemoo.org',
   // One dev server, two names for it
   [`http://localhost:${location.port}`]: `http://127.0.0.1:${location.port}`,
 };

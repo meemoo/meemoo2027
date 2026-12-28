@@ -102,7 +102,7 @@ export async function loadAccount() {
       .flatMap((gist) => {
         const file = appFile(gist);
         if (!file) return [];
-        // Saving adds " – https://app.meemoo.org/#gist/<id>"
+        // Saving adds " – https://2027.meemoo.org/#gist/<id>"
         const title = (gist.description ?? '').replace(/\s+–\s+https?:\/\/\S+$/, '');
         return [
           {

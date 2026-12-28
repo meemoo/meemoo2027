@@ -273,7 +273,7 @@ test.describe('gist', () => {
   const gist = (id: string, owner: string, content: string) => ({
     id,
     html_url: `https://gist.github.com/${id}`,
-    description: `Shared dots – https://app.meemoo.org/#gist/${id}`,
+    description: `Shared dots – https://2027.meemoo.org/#gist/${id}`,
     updated_at: '2012-01-01T00:00:00Z',
     owner: {login: owner},
     files: {'dots.meemoo.html': {content}},

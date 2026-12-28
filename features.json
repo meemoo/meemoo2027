@@ -1645,13 +1645,11 @@
       "area": "quality",
       "id": "deployment",
       "title": "Publish the new app",
-      "about": "GitHub Pages served the old app from the repository root; this one needs a build.",
+      "about": "Netlify builds dist/ and serves it at 2027.meemoo.org and run2027.meemoo.org. The app of before stays at app.meemoo.org.",
       "status": "partial",
       "since": "1.0",
-      "code": [".github/workflows/pages.yml", "index.html"],
-      "todo": [
-        "Decide when to switch: set Pages to GitHub Actions, run the Publish workflow by hand, then let it run on pushes to main"
-      ]
+      "code": ["netlify.toml", "index.html"],
+      "todo": ["Connect the repository to a Netlify site with both names, and run trust.spec.ts against them"]
     },
     {
       "id": "ui-smartphone",
@@ -1719,7 +1717,7 @@
         "src/origins.ts",
         "src/model/allowed.ts"
       ],
-      "todo": ["Host dist/ on run.meemoo.org too", "Try a real camera in the frame in Firefox and Safari"]
+      "todo": ["Try a real camera in the frame in Firefox and Safari"]
     }
   ]
 }

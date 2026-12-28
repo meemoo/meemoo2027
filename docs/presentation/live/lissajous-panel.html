@@ -10,7 +10,7 @@
 <!--
   Thanks for viewing source! This page is a Meemoo app. Its style, nodes
   and wires are right below; the code that runs them follows. Open this file in the editor at
-  https://app.meemoo.org/ to change it (drop it on the canvas).
+  https://2027.meemoo.org/ to change it (drop it on the canvas).
 -->
 <style>@layer mm { mm-graph, mm-graph * { box-sizing: border-box; } }</style>
 </head>
@@ -123,7 +123,7 @@ input[type='range']::-moz-range-thumb {
   <mm-wire from="down" out="equals" to="paper" in="translateY" color="#00C2EE"></mm-wire>
   <mm-wire from="paper" out="image" to="curve" in="image" color="#DCA761"></mm-wire>
 </mm-graph>
-<mm-viewsource editor="https://app.meemoo.org/"></mm-viewsource>
+<mm-viewsource editor="https://2027.meemoo.org/"></mm-viewsource>
 
 <script type="module">
 // --- elements/lib/expression.js
@@ -732,7 +732,7 @@ class MmViewsource extends MmElement {
     description: 'a screw that takes the lid off the app, here and in its saved page',
   };
   // Where the editor is; a saved page says so
-  static state = {editor: {type: 'string', default: 'https://app.meemoo.org/'}};
+  static state = {editor: {type: 'string', default: 'https://2027.meemoo.org/'}};
   static css = `
     mm-viewsource { display: block; width: max-content; position: fixed; right: 2px; bottom: 2px; z-index: 1000; }
     mm-graph mm-viewsource { position: static; z-index: auto; }

@@ -11,7 +11,7 @@ export const App = () => (
         meemoo
       </a>{' '}
       »{' '}
-      <a href="https://github.com/meemoo/meemooapp" target="_blank" rel="noreferrer">
+      <a href="https://github.com/meemoo/meemoo2027" target="_blank" rel="noreferrer">
         source
       </a>
     </footer>

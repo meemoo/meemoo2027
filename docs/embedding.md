@@ -4,7 +4,7 @@
 together. You bring the shared document; nothing of Meemoo's shell is needed.
 
 ```ts
-import {embed} from 'meemooapp/src/embed.ts';
+import {embed} from 'meemoo2027/src/embed.ts';
 
 const editor = await embed({
   state, // the document: watch() and change()
