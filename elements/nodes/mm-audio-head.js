@@ -9,7 +9,7 @@ export class MmAudioHead extends withSound(MmImageElement) {
   static info = {
     title: 'singing head',
     author: 'meemoo',
-    description: 'a 3D head that sings your words to a melody; drag to turn it',
+    description: 'a head that sings your words to a melody; drag to turn it',
   };
   static inputs = {
     lyrics: {
@@ -37,7 +37,24 @@ export class MmAudioHead extends withSound(MmImageElement) {
     },
     breath: {type: 'float', description: 'how breathy, 0 to 1', default: 0.1, min: 0, max: 1},
     color: {type: 'color', description: 'color of the lines', default: '#4fb6f2'},
-    turn: {type: 'float', description: 'which side you see, in degrees; 0 is the front', default: 25},
+    view: {
+      type: 'string',
+      description: 'a head in 3D, or a flat section of it from the side, with its organs',
+      options: ['3d', '2d'],
+      default: '3d',
+    },
+    wireframe: {
+      type: 'float',
+      description: 'line width of the wireframe over the 3D head, in pixels; 0 turns it off',
+      default: 1.5,
+      min: 0,
+      max: 5,
+    },
+    turn: {
+      type: 'float',
+      description: 'which side you see, in degrees; 0 is the front. In 2D, below 0 faces left',
+      default: 25,
+    },
     width: {type: 'int', description: 'width of the picture', default: 360, min: 16, max: 2000},
     height: {type: 'int', description: 'height of the picture', default: 400, min: 16, max: 2000},
   };
@@ -169,9 +186,10 @@ export class MmAudioHead extends withSound(MmImageElement) {
       drawn.clip = part?.clip;
       drawn.replay(part?.clip.face ?? null);
     }
-    if (drawn.color !== values.color) {
-      drawn.color = values.color;
-      drawn.paint(rgbOf(values.color));
+    const {color, wireframe} = values;
+    if (drawn.color !== color || drawn.wireframe !== wireframe) {
+      Object.assign(drawn, {color, wireframe});
+      drawn.paint(rgbOf(color), wireframe);
     }
     this.resizeCanvas(values.width, values.height);
     const at = singing ? place + part.clip.lead : null;

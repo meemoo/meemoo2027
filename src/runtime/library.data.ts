@@ -352,7 +352,7 @@ export const everything: Record<string, LibraryItem[]> = {
     {
       tag: 'mm-audio-head',
       title: 'singing head',
-      description: 'a 3D head that sings your words to a melody (choir, voice, vocal synth)',
+      description: 'a head that sings your words to a melody, in 3D or 2D (choir, voice, vocal synth)',
     },
     {tag: 'mm-melody-notes', title: 'melody', description: 'write a melody, and drag its notes'},
     {

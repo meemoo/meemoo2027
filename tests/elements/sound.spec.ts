@@ -207,3 +207,37 @@ test('a head without a melody waits, and one taken out lets its worker go [audio
     })
   ).toBe(null);
 });
+
+test('a head is drawn with or without its wireframe, and from the side in 2D [audio-head]', async ({h}) => {
+  await h.mount('<mm-audio-head id="a" color="#00ff00" turn="0" width="200" height="220"></mm-audio-head>');
+  await expect.poll(() => h.run('a', (el) => Boolean(el.drawn)), {timeout: 20000}).toBe(true);
+  // How much is lit in the color of the lines, in a part of the picture: [left, top, width, height]
+  const green = (...part: number[]) =>
+    h.page.locator('#a').evaluate((el: any, [x, y, width, height]) => {
+      const {data} = el.context.getImageData(x, y, width, height);
+      let lit = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i + 1] > 60 && data[i + 1] > 2 * data[i]) lit++;
+      return lit;
+    }, part);
+  const all = [0, 0, 200, 220];
+
+  await expect.poll(() => green(...all)).toBeGreaterThan(2000);
+  expect(await green(0, 170, 40, 50)).toBe(0); // no shoulders
+  const thin = await green(...all);
+  await h.run('a', (el) => (el.wireframe = 4));
+  await expect.poll(() => green(...all)).toBeGreaterThan(thin * 1.2);
+  await h.run('a', (el) => (el.wireframe = 0));
+  await expect.poll(() => green(...all)).toBeLessThan(thin / 2);
+
+  // The nose is on the side it is turned to
+  const [left, right] = [
+    [0, 60, 45, 50],
+    [155, 60, 45, 50],
+  ];
+  await h.run('a', (el) => Object.assign(el, {view: '2d', turn: 90}));
+  await expect.poll(() => green(...all)).toBeGreaterThan(500);
+  const before = [await green(...left), await green(...right)];
+  await h.run('a', (el) => (el.turn = -90));
+  await expect.poll(() => green(...left)).not.toBe(before[0]);
+  expect(Math.abs((await green(...left)) - before[1])).toBeLessThan(40);
+});

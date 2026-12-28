@@ -104,7 +104,7 @@
       "area": "nodes",
       "id": "audio-head",
       "title": "singing head",
-      "about": "A 3D head that sings lyrics to a melody. The voice and head are CHIMERA's.",
+      "about": "A head that sings lyrics to a melody, in 3D or as a section from the side. The voice and head are CHIMERA's.",
       "status": "done",
       "since": "1.0",
       "code": [
