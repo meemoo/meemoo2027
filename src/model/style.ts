@@ -6,38 +6,43 @@ export const inScope = (css: string) => `@scope {\n${css.trim()}\n}`;
 export const outOfScope = (text: string) =>
   text.match(/^\s*@scope\s*\{([\s\S]*)\}\s*$/)?.[1].trim() ?? text.trim();
 
-/** Every selector in a sheet, however deep, as `change` has it; null leaves the rule out. */
-function withSelectors(css: string, change: (selector: string) => string | null): string {
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(css);
-  const visit = (parent: {cssRules: CSSRuleList; deleteRule(index: number): void}) => {
-    for (let i = parent.cssRules.length - 1; i >= 0; i--) {
-      const rule = parent.cssRules[i];
-      if ('selectorText' in rule) {
-        const next = change((rule as CSSStyleRule).selectorText);
-        if (next === null) parent.deleteRule(i);
-        else (rule as CSSStyleRule).selectorText = next;
-      } else if ('cssRules' in rule) visit(rule as CSSGroupingRule);
+const named = (names: string) => new RegExp(`(^|[\\s,>+~(])(?:${names})(?![\\w-])`, 'g');
+const page = named('html\\s*>?\\s*body|html|body|:root');
+
+/** The page of an app is its lid in the editor: what a rule says of that, it says of the scope. */
+function pageIsScope(parent: {cssRules: CSSRuleList}) {
+  for (const rule of parent.cssRules) {
+    if ('selectorText' in rule) {
+      const {selectorText: text} = rule as CSSStyleRule;
+      const next = text.replace(page, '$1:scope');
+      if (next !== text) (rule as CSSStyleRule).selectorText = next;
     }
-  };
-  visit(sheet);
-  return [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+    if ('cssRules' in rule) pageIsScope(rule as CSSGroupingRule);
+  }
 }
 
-const named = (names: string) => new RegExp(`(^|[\\s,>+~(])(?:${names})(?![\\w-])`, 'g');
+/**
+ * Fills a <style> in the page: the CSS of a lid in the editor, for `root` only, whatever it says.
+ * The browser reads it as it was written. Its own text of a rule lacks things, such as what a
+ * border with a var() is.
+ */
+export function fillStyle(element: HTMLStyleElement, css: string, root: string, isPage: boolean) {
+  const inRoot = (text: string) => (element.textContent = `@scope (${root}) {\n${text}\n}`);
+  inRoot(css);
+  if (element.sheet!.cssRules.length !== 1) {
+    // A brace too many ended the scope: only what the browser makes of it by itself
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    inRoot([...sheet.cssRules].map((rule) => rule.cssText).join('\n'));
+  }
+  if (isPage) pageIsScope(element.sheet!);
+}
 
-/** For a lid in the editor, `root`: only that, whatever the CSS says. An app's page is its lid there. */
-export const cssFor = (css: string, root: string) =>
-  `@scope (${root}) {\n${withSelectors(css, (selector) =>
-    selector.replace(named('html\\s*>?\\s*body|html|body|:root'), '$1:scope')
-  )}\n}`;
-
-/** An app's CSS for when the app becomes a box in another: its <mm-graph> is that box, and there is no page. */
-export const boxed = (css: string) =>
-  css.trim() &&
-  withSelectors(css, (selector) =>
-    named('html|body|:root').test(selector) ? null : selector.replace(named('mm-graph'), '$1:scope')
-  ) + '\n';
+/**
+ * An app's CSS for when the app becomes a box in another: its <mm-graph> is that box. There is no
+ * page in a box, so what it says of that says nothing.
+ */
+export const boxed = (css: string) => css.replace(named('mm-graph'), '$1:scope');
 
 /** Follows nodes that got another id. */
 export const renameIn = (css: string, rename: (id: string) => string) =>

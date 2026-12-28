@@ -12,6 +12,7 @@ export class MmAnimationFrames extends MmElement {
     remove: {type: 'int', description: 'takes the frame with this index out; the first is 0', min: 0},
     length: {type: 'int', description: 'how many to keep, the newest ones; 0 is all', min: 0},
     fps: {type: 'float', description: 'frames per second to animate', default: 12},
+    pingpong: {type: 'boolean', description: 'to be looped back and forth', default: false},
     clear: {type: 'bang', description: 'delete all frames in the animation'},
     send: {type: 'bang', description: 'sends animation object'},
   };
@@ -19,7 +20,7 @@ export class MmAnimationFrames extends MmElement {
     animation: {
       type: 'animation',
       description:
-        'animation object has width, height, fps, frames (array of canvases), and length (frames.length)',
+        'animation object has width, height, fps, pingpong, frames (array of canvases), and length (frames.length)',
       retain: true,
     },
   };
@@ -48,6 +49,10 @@ export class MmAnimationFrames extends MmElement {
     this.onSend();
   }
 
+  onPingpong() {
+    this.onSend();
+  }
+
   onClear() {
     this.keep([]);
   }
@@ -58,7 +63,8 @@ export class MmAnimationFrames extends MmElement {
     const {width = 0, height = 0} = frames.at(-1) ?? {};
     this.toggleAttribute('empty', !frames.length);
     this.info.textContent = frames.length ? `${frames.length} frames, ${width}x${height}` : 'no frames';
-    this.emit('animation', {width, height, fps: this.values.fps, frames, length: frames.length});
+    const {fps, pingpong} = this.values;
+    this.emit('animation', {width, height, fps, pingpong: Boolean(pingpong), frames, length: frames.length});
   }
 
   keep(frames) {

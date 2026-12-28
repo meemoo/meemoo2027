@@ -69,7 +69,7 @@ const running = (page: Page) =>
     };
   });
 
-const takeOff = (editor: Editor) => editor.page.getByRole('button', {name: 'take the lid off', exact: true});
+const takeOff = (editor: Editor) => editor.page.getByRole('link', {name: 'take the lid off', exact: true});
 const putOn = (editor: Editor) => editor.page.getByRole('button', {name: 'put the lid on', exact: true});
 
 test('the lid and the wiring show the same running camera [lid]', async ({editor}) => {
@@ -129,7 +129,8 @@ test("on the lid the app's style rules, and the theme does not [lid] [app-style]
   await page.addInitScript(() => localStorage.setItem('meemoo.theme', 'blender'));
   await editor.load(film);
   const button = page.locator('#shoot button');
-  const canvas = page.locator('.canvas');
+  // The page of the app, on its lid
+  const canvas = page.locator('.world');
   await expect(button).toHaveCSS('background-color', 'rgb(84, 84, 84)');
   await putOn(editor).click();
   await expect(canvas).toHaveCSS('background-color', 'rgb(1, 2, 3)');
@@ -280,7 +281,7 @@ test('apps from before there were lids show what they did [lid] [export-reopen]'
   await expect.poll(() => shown(page)).toEqual(['go', 'outer']);
 });
 
-test('the screw of a saved page opens it in the editor [page-screw]', async ({editor, context}) => {
+test('the screw of a saved page opens it in the editor [viewsource]', async ({editor, context}) => {
   await editor.load(boxes);
   const panel = await editor.openPanel('app');
   const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
@@ -299,6 +300,93 @@ test('the screw of a saved page opens it in the editor [page-screw]', async ({ed
   await expect.poll(() => other.statuses()).toEqual(['connected']);
   await expect(putOn(other)).toBeVisible();
   expect(await opened.evaluate(() => window.opener)).toBeNull();
+});
+
+test('the app says where its screw is, on its lid as in its page, and can not take it away here [lid] [app-style] [viewsource]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  const withCss = (css: string) =>
+    app(`<style>${css}</style>`, node('mm-ui-button', 'go', 0, 0, 'lid label="go"', 160, 50));
+  const place = async (css: string) => {
+    await editor.load(withCss(css));
+    await putOn(editor).click();
+    const [screw, lid] = [await takeOff(editor).boundingBox(), await page.locator('.world').boundingBox()];
+    return {left: screw!.x - lid!.x, right: lid!.x + lid!.width - screw!.x - screw!.width};
+  };
+  // At the corner of the window by itself, also when the lid scrolls
+  expect((await place('#go { height: 3000px; }')).right).toBeLessThan(20);
+  const before = await takeOff(editor).boundingBox();
+  await page.locator('.world').evaluate((lid) => lid.scrollTo(0, 500));
+  expect(await takeOff(editor).boundingBox()).toEqual(before);
+  expect((await place('mm-viewsource { position: absolute; left: 5px; right: auto; }')).left).toBe(5);
+  await place('mm-viewsource { display: none; }');
+  await takeOff(editor).focus();
+  await page.keyboard.press('Enter');
+  await expect(putOn(editor)).toBeVisible();
+});
+
+test('the lid takes CSS as it was written, and keeps it in, also when that has a mistake [lid] [app-style]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  const go = page.locator('#go');
+  const wear = async (css: string) => {
+    await editor.load(
+      app(`<style>${css}</style>`, node('mm-ui-button', 'go', 0, 0, 'lid label="go"', 160, 50))
+    );
+    await putOn(editor).click();
+  };
+  await wear(`html, body { --ink: rgb(1, 2, 3); }
+@media (min-width: 1px) { body #go { border: solid var(--ink); border-width: 0 5px 6px; } }`);
+  await expect(go).toHaveCSS('border-width', '0px 5px 6px');
+  await expect(go).toHaveCSS('border-style', 'solid');
+  await expect(go).toHaveCSS('border-left-color', 'rgb(1, 2, 3)');
+  await wear('#go { color: rgb(4, 5, 6); } } x {} .panel-tabs, #go { opacity: 0.5; }');
+  await expect(go).toHaveCSS('color', 'rgb(4, 5, 6)');
+  await expect(page.locator('.panel-tabs')).toHaveCSS('opacity', '1');
+});
+
+test('an app has its screw where it wants, and it is the only one, here and in the saved page [lid] [viewsource]', async ({
+  editor,
+  context,
+}) => {
+  const screw = node('mm-viewsource', 'screw', 0, 200, 'lid', 60, 50);
+  await editor.load(
+    app(
+      '<style>#screw { margin-left: 100px; }</style>',
+      node('mm-ui-button', 'go', 0, 0, 'lid label="go"', 160, 50),
+      `<mm-group id="foot" data-label="foot" lid>${screw}</mm-group>`
+    ).replace('<mm-graph', '<mm-graph layout="lid"')
+  );
+  const panel = await editor.openPanel('app');
+  const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+  await editor.closePanel();
+  await putOn(editor).click();
+  await expect(takeOff(editor)).toHaveCount(1);
+  await expect(editor.page.locator('#screw')).toHaveCSS('position', 'static');
+  await expect(editor.page.locator('#screw')).toHaveCSS('margin-left', '100px');
+  await takeOff(editor).click();
+  await expect(putOn(editor)).toBeVisible();
+  // Off the lid it is none, and the app gets one
+  await editor.load(app(node('mm-viewsource', 'screw', 0, 0)).replace('<mm-graph', '<mm-graph layout="lid"'));
+  await putOn(editor).click();
+  await expect(editor.page.locator('#screw')).toBeHidden();
+  await takeOff(editor).click();
+  await expect(putOn(editor)).toBeVisible();
+
+  const page = await context.newPage();
+  await page.route('https://somewhere.example/', (route) =>
+    route.fulfill({contentType: 'text/html', body: data.toString()})
+  );
+  await page.goto('https://somewhere.example/');
+  await expect(page.locator('mm-viewsource')).toHaveCount(1);
+  await expect(page.locator('#screw')).toHaveCSS('margin-left', '100px');
+  const [opened] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('link', {name: 'take the lid off'}).click(),
+  ]);
+  await expect(new Editor(opened).nodes()).toHaveCount(2);
 });
 
 const screwOf = (editor: Editor, label: string) =>

@@ -84,7 +84,7 @@ export const everything: Record<string, LibraryItem[]> = {
     {
       tag: 'mm-animation',
       title: 'animation',
-      description: 'collects pictures as frames, plays them, makes a gif of them: a box, take its lid off',
+      description: 'collects pictures as frames, and plays them: a box, take its lid off',
     },
     {
       tag: 'mm-animation-frames',
@@ -99,7 +99,7 @@ export const everything: Record<string, LibraryItem[]> = {
     {
       tag: 'mm-animation-export',
       title: 'animation export',
-      description: 'buttons that make a gif or a spritesheet to download: a box, take its lid off',
+      description: 'makes a gif or a spritesheet of an animation, to download: a box, take its lid off',
     },
     {
       tag: 'mm-animation-gif',
@@ -286,6 +286,11 @@ export const everything: Record<string, LibraryItem[]> = {
       tag: 'mm-ui-button',
       title: 'button',
       description: 'a button sends a bang, and you can attach a keyboard key',
+    },
+    {
+      tag: 'mm-viewsource',
+      title: 'view source',
+      description: 'a screw that takes the lid off the app, here and in its saved page',
     },
     {tag: 'mm-ui-hslider', title: 'hslider', description: 'horizontal slider'},
     {tag: 'mm-ui-vslider', title: 'vslider', description: 'vertical slider'},

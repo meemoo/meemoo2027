@@ -135,6 +135,7 @@ declare module 'preact' {
     interface IntrinsicElements {
       'mm-graph': any;
       'mm-wire': any;
+      'mm-viewsource': any;
     }
   }
 }

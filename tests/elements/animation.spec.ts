@@ -74,17 +74,21 @@ test('plays at its fps, also back and forth, and saves pingpong [animation]', as
   await expect(h.page.getByLabel('pingpong')).not.toBeChecked();
 });
 
-test('makes a gif and a spritesheet [animation] [animation-export]', async ({h}) => {
-  await h.mount(`<mm-animation id="a" fps="10"></mm-animation>`);
-  await h.run('a', (el) => el.sendGif());
+test('a gif and a spritesheet are made of any animation [animation-export]', async ({h}) => {
+  await h.mount(`<mm-animation id="a" fps="10"></mm-animation><mm-animation-export id="e"></mm-animation-export>
+    <mm-wire from="a" out="animation" to="e" in="animation"></mm-wire>`);
+  // Nothing to make them of yet
+  const button = (name: string) => h.page.getByRole('button', {name});
+  for (const name of ['make gif', 'make spritesheet']) await expect(button(name)).toBeHidden();
+  await h.run('e', (el) => el.encodeGif());
   for (const color of ['#ff0000', '#00ff00', '#0000ff']) await paint(h, 'a', 'push', color);
 
   await h.page.getByRole('button', {name: 'make gif'}).click();
-  const images = h.page.locator('#a figure img');
+  const images = h.page.locator('#e figure img');
   await expect(images).toHaveCount(1, {timeout: 10000});
-  await expect(h.page.locator('#a')).toContainText('3 frames');
+  await expect(h.page.locator('#e')).toContainText('3 frames');
   await expect(h.page.getByRole('button', {name: 'make gif'})).toBeEnabled();
-  const [url] = await h.sent('a.gif');
+  const [url] = await h.sent('e.gif');
   expect(url).toMatch(/^data:image\/gif;base64,R0lGOD/);
   const decoded = await h.page.evaluate(async (src) => {
     const image = new Image();
@@ -100,17 +104,18 @@ test('makes a gif and a spritesheet [animation] [animation-export]', async ({h})
   expect(decoded[2]).toBeGreaterThan(240);
   expect(decoded[3]).toBeLessThan(15);
 
-  // sendGif only sends; pingpong adds the way back
-  await h.run('a', (el) => {
-    el.pingpong = true;
-    el.sendGif();
-  });
-  await expect.poll(async () => (await h.sent('a.gif')).length, {timeout: 10000}).toBe(2);
-  expect((await h.sent('a.gif'))[1].length).toBeGreaterThan(url.length);
-  await expect(images).toHaveCount(1);
-
-  await h.page.getByRole('button', {name: 'make spritesheet'}).click();
+  // The bang does what the button does; the animation says that there is a way back
+  await h.run('a', (el) => (el.pingpong = true));
+  await h.run('e', (el) => el.encodeGif());
+  await expect.poll(async () => (await h.sent('e.gif')).length, {timeout: 10000}).toBe(2);
+  expect((await h.sent('e.gif'))[1].length).toBeGreaterThan(url.length);
+  await expect(h.page.locator('#e')).toContainText('4 frames');
   await expect(images).toHaveCount(2);
+
+  await button('make spritesheet').click();
+  await h.run('e', (el) => el.encodeSpritesheet());
+  await expect(images).toHaveCount(4);
+  expect(await h.sent('e.spritesheet')).toEqual(['canvas 60x20', 'canvas 60x20']);
   await expect
     .poll(() =>
       images.evaluateAll((all: HTMLImageElement[]) => all.map((img) => [img.naturalWidth, img.naturalHeight]))
@@ -123,16 +128,14 @@ test('the box shows the buttons that can do something, and saves its speed [anim
 }) => {
   await h.mount('<mm-animation id="a"></mm-animation>');
   const button = (name: string) => h.page.getByRole('button', {name, exact: true});
-  for (const name of ['play', 'pause', 'prev', 'delete frame', 'make gif'])
-    await expect(button(name)).toBeHidden();
+  for (const name of ['play', 'pause', 'prev', 'delete frame']) await expect(button(name)).toBeHidden();
   await paint(h, 'a', 'push', '#ff0000');
   await button('play').click();
   await expect(button('play')).toBeHidden();
   // It plays on while it is filled
   await paint(h, 'a', 'push', '#0000ff');
   await button('pause').click();
-  for (const name of ['play', 'prev', 'next', 'delete frame', 'make gif'])
-    await expect(button(name)).toBeVisible();
+  for (const name of ['play', 'prev', 'next', 'delete frame']) await expect(button(name)).toBeVisible();
   await h.page.getByRole('slider', {name: 'fps'}).fill('6');
   await expect(h.page.locator('#a')).toHaveAttribute('fps', '6');
   expect(await h.run('a', (el) => el.retained('animation').fps)).toBe(6);
@@ -177,7 +180,14 @@ test('frames are copies, the newest are kept, and what was sent stays as it was 
     size: 20,
   });
   await h.run('f', (el) => el.clear());
-  expect((await h.sent('f.animation')).at(-1)).toEqual({width: 0, height: 0, fps: 12, frames: [], length: 0});
+  expect((await h.sent('f.animation')).at(-1)).toEqual({
+    width: 0,
+    height: 0,
+    fps: 12,
+    pingpong: false,
+    frames: [],
+    length: 0,
+  });
 });
 
 test('at rest the player shows what is new, and stays with what it shows [animation-player]', async ({h}) => {

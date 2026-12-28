@@ -1,92 +1,97 @@
-<mm-graph layout="lid" data-title="cam to gif" data-description="Two friends make an animated gif: the cat looks, the bear remembers." data-author="forresto" data-url="cam2gif">
+<mm-graph layout="lid" data-title="cam to gif" data-description="A creature looks through your camera, remembers the frames, and prints them as a gif or a spritesheet." data-author="forresto" data-url="cam2gif">
   <style>
-/* The camera is a cat and the animation is a bear. They sleep until there is something
-   to see: the nodes say so with attributes, such as "live", "empty" and "playing" */
-body {
-  margin: 0;
+/* One creature: its left tummy looks, its right one remembers, and its mouth prints.
+   It goes by attributes that the nodes set, such as "live", "playing" and "busy" */
+html {
   background: #ffe9f0 radial-gradient(#ffd3e1 5px, #0000 6px) 0 0 / 38px 38px;
+}
+body {
+  /* What @container measures, below */
+  container-type: inline-size;
+  margin: 0;
+  padding: 56px 14px 60px;
 }
 mm-graph {
   --ink: #4b2e5c;
+  --paper: #fffaf2;
+  isolation: isolate;
   display: grid;
-  grid-template: 'cat add bear' / minmax(0, 380px) auto minmax(0, 380px);
-  justify-content: center;
-  align-items: start;
-  gap: 26px;
-  padding: 58px 18px 80px;
+  /* face, camera, its buttons, film, its buttons, mouth; and the paper: progress, sheets, gifs */
+  grid-template: repeat(9, max-content) / 38px minmax(0, 2fr) 24px minmax(0, 1fr) minmax(0, 1fr) 66px;
+  gap: 0;
+  max-width: 640px;
+  margin: auto;
+  padding: 0;
   color: var(--ink);
   font:
-    bold 16px/1.4 ui-rounded,
+    bold 16px/1.3 ui-rounded,
     'Baloo 2',
     'Comic Sans MS',
     'Chalkboard SE',
     system-ui,
     sans-serif;
 }
-
-/* What both have: a round body, ears behind it, and a face */
+/* The boxes in it make no boxes: what is on their lids is laid out here */
 #camera,
-#film {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  align-items: center;
-  justify-items: center;
-  padding: 88px 22px 24px;
+#film,
+#export {
+  display: contents;
+}
+
+/* Body, with cheeks and two nostrils */
+mm-graph:not(.mm-inside)::before {
+  content: '';
+  z-index: -1;
+  grid-area: 1 / 1 / 7 / 7;
   border: 5px solid var(--ink);
-  border-radius: 64px 64px 48px 48px;
+  border-radius: 38px 38px 40px 34px / 38px 38px 40px 110px;
   background:
-    radial-gradient(circle, #ff8fae99 15px, #0000 16px) calc(50% - 82px) 46px / 34px 34px no-repeat,
-    radial-gradient(circle, #ff8fae99 15px, #0000 16px) calc(50% + 82px) 46px / 34px 34px no-repeat,
-    var(--fur);
+    radial-gradient(circle, var(--ink) 3px, #0000 4px) calc(50% - 8px) 34px / 10px 10px no-repeat,
+    radial-gradient(circle, var(--ink) 3px, #0000 4px) calc(50% + 8px) 34px / 10px 10px no-repeat,
+    radial-gradient(circle, #ffb0c4 13px, #0000 14px) 118px 32px / 30px 30px no-repeat,
+    radial-gradient(circle, #ffb0c4 13px, #0000 14px) calc(100% - 118px) 32px / 30px 30px no-repeat,
+    #9fe8d2;
   box-shadow: 0 10px 0 #4b2e5c26;
 }
-#camera {
-  grid-area: cat;
-  --fur: #9fe8d2;
-}
-#film {
-  grid-area: bear;
-  --fur: #ffd08a;
-}
-:is(#camera, #film)::before {
+/* Ears */
+#camera::after {
   content: '';
-  position: absolute;
-  top: 20px;
-  left: calc(50% - 64px);
-  width: 128px;
-  height: 48px;
-  /* Two eyes with a gleam, and a mouth of two curves */
-  --curve: radial-gradient(circle at 50% 0, #0000 6px, var(--ink) 7px 9px, #0000 10px);
-  --mouth: var(--curve) 45px 30px / 20px 11px no-repeat, var(--curve) 63px 30px / 20px 11px no-repeat;
+  z-index: -2;
+  grid-area: 1 / 1 / 2 / 7;
+  height: 60px;
+  margin: -26px 52px 0;
+  --ear: radial-gradient(circle at 50% 30px, #ff8fae 17px, #9fe8d2 18px 25px, var(--ink) 26px 30px, #0000 31px);
   background:
-    radial-gradient(circle at 21px 17px, #fff 5px, #0000 6px),
-    radial-gradient(circle at 103px 17px, #fff 5px, #0000 6px),
-    radial-gradient(circle at 26px 23px, var(--ink) 15px, #0000 16px),
-    radial-gradient(circle at 102px 23px, var(--ink) 15px, #0000 16px),
-    var(--mouth);
-  transform-origin: 50% 23px;
+    var(--ear) 0 0 / 62px 60px no-repeat,
+    var(--ear) 100% 0 / 62px 60px no-repeat;
+}
+/* Eyes, with a gleam */
+#camera::before {
+  content: '';
+  grid-area: 1 / 1 / 2 / 7;
+  height: 30px;
+  margin: 24px 70px 20px;
+  --eye: radial-gradient(circle at 10px 10px, #fff 4px, #0000 5px), radial-gradient(circle at 15px 15px, var(--ink) 14px, #0000 15px);
+  background-image: var(--eye), var(--eye);
+  background-position: 0 0, 0 0, 100% 0, 100% 0;
+  background-size: 30px 30px;
+  background-repeat: no-repeat;
   animation: blink 5s infinite;
 }
-#film::before {
-  animation-delay: 1.7s;
-}
-/* Asleep */
-#camera:not(:has(mm-video-camera[live]))::before,
-#film:has(mm-animation-frames[empty])::before {
-  --lid: radial-gradient(circle at 50% 0, #0000 11px, var(--ink) 12px 15px, #0000 16px);
-  background:
-    var(--lid) 10px 18px / 32px 17px no-repeat,
-    var(--lid) 86px 18px / 32px 17px no-repeat,
-    var(--mouth);
+/* Asleep until there is something to see */
+mm-graph:not(:has([live])):has([empty]) #camera::before {
+  --lid: radial-gradient(circle at 50% 0, #0000 10px, var(--ink) 11px 14px, #0000 15px);
+  background-image: var(--lid), var(--lid);
+  background-position: 0 14px, 100% 14px;
   animation: none;
 }
-#film:has([playing])::before {
+mm-graph:has([playing]) #camera::before {
   animation: look 1.2s infinite alternate ease-in-out;
 }
-#film:has([busy])::before {
-  animation: munch 0.25s infinite alternate;
+/* A wink of both, at each frame */
+mm-graph:has(#add .active) #camera::before {
+  scale: 1 0.1;
+  animation: none;
 }
 @keyframes blink {
   0%,
@@ -100,75 +105,130 @@ mm-graph {
 }
 @keyframes look {
   from {
-    translate: -9px 0;
+    translate: -8px 0;
   }
   to {
-    translate: 9px 0;
+    translate: 8px 0;
   }
+}
+/* The mouth is a slot */
+#film::before {
+  content: '';
+  grid-area: 6 / 2 / 7 / 6;
+  height: 17px;
+  margin: 14px -4px 24px 6px;
+  border: solid var(--ink);
+  border-width: 0 5px 6px;
+  border-radius: 6px 6px 18px 18px;
+}
+mm-graph:has([busy]) #film::before {
+  animation: munch 0.25s infinite alternate;
 }
 @keyframes munch {
   to {
-    scale: 1.06 0.8;
+    translate: 0 -3px;
+    scale: 0.97 1.25;
   }
 }
-:is(#camera, #film)::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -34px;
-  left: 26px;
-  right: 26px;
-  height: 80px;
+#screw {
+  grid-area: 6 / 6 / 7 / 7;
+  place-self: end;
+  margin: 0 13px 9px 0;
 }
-#camera::after {
-  background: var(--ink);
-  clip-path: polygon(0 100%, 6% 0, 32% 45%, 68% 45%, 94% 0, 100% 100%);
-}
-#film::after {
-  background:
-    radial-gradient(circle at 36px 38px, #ff8fae 16px, var(--ink) 17px 35px, #0000 36px),
-    radial-gradient(circle at calc(100% - 36px) 38px, #ff8fae 16px, var(--ink) 17px 35px, #0000 36px);
-}
-mm-graph:not(.mm-inside) {
-  isolation: isolate;
+#screw a {
+  opacity: 1;
 }
 
-/* Their tummies */
-:is(#screen, #player) {
-  grid-area: 1 / 1 / 2 / 3;
-  width: 100%;
+/* Both screens, with their buttons on them */
+#screen,
+#start,
+#choose,
+#source,
+#stop {
+  grid-area: 2 / 2 / 3 / 3;
+}
+#player,
+#play,
+#pause,
+#remove {
+  grid-area: 2 / 4 / 3 / 6;
 }
 :is(#screen, #player) canvas {
+  display: block;
   box-sizing: border-box;
   width: 100%;
   aspect-ratio: 1;
   object-fit: contain;
   border: 5px solid var(--ink);
   border-radius: 34px;
-  background: #fffaf2;
+  background: var(--paper);
 }
 #player {
-  text-align: center;
+  position: relative;
 }
-#film:has([empty]) #player::before {
-  content: 'your gif will be here';
+#player .mm-info {
   position: absolute;
-  top: 45%;
+  top: 14px;
   left: 0;
   right: 0;
+  width: max-content;
+  margin: auto;
+  padding: 1px 10px;
+  border-radius: 99px;
+  background: #fffaf2cc;
+  font-size: 13px;
+}
+#film:has([empty]) #player .mm-info {
+  visibility: hidden;
+}
+#film:has([empty]) #player::before {
+  content: 'your frames will be here';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
   opacity: 0.6;
 }
 #start {
-  grid-area: 1 / 1 / 2 / 3;
   z-index: 1;
+  place-self: center;
+}
+#choose {
+  z-index: 1;
+  place-self: end center;
+  margin-bottom: 16px;
+}
+#source {
+  z-index: 1;
+  place-self: start center;
+  margin: 20px 14px;
+  font-size: 13px;
+  text-align: center;
+}
+#camera:has([live]) #source {
+  visibility: hidden;
+}
+#stop,
+#play,
+#pause {
+  z-index: 1;
+  place-self: end start;
+  margin: 0 0 16px 16px;
+}
+#remove {
+  z-index: 1;
+  place-self: end;
+  margin: 0 16px 16px 0;
 }
 
 button,
-#gifs a {
+figcaption a {
   height: auto;
-  padding: 7px 16px;
+  padding: 7px 14px;
   border: 4px solid var(--ink);
-  border-radius: 99px;
+  border-radius: 16px;
   color: var(--ink);
   background: #fff;
   box-shadow: 0 4px 0 var(--ink);
@@ -180,108 +240,224 @@ button:is(:active, .active) {
   translate: 0 3px;
   box-shadow: 0 1px 0 var(--ink);
 }
-button:focus-visible {
+:is(button, figcaption a, #screw a):focus-visible {
   outline: 4px solid #6a8dff;
 }
-input {
-  accent-color: #ff6f91;
+:is(#choose, #stop, #play, #pause, #remove) button {
+  padding: 3px 10px;
+  border-width: 3px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 14px;
 }
-select {
-  max-width: 130px;
-}
-#start button,
-#makeGif button {
-  padding: 10px 22px;
+#start button {
+  padding: 10px 18px;
   background: #ffe45e;
-  font-size: 19px;
+  font-size: 18px;
 }
 
-#add {
-  grid-area: add;
-  margin-top: 210px;
+/* Under them */
+#add,
+#which {
+  grid-area: 3 / 2 / 4 / 3;
+  place-self: start;
+  margin: 14px 0 0;
 }
 #add button {
-  width: 118px;
-  height: 118px;
-  padding: 10px;
-  border-width: 5px;
-  border-radius: 50%;
+  padding: 11px 16px;
   color: #fff;
   background: #ff6f91;
-  box-shadow: 0 9px 0 var(--ink);
-  font-size: 21px;
+  text-shadow: 0 1px 2px #4b2e5c;
+}
+/* Nothing to add yet */
+mm-graph:not(:has([live])) #add {
+  visibility: hidden;
+}
+#which {
+  justify-self: end;
+  width: calc(100% - 146px);
+  padding: 0;
+  font-size: 13px;
+}
+#which label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+#which select {
+  flex: none;
+  width: 100%;
+}
+#which:not(:has(option:nth-child(2))) {
+  display: none;
+}
+#makeGif,
+#makeSheet {
+  grid-area: 3 / 4 / 4 / 5;
+  place-self: center stretch;
+  margin: 14px 6px 0 0;
+}
+#makeSheet {
+  grid-column: 5 / 6;
+  margin: 14px 0 0 6px;
+}
+:is(#makeGif, #makeSheet) button {
+  min-height: 52px;
+  padding: 4px 6px;
+  background: #ffe45e;
+  font-size: 15px;
   line-height: 1.1;
 }
-#add button.active {
-  translate: 0 7px;
-  box-shadow: 0 2px 0 var(--ink);
+
+/* The printout: a roll of paper out of the mouth */
+mm-graph:not(.mm-inside):has([busy], figure)::after {
+  content: '';
+  z-index: -1;
+  grid-area: 7 / 2 / 10 / 6;
+  min-height: 60px;
+  margin: -27px 14px 0 20px;
+  border: 4px solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 26px 26px;
+  background: linear-gradient(#4b2e5c55, #0000 12px) var(--paper);
+  box-shadow: 0 10px 0 #4b2e5c26;
+}
+#gif,
+#sheets,
+#gifs {
+  grid-area: 7 / 2 / 8 / 6;
+  margin: 0 38px 0 44px;
+  font-size: 14px;
+  text-align: center;
+}
+#sheets {
+  grid-row: 8;
+}
+#gifs {
+  grid-row: 9;
+}
+#gif:not([busy]) {
+  display: none;
+}
+#gif {
+  padding: 4px 0 14px;
+}
+progress {
+  accent-color: #ff6f91;
+}
+#export figure {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  overflow: hidden;
+  margin: 0;
+  padding: 12px 0 18px;
+  border-bottom: 3px dashed #4b2e5c44;
+  /* The end of it comes out first */
+  animation: print 1.4s steps(24);
+}
+#gifs figure:last-child {
+  border: 0;
+}
+#export figure > * {
+  flex: none;
+}
+#export figure img {
+  max-width: 100%;
+  border: 4px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+}
+#gifs figure img {
+  width: 250px;
+  border-radius: 24px;
+}
+figcaption {
+  margin-top: 14px;
+  line-height: 2.2;
+}
+figcaption a {
+  display: inline-block;
+  line-height: 1.3;
+  padding: 3px 12px;
+  border-width: 3px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+@keyframes print {
+  from {
+    max-height: 0;
+    padding-block: 0;
+  }
+  to {
+    max-height: 360px;
+  }
 }
 
 /* Fewer knobs. Take the lid off to find the rest */
-:is(#send, #resolution, #mirror, #skin, #prev, #next, #makeSheet) {
+:is(#send, #resolution, #mirror, #onion, #skin, #prev, #next, #pingpong, #speed) {
   display: none;
 }
-:is(#pingpong, #speed, #export) {
-  grid-column: 1 / 3;
-  width: 100%;
-}
-#pingpong {
-  width: auto;
-}
-#onion {
-  white-space: nowrap;
-}
-#source {
-  font-size: 13px;
-}
-#export {
-  align-items: center;
-}
-#gifs {
-  text-align: center;
-}
-#gifs figure img {
-  box-sizing: border-box;
-  max-width: 240px;
-  margin: 10px auto 16px;
-  border: 10px solid #fff;
-  border-bottom-width: 26px;
-  box-shadow: 0 6px 14px #4b2e5c55;
-  rotate: -3deg;
-  animation: pop 0.5s;
-}
-#gifs figure:nth-child(even) img {
-  rotate: 3deg;
-}
-@keyframes pop {
-  from {
-    scale: 0;
-  }
-  70% {
-    scale: 1.1;
-  }
-}
 
-@media (max-width: 860px) {
+/* Its own width decides, not that of the window: in the editor a panel may be open beside it */
+@container (max-width: 572px) {
   mm-graph {
-    grid-template: 'cat' 'add' 'bear' / minmax(0, 380px);
-    padding-top: 48px;
+    grid-template-columns: 24px minmax(0, 1fr) 0 minmax(0, 1fr) 0 24px;
   }
-  #add {
-    justify-self: center;
-    margin: 0 0 26px;
+  mm-graph:not(.mm-inside)::before {
+    border-radius: 38px 38px 40px 34px / 38px 38px 40px 110px;
+    background-position:
+      calc(50% - 8px) 34px,
+      calc(50% + 8px) 34px,
+      84px 32px,
+      calc(100% - 84px) 32px,
+      0 0;
+  }
+  #camera::after {
+    margin: -26px 34px 0;
+  }
+  #camera::before {
+    margin: 24px 50px 20px;
+  }
+  :is(#screen, #start, #choose, #source, #stop, #add, #which) {
+    grid-column: 2 / 6;
+  }
+  :is(#player, #play, #pause, #remove) {
+    grid-area: 4 / 2 / 5 / 6;
+    margin-top: 18px;
+  }
+  #makeGif {
+    grid-area: 5 / 2 / 6 / 3;
+  }
+  #makeSheet {
+    grid-area: 5 / 4 / 6 / 5;
+  }
+  #film::before {
+    margin: 22px 34px 26px 0;
+  }
+  mm-graph:not(.mm-inside):has([busy], figure)::after {
+    margin: -29px 50px 0 16px;
+  }
+  :is(#gif, #sheets, #gifs) {
+    margin: 0 64px 0 30px;
+  }
+  #gifs figure img {
+    width: 210px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(#camera, #film)::before,
-  #gifs figure img {
+  #export figure {
     animation: none !important;
   }
 }
 </style>
   <mm-ui-button id="add" lid label="add frame" data-at="62,300" data-size="160,60"></mm-ui-button>
-  <mm-camera id="camera" lid resolution="500x500" fps="12" show-onionskin="true" mirror="true" data-at="400,200" data-size="300,460"></mm-camera>
-  <mm-animation id="film" lid fps="6" data-at="860,200" data-size="320,480"></mm-animation>
+  <mm-camera id="camera" lid resolution="500x500" fps="12" show-onionskin="true" mirror="true" data-at="310,200" data-size="300,460"></mm-camera>
+  <mm-animation id="film" lid fps="6" data-at="700,200" data-size="320,480"></mm-animation>
+  <mm-animation-export id="export" lid data-at="1110,200" data-size="240,160"></mm-animation-export>
+  <mm-viewsource id="screw" lid data-at="62,480" data-size="60,50"></mm-viewsource>
   <mm-wire from="add" out="bang" to="camera" in="send" color="#FF9292"></mm-wire>
   <mm-wire from="camera" out="image" to="film" in="push" color="#00C2EE"></mm-wire>
+  <mm-wire from="film" out="animation" to="export" in="animation" color="#DCA761"></mm-wire>
 </mm-graph>

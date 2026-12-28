@@ -19,13 +19,17 @@
 <mm-graph layout="lid" data-title="Stop-motion" data-description="Move something a little, capture, and again. The last picture shines through, so you see how far it went." data-author="meemoo" data-url="stop-motion">
   <style>
 /* A table at night: the camera's screen, a red button, and a strip of film */
-body {
-  margin: 0;
+html {
   background: #14232c radial-gradient(circle at 50% 0, #2c5364, #14232c 75%) fixed;
+}
+body {
+  /* What @container measures, below */
+  container-type: inline-size;
+  margin: 0;
 }
 mm-graph {
   display: grid;
-  grid-template: 'camera film' auto 'capture film' 1fr / 1.25fr 1fr;
+  grid-template: 'camera film' auto 'capture film' auto 'capture export' 1fr / 1.25fr 1fr;
   gap: 20px 28px;
   box-sizing: border-box;
   max-width: 1020px;
@@ -37,7 +41,7 @@ mm-graph {
     system-ui,
     sans-serif;
 }
-/* The buttons of both boxes, too */
+/* The buttons of the boxes, too */
 button {
   height: auto;
   padding: 7px 13px;
@@ -142,12 +146,13 @@ input {
   object-fit: contain;
 }
 #pingpong,
-#speed,
-#export {
+#speed {
   flex: 0 0 100%;
 }
 #export {
+  grid-area: export;
   flex-flow: row wrap;
+  align-content: start;
 }
 :is(#gif, #gifs, #sheets) {
   flex: 0 0 100%;
@@ -155,24 +160,27 @@ input {
 #export figure img {
   max-width: 180px;
 }
-#film a {
+#export a {
   color: #f3cf7a;
 }
 
-@media (max-width: 700px) {
+/* Its own width decides, not that of the window: in the editor a panel may be open beside it */
+@container (max-width: 700px) {
   mm-graph {
-    grid-template: 'camera' 'capture' 'film' / 1fr;
+    grid-template: 'camera' 'capture' 'film' 'export' / 1fr;
     padding: 12px 12px 70px;
   }
 }
 </style>
   <mm-ui-button id="capture" lid label="capture" key="c" data-at="62,300" data-size="160,60"></mm-ui-button>
-  <mm-camera id="camera" lid show-onionskin="true" data-at="400,200" data-size="300,460"></mm-camera>
-  <mm-animation id="film" lid data-at="860,200" data-size="320,480"></mm-animation>
+  <mm-camera id="camera" lid show-onionskin="true" data-at="310,200" data-size="300,460"></mm-camera>
+  <mm-animation id="film" lid data-at="700,200" data-size="320,480"></mm-animation>
+  <mm-animation-export id="export" lid data-at="1110,200" data-size="240,160"></mm-animation-export>
   <mm-wire from="capture" out="bang" to="camera" in="send" color="#FF9292"></mm-wire>
   <mm-wire from="camera" out="image" to="film" in="push" color="#00C2EE"></mm-wire>
+  <mm-wire from="film" out="animation" to="export" in="animation" color="#DCA761"></mm-wire>
 </mm-graph>
-<mm-screw editor="https://app.meemoo.org/"></mm-screw>
+<mm-viewsource editor="https://app.meemoo.org/"></mm-viewsource>
 
 <script type="module">
 // --- elements/lib/expression.js
@@ -365,18 +373,33 @@ function coerce(type, value) {
   }
 }
 
+// Text meant as JSON that isn't: a bracket is missing, say. coerce() would
+// make something else of it.
+function isBrokenJson(type, text) {
+  if (!['array', 'json', 'data'].includes(baseType(type)) || !/^\s*[[{]/.test(text)) return false;
+  try {
+    JSON.parse(text);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 // The attribute text that coerce() reads back as the same value.
 function serialize(type, value) {
   if (value === undefined || value === null) return null;
   if (typeof value === 'object') {
-    if (baseType(type) === 'array' && value.every?.((v) => typeof v === 'number')) {
-      return value.join(', ');
+    const json = JSON.stringify(value);
+    if (baseType(type) === 'array' && Array.isArray(value)) {
+      // Easier to read, if nothing is lost: not for "red, warm" or [5]
+      const list = value.join(', ');
+      if (list && !isBrokenJson(type, list) && JSON.stringify(coerce(type, list)) === json) return list;
     }
-    return JSON.stringify(value);
+    return json;
   }
   return String(value);
 }
-return {kebab, isNumeric, baseType, coerce, serialize};
+return {kebab, isNumeric, baseType, coerce, isBrokenJson, serialize};
 })();
 
 // --- elements/mm-element.js
@@ -745,53 +768,71 @@ class MmElement extends HTMLElement {
 return {addStyles, MmElement};
 })();
 
-// --- elements/mm-screw.js
-const $mm_screw = (() => {
-const {addStyles} = $mm_element;
-// <mm-screw editor="https://app.meemoo.org/">: the screw that holds the lid of a
-// saved page. It opens the app in the editor, where its wiring shows.
+// --- elements/nodes/mm-viewsource.js
+const $mm_viewsource = (() => {
+const {MmElement} = $mm_element;
+// The screw that holds the lid of an app: view source, for everyone. In the editor it
+// takes the lid off. In a page of its own it opens the app in the editor, where its
+// wiring shows.
 //
-// Hide it with CSS: mm-screw { display: none }
+// An app may have it anywhere in its markup, and CSS says how it looks. One that has
+// none on its lid gets it by itself, at the corner of the window.
 
-
-const css = `
-mm-screw { position: fixed; right: 10px; bottom: 10px; z-index: 1000; }
-mm-screw a { display: block; border-radius: 50%; opacity: 0.8; }
-mm-screw a:is(:hover, :focus-visible) { opacity: 1; }
-mm-screw svg { display: block; width: 28px; height: 28px; padding: 2px; rotate: -20deg; transition: rotate 0.25s; }
-mm-screw a:hover svg { rotate: 25deg; }
-@media (prefers-reduced-motion: reduce) { mm-screw svg { transition: none; } }
-@media print { mm-screw { display: none; } }
-`;
 
 // The app as it was written, before its elements fill themselves
-const written = document.querySelector('mm-graph')?.outerHTML;
+const written = globalThis.document?.querySelector('mm-graph')?.outerHTML;
 
-class MmScrew extends HTMLElement {
-  connectedCallback() {
-    if (this.firstChild) return;
-    addStyles(css);
-    const editor = this.getAttribute('editor');
-    this.innerHTML = `<a target="_blank" title="take the lid off: see how this is wired" aria-label="take the lid off">
+class MmViewsource extends MmElement {
+  static info = {
+    title: 'view source',
+    author: 'meemoo',
+    description: 'a screw that takes the lid off the app, here and in its saved page',
+  };
+  // Where the editor is; a saved page says so
+  static state = {editor: {type: 'string', default: 'https://app.meemoo.org/'}};
+  static css = `
+    mm-viewsource { display: block; width: max-content; position: fixed; right: 2px; bottom: 2px; z-index: 1000; }
+    mm-graph mm-viewsource { position: static; z-index: auto; }
+    mm-viewsource a { display: block; padding: 8px; border-radius: 50%; opacity: 0.8; }
+    mm-viewsource a:is(:hover, :focus-visible) { opacity: 1; }
+    mm-viewsource svg { display: block; box-sizing: border-box; width: 28px; height: 28px; padding: 2px; rotate: -20deg; transition: rotate 0.25s; }
+    mm-viewsource a:hover svg { rotate: 25deg; }
+    @media (prefers-reduced-motion: reduce) { mm-viewsource svg { transition: none; } }
+    @media print { mm-viewsource { display: none; } }
+  `;
+
+  setup() {
+    this.link = this
+      .render(`<a data-ref="link" target="_blank" title="take the lid off: see how this is wired" aria-label="take the lid off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2e2e6" stroke="#8a8a90"/>
-      <path fill="#444" d="M10.4 5.2A1.9 1.9 0 0 1 13.6 5.2A2.9 2.9 0 0 0 17.1 7.2A1.9 1.9 0 0 1 18.7 10.0A2.9 2.9 0 0 0 18.7 14.0A1.9 1.9 0 0 1 17.1 16.8A2.9 2.9 0 0 0 13.6 18.8A1.9 1.9 0 0 1 10.4 18.8A2.9 2.9 0 0 0 6.9 16.8A1.9 1.9 0 0 1 5.3 14.0A2.9 2.9 0 0 0 5.3 10.0A1.9 1.9 0 0 1 6.9 7.2A2.9 2.9 0 0 0 10.4 5.2Z"/></svg></a>`;
-    const link = this.firstChild;
-    link.href = editor + '#page';
-    link.addEventListener('click', (event) => {
+      <path fill="#444" d="M10.4 5.2A1.9 1.9 0 0 1 13.6 5.2A2.9 2.9 0 0 0 17.1 7.2A1.9 1.9 0 0 1 18.7 10.0A2.9 2.9 0 0 0 18.7 14.0A1.9 1.9 0 0 1 17.1 16.8A2.9 2.9 0 0 0 13.6 18.8A1.9 1.9 0 0 1 10.4 18.8A2.9 2.9 0 0 0 6.9 16.8A1.9 1.9 0 0 1 5.3 14.0A2.9 2.9 0 0 0 5.3 10.0A1.9 1.9 0 0 1 6.9 7.2A2.9 2.9 0 0 0 10.4 5.2Z"/></svg></a>`).link;
+    this.link.addEventListener('click', (event) => {
       event.preventDefault();
-      const opened = window.open(link.href, '_blank');
-      // It says when it is there; only it gets the app
-      const answer = ({source, origin, data}) => {
-        if (source !== opened || origin !== new URL(editor).origin || data !== 'meemoo-ready') return;
-        window.removeEventListener('message', answer);
-        opened.postMessage({meemoo: written}, origin);
-      };
-      if (opened) window.addEventListener('message', answer);
+      // An editor around it hears this first, and says that it did it
+      const asked = new CustomEvent('mm-viewsource', {bubbles: true, cancelable: true});
+      if (this.dispatchEvent(asked)) this.open();
     });
   }
+
+  onEditor(editor) {
+    this.link.href = editor + '#page';
+  }
+
+  open() {
+    const {href} = this.link;
+    const opened = window.open(href, '_blank');
+    if (!opened) return;
+    // It says when it is there; only it gets the app
+    const answer = ({source, origin, data}) => {
+      if (source !== opened || origin !== new URL(href).origin || data !== 'meemoo-ready') return;
+      window.removeEventListener('message', answer);
+      opened.postMessage({meemoo: written}, origin);
+    };
+    window.addEventListener('message', answer);
+  }
 }
-if (!customElements.get('mm-screw')) customElements.define('mm-screw', MmScrew);
-return {};
+MmViewsource.define('mm-viewsource');
+return {MmViewsource};
 })();
 
 // --- elements/lib/ports.js
@@ -2471,6 +2512,303 @@ defineBox('mm-camera', {
 return {};
 })();
 
+// --- elements/nodes/mm-animation-frames.js
+const $mm_animation_frames = (() => {
+const {MmElement} = $mm_element;
+const {copyImage} = $image;
+class MmAnimationFrames extends MmElement {
+  static info = {
+    title: 'frames',
+    author: 'meemoo',
+    description: 'keeps a copy of each picture it gets, as the frames of an animation',
+  };
+  static inputs = {
+    push: {type: 'image', description: 'adds image to end of array'},
+    remove: {type: 'int', description: 'takes the frame with this index out; the first is 0', min: 0},
+    length: {type: 'int', description: 'how many to keep, the newest ones; 0 is all', min: 0},
+    fps: {type: 'float', description: 'frames per second to animate', default: 12},
+    pingpong: {type: 'boolean', description: 'to be looped back and forth', default: false},
+    clear: {type: 'bang', description: 'delete all frames in the animation'},
+    send: {type: 'bang', description: 'sends animation object'},
+  };
+  static outputs = {
+    animation: {
+      type: 'animation',
+      description:
+        'animation object has width, height, fps, pingpong, frames (array of canvases), and length (frames.length)',
+      retain: true,
+    },
+  };
+  static css = `mm-animation-frames { display: block; padding: 4px; }`;
+
+  // For CSS: the attribute "empty" while there are no frames
+  setup() {
+    this.info = this.render('<div class="mm-info" data-ref="info"></div>').info;
+    this.frames = [];
+  }
+
+  onPush(image) {
+    const frame = copyImage(image);
+    if (frame.width) this.keep([...this.frames, frame]);
+  }
+
+  onRemove(index) {
+    if (this.frames[index]) this.keep(this.frames.filter((_, i) => i !== index));
+  }
+
+  onLength(max) {
+    if (max > 0 && this.frames.length > max) this.keep(this.frames);
+  }
+
+  onFps() {
+    this.onSend();
+  }
+
+  onPingpong() {
+    this.onSend();
+  }
+
+  onClear() {
+    this.keep([]);
+  }
+
+  // The array and the object are new every time: who holds one keeps what it was
+  onSend() {
+    const {frames} = this;
+    const {width = 0, height = 0} = frames.at(-1) ?? {};
+    this.toggleAttribute('empty', !frames.length);
+    this.info.textContent = frames.length ? `${frames.length} frames, ${width}x${height}` : 'no frames';
+    const {fps, pingpong} = this.values;
+    this.emit('animation', {width, height, fps, pingpong: Boolean(pingpong), frames, length: frames.length});
+  }
+
+  keep(frames) {
+    const {length: max} = this.values;
+    this.frames = max > 0 ? frames.slice(-max) : frames;
+    this.onSend();
+  }
+}
+MmAnimationFrames.define('mm-animation-frames');
+return {MmAnimationFrames};
+})();
+
+// --- elements/nodes/mm-animation-player.js
+const $mm_animation_player = (() => {
+const {MmImageElement} = $image;
+class MmAnimationPlayer extends MmImageElement {
+  static info = {
+    title: 'player',
+    author: 'meemoo',
+    description: 'plays an animation, or shows one frame of it',
+  };
+  static inputs = {
+    animation: {
+      type: 'animation',
+      description: 'what to play, at its fps, and back and forth if it says pingpong',
+    },
+    play: {type: 'bang', description: 'start the animation'},
+    pause: {type: 'bang', description: 'stop at this frame'},
+    prev: {type: 'bang', description: 'pause, and show the frame before'},
+    next: {type: 'bang', description: 'pause, and show the next frame'},
+    show: {type: 'int', description: 'show the frame with this index; the first is 0', min: 0},
+    send: {type: 'bang', description: 'send the image'},
+  };
+  static outputs = {
+    image: {type: 'image', description: 'the frame that shows', retain: true},
+    index: {type: 'int', description: 'which one that is; the first is 0', retain: true},
+  };
+  static css = `mm-animation-player { display: block; }`;
+
+  // For CSS: the attribute "playing"
+  setup() {
+    const {current, total} = this.render(
+      '<div class="mm-info">frame <span data-ref="current">0</span>/<span data-ref="total">0</span></div>'
+    );
+    Object.assign(this, {current, total, frames: [], index: 0, reverse: false, lastStep: 0});
+    this.scrollThroughFrames();
+  }
+
+  onAnimation({width, height, frames, pingpong}) {
+    if (!pingpong) this.reverse = false;
+    if (frames === this.frames) return;
+    const hasNew = frames.at(-1) !== this.frames.at(-1);
+    this.frames = frames;
+    this.total.textContent = frames.length;
+    if (!frames.length) return this.blank();
+    if (this.resizeCanvas(width, height)) this.shown = null;
+    const last = frames.length - 1;
+    // At rest the newest shows. Else what shows stays, or what came after it if that is gone
+    let index = frames.indexOf(this.shown);
+    if (index < 0) index = Math.min(this.index, last);
+    this.goTo(hasNew && !this.playing ? last : index);
+  }
+
+  onPlay() {
+    this.setPlaying(true);
+    this.requestUpdate();
+  }
+
+  onPause() {
+    this.setPlaying(false);
+  }
+
+  onPrev() {
+    this.onPause();
+    this.goTo(this.index > 0 ? this.index - 1 : this.frames.length - 1);
+  }
+
+  onNext() {
+    this.onPause();
+    this.goTo(this.index < this.frames.length - 1 ? this.index + 1 : 0);
+  }
+
+  onShow(index) {
+    this.goTo(index, true);
+  }
+
+  // Every frame of the page while it plays
+  update(time) {
+    if (!this.playing) return;
+    this.requestUpdate();
+    const {animation} = this.values;
+    if (!(animation?.fps > 0) || time - this.lastStep < 1000 / animation.fps) return;
+    this.lastStep = time;
+    const last = this.frames.length - 1;
+    let index = this.index + (this.reverse ? -1 : 1);
+    if (index < 0 || index > last) {
+      if (animation.pingpong) {
+        this.reverse = index > last;
+        index = this.reverse ? last - 1 : 1;
+      } else {
+        index = this.reverse ? last : 0;
+      }
+    }
+    this.goTo(Math.max(0, Math.min(last, index)), true);
+  }
+
+  // again: draw and send it also if it shows already
+  goTo(index, again = false) {
+    const frame = this.frames[index];
+    if (!frame) return;
+    this.index = index;
+    this.current.textContent = index + 1;
+    if (again || frame !== this.shown) {
+      this.shown = frame;
+      this.clearCanvas();
+      this.context.drawImage(frame, 0, 0);
+      this.emit('image', this.canvas);
+    }
+    this.emit('index', index);
+  }
+
+  blank() {
+    this.index = 0;
+    this.shown = null;
+    this.current.textContent = 0;
+    this.clearCanvas();
+    this.emit('index', 0);
+  }
+
+  setPlaying(playing) {
+    this.playing = playing;
+    this.toggleAttribute('playing', playing);
+  }
+
+  scrollThroughFrames() {
+    let scrolled = 0;
+    this.canvas.addEventListener(
+      'wheel',
+      (event) => {
+        event.preventDefault();
+        const {deltaY} = event;
+        if (deltaY > 0 ? this.index <= 0 : this.index >= this.frames.length - 1) return;
+        scrolled += deltaY;
+        if (Math.abs(scrolled) <= 15) return;
+        if (scrolled > 0) this.onPrev();
+        else this.onNext();
+        scrolled = 0;
+      },
+      {passive: false}
+    );
+  }
+}
+MmAnimationPlayer.define('mm-animation-player');
+return {MmAnimationPlayer};
+})();
+
+// --- elements/nodes/mm-animation.js
+const $mm_animation = (() => {
+const {defineBox} = $mm_box;
+// The animation of the library: a box, made of frames, a player and what people
+// want around them. Take its lid off in the editor to see it wired.
+
+
+
+
+
+
+
+
+defineBox('mm-animation', {
+  title: 'animation',
+  description: 'collects pictures as frames, and plays them',
+  ins: {
+    push: 'frames.push',
+    length: 'frames.length',
+    fps: 'speed.value',
+    pingpong: 'pingpong.value',
+    play: 'player.play',
+    pause: 'player.pause',
+    prev: 'player.prev',
+    next: 'player.next',
+    clear: 'frames.clear',
+    sendOne: 'player.show',
+    send: 'frames.send',
+  },
+  outs: {image: 'player.image', animation: 'frames.animation'},
+  css: `
+/* The buttons are beside each other; an app's own rules win from these */
+:where(:scope) {
+  flex-flow: row wrap;
+  align-content: start;
+}
+:where(#player, #pingpong, #speed) {
+  flex: 0 0 100%;
+}
+/* A button is there when it can do something */
+:scope:has(mm-animation-player[playing]) #play,
+:scope:not(:has(mm-animation-player[playing])) #pause,
+:scope:has(mm-animation-frames[empty]) :is(#play, #prev, #next, #remove) {
+  display: none;
+}
+`,
+  html: `
+    <mm-animation-player id="player" lid data-at="1082,718" data-size="320,260"></mm-animation-player>
+    <mm-ui-button id="play" lid label="play" data-at="782,437" data-size="160,40"></mm-ui-button>
+    <mm-ui-button id="pause" lid label="pause" data-at="782,669" data-size="160,40"></mm-ui-button>
+    <mm-ui-button id="prev" lid label="prev" data-at="782,1160" data-size="160,40"></mm-ui-button>
+    <mm-ui-button id="next" lid label="next" data-at="782,1392" data-size="160,40"></mm-ui-button>
+    <mm-ui-button id="remove" lid label="delete frame" data-at="782,205" data-size="160,40"></mm-ui-button>
+    <mm-ui-checkbox id="pingpong" lid label="pingpong (loop back and forth)" data-at="402,1345" data-size="220,34"></mm-ui-checkbox>
+    <mm-ui-hslider id="speed" lid label="fps" value="12" min="1" max="30" step="1" data-at="402,957" data-size="220,50"></mm-ui-hslider>
+    <mm-animation-frames id="frames" data-at="738,938" data-size="200,30"></mm-animation-frames>
+    <mm-util-gate id="which" data-at="1522,910" data-size="140,30"></mm-util-gate>
+    <mm-wire from="frames" out="animation" to="player" in="animation"></mm-wire>
+    <mm-wire from="speed" out="value" to="frames" in="fps"></mm-wire>
+    <mm-wire from="pingpong" out="checked" to="frames" in="pingpong"></mm-wire>
+    <mm-wire from="play" out="bang" to="player" in="play"></mm-wire>
+    <mm-wire from="pause" out="bang" to="player" in="pause"></mm-wire>
+    <mm-wire from="prev" out="bang" to="player" in="prev"></mm-wire>
+    <mm-wire from="next" out="bang" to="player" in="next"></mm-wire>
+    <mm-wire from="player" out="index" to="which" in="data"></mm-wire>
+    <mm-wire from="remove" out="bang" to="player" in="pause"></mm-wire>
+    <mm-wire from="remove" out="bang" to="which" in="prev"></mm-wire>
+    <mm-wire from="which" out="data" to="frames" in="remove"></mm-wire>
+`,
+});
+return {};
+})();
+
 // --- elements/lib/worker.js
 const $worker = (() => {
 // A worker from a self-contained function, so a node stays a single file:
@@ -3119,8 +3457,7 @@ function gifWorker(GifWriter, lzwStream, NeuQuant, encodeGif) {
 class MmAnimationGif extends MmElement {
   static info = {title: 'gif', author: 'meemoo', description: 'makes a GIF of an animation'};
   static inputs = {
-    animation: {type: 'animation', description: 'what to make it of'},
-    pingpong: {type: 'boolean', description: 'add the way back', default: false},
+    animation: {type: 'animation', description: 'what to make it of; pingpong adds the way back'},
     send: {type: 'bang', description: 'encodes and sends gif as data url'},
   };
   static outputs = {gif: {type: 'data:image/gif', description: 'completed gif as dataurl'}};
@@ -3129,8 +3466,9 @@ class MmAnimationGif extends MmElement {
     mm-animation-gif progress { width: 100%; }
   `;
 
-  // For CSS: the attribute "busy" while it encodes
+  // For CSS: the attribute "busy" while it encodes, "empty" while there is nothing to make it of
   setup() {
+    this.toggleAttribute('empty', true);
     this.ui = this.render(`
       <progress data-ref="progress" max="1" hidden></progress>
       <div class="mm-info" data-ref="status" role="status"></div>`);
@@ -3140,14 +3478,14 @@ class MmAnimationGif extends MmElement {
     this.stopEncoder();
   }
 
-  // Read when needed
-  onAnimation() {}
-  onPingpong() {}
+  onAnimation({length}) {
+    this.toggleAttribute('empty', !length);
+  }
 
   onSend() {
-    const {animation, pingpong} = this.values;
+    const {animation} = this.values;
     if (!animation?.length || this.encoder) return;
-    const {width, height, frames, fps} = animation;
+    const {width, height, frames, fps, pingpong} = animation;
     const images = frames.map((frame) => frame.getContext('2d').getImageData(0, 0, width, height));
     if (pingpong) images.push(...images.slice(1, -1).reverse());
 
@@ -3287,8 +3625,8 @@ return {MmFileDownload};
 // --- elements/nodes/mm-animation-export.js
 const $mm_animation_export = (() => {
 const {defineBox} = $mm_box;
-// A box in the box: what the animation of the library makes files with.
-
+// What makes files of an animation: a box. Take its lid off in the editor to see
+// it wired.
 
 
 
@@ -3298,324 +3636,30 @@ const {defineBox} = $mm_box;
 defineBox('mm-animation-export', {
   title: 'animation export',
   description: 'makes a GIF or a spritesheet of an animation, to download',
-  ins: {animation: 'gif.animation sheet.animation', pingpong: 'gif.pingpong', send: 'gif.send'},
-  outs: {gif: 'gif.gif'},
+  ins: {
+    animation: 'gif.animation sheet.animation',
+    encodeGif: 'makeGif.bang',
+    encodeSpritesheet: 'makeSheet.bang',
+  },
+  outs: {gif: 'gif.gif', spritesheet: 'sheet.image'},
   css: `
-:scope:has(mm-animation-gif[busy]) #makeGif {
+/* A button is there when it can do something */
+:scope:has(mm-animation-gif[busy]) #makeGif,
+:scope:has(mm-animation-gif[empty]) :is(#makeGif, #makeSheet) {
   display: none;
 }
 `,
   html: `
-    <mm-ui-button id="makeGif" lid label="make gif" data-at="82,352" data-size="180,40"></mm-ui-button>
-    <mm-ui-button id="makeSheet" lid label="make spritesheet" data-at="82,603" data-size="180,40"></mm-ui-button>
+    <mm-ui-button id="makeGif" lid label="make gif" data-at="82,272" data-size="180,40"></mm-ui-button>
+    <mm-ui-button id="makeSheet" lid label="make spritesheet" data-at="82,503" data-size="180,40"></mm-ui-button>
     <mm-animation-gif id="gif" lid data-at="372,272" data-size="220,60"></mm-animation-gif>
-    <mm-file-download id="gifs" lid filename="meemoo.gif" data-at="1052,363" data-size="240,180"></mm-file-download>
-    <mm-file-download id="sheets" lid filename="meemoo-spritesheet.png" data-at="702,437" data-size="240,180"></mm-file-download>
-    <mm-animation-sheet id="sheet" data-at="372,470" data-size="220,60"></mm-animation-sheet>
-    <mm-util-gate id="asked" data-at="725,250" data-size="140,30"></mm-util-gate>
-    <mm-wire from="makeGif" out="bang" to="asked" in="one"></mm-wire>
+    <mm-file-download id="gifs" lid filename="meemoo.gif" data-at="702,253" data-size="240,180"></mm-file-download>
+    <mm-file-download id="sheets" lid filename="meemoo-spritesheet.png" data-at="702,577" data-size="240,180"></mm-file-download>
+    <mm-animation-sheet id="sheet" data-at="372,503" data-size="220,60"></mm-animation-sheet>
     <mm-wire from="makeGif" out="bang" to="gif" in="send"></mm-wire>
-    <mm-wire from="gif" out="gif" to="asked" in="data"></mm-wire>
-    <mm-wire from="asked" out="data" to="gifs" in="file"></mm-wire>
+    <mm-wire from="gif" out="gif" to="gifs" in="file"></mm-wire>
     <mm-wire from="makeSheet" out="bang" to="sheet" in="send"></mm-wire>
     <mm-wire from="sheet" out="image" to="sheets" in="file"></mm-wire>
-`,
-});
-return {};
-})();
-
-// --- elements/nodes/mm-animation-frames.js
-const $mm_animation_frames = (() => {
-const {MmElement} = $mm_element;
-const {copyImage} = $image;
-class MmAnimationFrames extends MmElement {
-  static info = {
-    title: 'frames',
-    author: 'meemoo',
-    description: 'keeps a copy of each picture it gets, as the frames of an animation',
-  };
-  static inputs = {
-    push: {type: 'image', description: 'adds image to end of array'},
-    remove: {type: 'int', description: 'takes the frame with this index out; the first is 0', min: 0},
-    length: {type: 'int', description: 'how many to keep, the newest ones; 0 is all', min: 0},
-    fps: {type: 'float', description: 'frames per second to animate', default: 12},
-    clear: {type: 'bang', description: 'delete all frames in the animation'},
-    send: {type: 'bang', description: 'sends animation object'},
-  };
-  static outputs = {
-    animation: {
-      type: 'animation',
-      description:
-        'animation object has width, height, fps, frames (array of canvases), and length (frames.length)',
-      retain: true,
-    },
-  };
-  static css = `mm-animation-frames { display: block; padding: 4px; }`;
-
-  // For CSS: the attribute "empty" while there are no frames
-  setup() {
-    this.info = this.render('<div class="mm-info" data-ref="info"></div>').info;
-    this.frames = [];
-  }
-
-  onPush(image) {
-    const frame = copyImage(image);
-    if (frame.width) this.keep([...this.frames, frame]);
-  }
-
-  onRemove(index) {
-    if (this.frames[index]) this.keep(this.frames.filter((_, i) => i !== index));
-  }
-
-  onLength(max) {
-    if (max > 0 && this.frames.length > max) this.keep(this.frames);
-  }
-
-  onFps() {
-    this.onSend();
-  }
-
-  onClear() {
-    this.keep([]);
-  }
-
-  // The array and the object are new every time: who holds one keeps what it was
-  onSend() {
-    const {frames} = this;
-    const {width = 0, height = 0} = frames.at(-1) ?? {};
-    this.toggleAttribute('empty', !frames.length);
-    this.info.textContent = frames.length ? `${frames.length} frames, ${width}x${height}` : 'no frames';
-    this.emit('animation', {width, height, fps: this.values.fps, frames, length: frames.length});
-  }
-
-  keep(frames) {
-    const {length: max} = this.values;
-    this.frames = max > 0 ? frames.slice(-max) : frames;
-    this.onSend();
-  }
-}
-MmAnimationFrames.define('mm-animation-frames');
-return {MmAnimationFrames};
-})();
-
-// --- elements/nodes/mm-animation-player.js
-const $mm_animation_player = (() => {
-const {MmImageElement} = $image;
-class MmAnimationPlayer extends MmImageElement {
-  static info = {
-    title: 'player',
-    author: 'meemoo',
-    description: 'plays an animation, or shows one frame of it',
-  };
-  static inputs = {
-    animation: {type: 'animation', description: 'what to play, at its fps'},
-    pingpong: {type: 'boolean', description: 'loop animation back and forth', default: false},
-    play: {type: 'bang', description: 'start the animation'},
-    pause: {type: 'bang', description: 'stop at this frame'},
-    prev: {type: 'bang', description: 'pause, and show the frame before'},
-    next: {type: 'bang', description: 'pause, and show the next frame'},
-    show: {type: 'int', description: 'show the frame with this index; the first is 0', min: 0},
-    send: {type: 'bang', description: 'send the image'},
-  };
-  static outputs = {
-    image: {type: 'image', description: 'the frame that shows', retain: true},
-    index: {type: 'int', description: 'which one that is; the first is 0', retain: true},
-  };
-  static css = `mm-animation-player { display: block; }`;
-
-  // For CSS: the attribute "playing"
-  setup() {
-    const {current, total} = this.render(
-      '<div class="mm-info">frame <span data-ref="current">0</span>/<span data-ref="total">0</span></div>'
-    );
-    Object.assign(this, {current, total, frames: [], index: 0, reverse: false, lastStep: 0});
-    this.scrollThroughFrames();
-  }
-
-  onAnimation({width, height, frames}) {
-    if (frames === this.frames) return;
-    const hasNew = frames.at(-1) !== this.frames.at(-1);
-    this.frames = frames;
-    this.total.textContent = frames.length;
-    if (!frames.length) return this.blank();
-    if (this.resizeCanvas(width, height)) this.shown = null;
-    const last = frames.length - 1;
-    // At rest the newest shows. Else what shows stays, or what came after it if that is gone
-    let index = frames.indexOf(this.shown);
-    if (index < 0) index = Math.min(this.index, last);
-    this.goTo(hasNew && !this.playing ? last : index);
-  }
-
-  onPingpong(pingpong) {
-    if (!pingpong) this.reverse = false;
-  }
-
-  onPlay() {
-    this.setPlaying(true);
-    this.requestUpdate();
-  }
-
-  onPause() {
-    this.setPlaying(false);
-  }
-
-  onPrev() {
-    this.onPause();
-    this.goTo(this.index > 0 ? this.index - 1 : this.frames.length - 1);
-  }
-
-  onNext() {
-    this.onPause();
-    this.goTo(this.index < this.frames.length - 1 ? this.index + 1 : 0);
-  }
-
-  onShow(index) {
-    this.goTo(index, true);
-  }
-
-  // Every frame of the page while it plays
-  update(time) {
-    if (!this.playing) return;
-    this.requestUpdate();
-    const {animation, pingpong} = this.values;
-    if (!(animation?.fps > 0) || time - this.lastStep < 1000 / animation.fps) return;
-    this.lastStep = time;
-    const last = this.frames.length - 1;
-    let index = this.index + (this.reverse ? -1 : 1);
-    if (index < 0 || index > last) {
-      if (pingpong) {
-        this.reverse = index > last;
-        index = this.reverse ? last - 1 : 1;
-      } else {
-        index = this.reverse ? last : 0;
-      }
-    }
-    this.goTo(Math.max(0, Math.min(last, index)), true);
-  }
-
-  // again: draw and send it also if it shows already
-  goTo(index, again = false) {
-    const frame = this.frames[index];
-    if (!frame) return;
-    this.index = index;
-    this.current.textContent = index + 1;
-    if (again || frame !== this.shown) {
-      this.shown = frame;
-      this.clearCanvas();
-      this.context.drawImage(frame, 0, 0);
-      this.emit('image', this.canvas);
-    }
-    this.emit('index', index);
-  }
-
-  blank() {
-    this.index = 0;
-    this.shown = null;
-    this.current.textContent = 0;
-    this.clearCanvas();
-    this.emit('index', 0);
-  }
-
-  setPlaying(playing) {
-    this.playing = playing;
-    this.toggleAttribute('playing', playing);
-  }
-
-  scrollThroughFrames() {
-    let scrolled = 0;
-    this.canvas.addEventListener(
-      'wheel',
-      (event) => {
-        event.preventDefault();
-        const {deltaY} = event;
-        if (deltaY > 0 ? this.index <= 0 : this.index >= this.frames.length - 1) return;
-        scrolled += deltaY;
-        if (Math.abs(scrolled) <= 15) return;
-        if (scrolled > 0) this.onPrev();
-        else this.onNext();
-        scrolled = 0;
-      },
-      {passive: false}
-    );
-  }
-}
-MmAnimationPlayer.define('mm-animation-player');
-return {MmAnimationPlayer};
-})();
-
-// --- elements/nodes/mm-animation.js
-const $mm_animation = (() => {
-const {defineBox} = $mm_box;
-// The animation of the library: a box, made of frames, a player and what people
-// want around them. Take its lid off in the editor to see it wired.
-
-
-
-
-
-
-
-
-
-defineBox('mm-animation', {
-  title: 'animation',
-  description: 'collects pictures as frames, plays them, and makes a GIF of them',
-  ins: {
-    push: 'frames.push',
-    length: 'frames.length',
-    fps: 'speed.value',
-    pingpong: 'pingpong.value',
-    play: 'player.play',
-    pause: 'player.pause',
-    prev: 'player.prev',
-    next: 'player.next',
-    clear: 'frames.clear',
-    sendOne: 'player.show',
-    sendGif: 'export.send',
-    send: 'frames.send',
-  },
-  outs: {image: 'player.image', animation: 'frames.animation', gif: 'export.gif'},
-  css: `
-/* The buttons are beside each other; an app's own rules win from these */
-:where(:scope) {
-  flex-flow: row wrap;
-  align-content: start;
-}
-:where(#player, #pingpong, #speed, #export) {
-  flex: 0 0 100%;
-}
-/* A button is there when it can do something */
-:scope:has(mm-animation-player[playing]) #play,
-:scope:not(:has(mm-animation-player[playing])) #pause,
-:scope:has(mm-animation-frames[empty]) :is(#play, #prev, #next, #remove, #export) {
-  display: none;
-}
-`,
-  html: `
-    <mm-animation-player id="player" lid data-at="1082,718" data-size="320,260"></mm-animation-player>
-    <mm-ui-button id="play" lid label="play" data-at="782,437" data-size="160,40"></mm-ui-button>
-    <mm-ui-button id="pause" lid label="pause" data-at="782,669" data-size="160,40"></mm-ui-button>
-    <mm-ui-button id="prev" lid label="prev" data-at="782,1160" data-size="160,40"></mm-ui-button>
-    <mm-ui-button id="next" lid label="next" data-at="782,1710" data-size="160,40"></mm-ui-button>
-    <mm-ui-button id="remove" lid label="delete frame" data-at="782,205" data-size="160,40"></mm-ui-button>
-    <mm-ui-checkbox id="pingpong" lid label="pingpong (loop back and forth)" data-at="732,1465" data-size="220,34"></mm-ui-checkbox>
-    <mm-ui-hslider id="speed" lid label="fps" value="12" min="1" max="30" step="1" data-at="402,957" data-size="220,50"></mm-ui-hslider>
-    <mm-animation-export id="export" lid data-at="1087,1134" data-size="300,220"></mm-animation-export>
-    <mm-animation-frames id="frames" data-at="738,938" data-size="200,30"></mm-animation-frames>
-    <mm-util-gate id="which" data-at="1522,910" data-size="140,30"></mm-util-gate>
-    <mm-wire from="frames" out="animation" to="player" in="animation"></mm-wire>
-    <mm-wire from="frames" out="animation" to="export" in="animation"></mm-wire>
-    <mm-wire from="speed" out="value" to="frames" in="fps"></mm-wire>
-    <mm-wire from="pingpong" out="checked" to="player" in="pingpong"></mm-wire>
-    <mm-wire from="pingpong" out="checked" to="export" in="pingpong"></mm-wire>
-    <mm-wire from="play" out="bang" to="player" in="play"></mm-wire>
-    <mm-wire from="pause" out="bang" to="player" in="pause"></mm-wire>
-    <mm-wire from="prev" out="bang" to="player" in="prev"></mm-wire>
-    <mm-wire from="next" out="bang" to="player" in="next"></mm-wire>
-    <mm-wire from="player" out="index" to="which" in="data"></mm-wire>
-    <mm-wire from="remove" out="bang" to="player" in="pause"></mm-wire>
-    <mm-wire from="remove" out="bang" to="which" in="prev"></mm-wire>
-    <mm-wire from="which" out="data" to="frames" in="remove"></mm-wire>
 `,
 });
 return {};

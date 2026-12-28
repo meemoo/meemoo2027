@@ -1,15 +1,16 @@
 // The app with its lid on: as it looks as a page, in here. The elements are the
 // ones that run in the wiring; only what the editor draws around them is gone.
 import {useEffect} from 'preact/hooks';
-import {localId, type GroupDoc} from '../model/doc.ts';
-import {cssFor} from '../model/style.ts';
+import '../../elements/nodes/mm-viewsource.js';
+import {hasScrew, localId, type GroupDoc} from '../model/doc.ts';
+import {fillStyle} from '../model/style.ts';
 import {makeVariation, setOnLid} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
 import {lookingInto} from '../state/scene.ts';
 import {lidOn, path, setLid, within} from '../state/view.ts';
 import {stop} from '../util.ts';
 import {goInto} from './camera.ts';
-import {Hole, Screw} from './Screw.tsx';
+import {Hole} from './Screw.tsx';
 
 /** The CSS of every lid that shows: that of closed boxes in the wiring, and with the lid on, of all in it. */
 export function LidStyles() {
@@ -22,7 +23,7 @@ export function LidStyles() {
       : `:is(.canvas.lid mm-group, mm-group.closed, mm-group.closed mm-group, .mm-box:not(.entered) mm-group)#${CSS.escape(localId(id))}`;
   return (
     <>
-      {lidOn.value && !within.value && <LidStyle css={info.style} root=".canvas.lid" />}
+      {lidOn.value && !within.value && <LidStyle css={info.style} root=".canvas.lid > .world" isPage />}
       {groups.map(
         (group) =>
           group.style &&
@@ -34,14 +35,14 @@ export function LidStyles() {
   );
 }
 
-function LidStyle({css, root}: {css: string; root: string}) {
+function LidStyle({css, root, isPage = false}: {css: string; root: string; isPage?: boolean}) {
   useEffect(() => {
     if (!css.trim()) return;
     const element = document.createElement('style');
-    element.textContent = cssFor(css, root);
     document.head.append(element);
+    fillStyle(element, css, root, isPage);
     return () => element.remove();
-  }, [css, root]);
+  }, [css, root, isPage]);
   return null;
 }
 
@@ -63,17 +64,13 @@ export const OnLid = ({id, lid}: {id: string; lid: boolean}) => (
   </button>
 );
 
-/** The screw of the window: of the app, or of the box someone is in. */
-export const WindowScrew = () =>
-  lidOn.value ? (
-    <Screw
-      class="of-window"
-      label="take the lid off"
-      title="take the lid off: wiring inside (B)"
-      inside="wiring"
-      onClick={() => setLid(false)}
-    />
-  ) : (
+/** The screw of an app without one of its own, and of the box someone is in: on the lid, as in
+ *  the saved page, so the app's CSS says where. */
+export const LidScrew = () => (!within.value && hasScrew(doc.value) ? null : <mm-viewsource />);
+
+/** Where it goes back in. */
+export const WindowHole = () =>
+  lidOn.value ? null : (
     <Hole class="of-window" label="put the lid on" title="put the lid on (B)" onClick={() => setLid(true)} />
   );
 

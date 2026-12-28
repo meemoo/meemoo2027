@@ -1,7 +1,7 @@
 // Saves an app as a page that needs nothing else: its markup, with its own
 // style in it, and the modules of the nodes it uses. The same file opens in the
 // editor again. The editor's theme stays behind: how an app looks is up to it.
-import {emptyDoc, type Doc} from '../model/doc.ts';
+import {emptyDoc, hasScrew, type Doc} from '../model/doc.ts';
 import {remove} from '../model/edits.ts';
 import {toHtml} from '../model/html.ts';
 import {insideOf, kindsFor} from '../model/kinds.ts';
@@ -32,6 +32,14 @@ function onlyUsed(doc: Doc): Doc {
       )
     : doc;
 }
+
+/** Its own screws open the editor it was saved in. */
+const withEditor = (doc: Doc): Doc => ({
+  ...doc,
+  nodes: doc.nodes.map((node) =>
+    node.tag === 'mm-viewsource' ? {...node, attrs: {...node.attrs, editor: shellAddress}} : node
+  ),
+});
 
 /** The modules that this app is made of, as one script that ends with the definition of its boxes. */
 async function scriptOf(embedded: Doc, others: string[] = []) {
@@ -83,10 +91,11 @@ $mm_box.defineBoxes(page.content);
 }
 
 export async function standalone(source: Doc): Promise<string> {
+  const own = hasScrew(source);
   const {doc, code, elsewhere, hasBoxes} = await scriptOf(
-    onlyUsed(await embedImages(source)),
+    withEditor(onlyUsed(await embedImages(source))),
     // The screw first: it keeps the app as it was written
-    can.save ? ['elements/mm-screw.js'] : []
+    own || can.save ? [fileOf('mm-viewsource')] : []
   );
   // Last: a box is defined once the elements it is made of are there
   const define = hasBoxes ? '\n$mm_box.defineBoxes(document);\n' : '';
@@ -110,7 +119,7 @@ ${author ? `<meta name="author" content="${escape(author)}">\n` : ''}<meta name=
 <body>
 
 ${toHtml(doc)}
-${can.save ? `<mm-screw editor="${escape(shellAddress)}"></mm-screw>\n` : ''}
+${can.save && !own ? `<mm-viewsource editor="${escape(shellAddress)}"></mm-viewsource>\n` : ''}
 <script type="module">
 ${code}${define}</script>
 ${elsewhere.map((url) => `<script type="module" src="${escape(url)}"></script>\n`).join('')}</body>

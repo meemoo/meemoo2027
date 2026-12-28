@@ -194,3 +194,13 @@ export function shownIn(doc: Doc, item: {group?: string}, root: string | null): 
   }
   return closed;
 }
+
+/** Whether an app has a screw on its lid, wherever it put that. */
+export function hasScrew({nodes, groups}: Doc): boolean {
+  const isOn = ({lid, group}: {lid: boolean; group?: string}): boolean => {
+    if (!lid || !group) return lid;
+    const outer = groups.find((item) => item.id === group);
+    return Boolean(outer && !outer.kind && isOn(outer));
+  };
+  return nodes.some((node) => node.tag === 'mm-viewsource' && isOn(node));
+}

@@ -212,7 +212,7 @@ mm-graph {
   - What differs between two of a kind is what has a port, and that is kept as an attribute.
 - **Boxes of the library** are modules like any node, such as `elements/nodes/mm-camera.js`,
   that call `defineBox()`. An app uses one by its tag and holds nothing of its insides.
-  - One may be made of others: the export in `mm-animation` is a box too, `mm-animation-export`.
+  - One may be made of others.
     A variation is made from the outside in.
   - The CSS of an app reaches into the boxes on its lid, so it can dress the camera's buttons or hide
     one: `src/examples/stop-motion.html`. The names inside are thus part of what an app relies on.
@@ -227,9 +227,14 @@ mm-graph {
     when an app opens: `src/model/old.ts`. Exported pages have what they were made with.
 - **Names in a box are its own.** In the flat lists they have its tag in front,
   `my-camera/start`; in markup, CSS and the page it is `start` (`localId`).
-- **The screw of a saved page** (`elements/mm-screw.js`) opens the editor and hands it the app as
-  it was written. Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's:
-  text for the frame, once, and nothing goes back. `mm-screw { display: none }` hides it.
+- **The screw of an app** is an element, `<mm-viewsource>` (`elements/nodes/mm-viewsource.js`): view
+  source, for everyone. In a saved page it opens the editor and hands it the app as it was written.
+  Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's: text for the frame,
+  once, and nothing goes back. In the editor `Canvas.tsx` hears its event `mm-viewsource`, prevents
+  that, and takes the lid off.
+  - An app may have it in its markup like any node, and style it: `src/examples/cam2gif.html`.
+  - One without gets it in the corner of the window, beside `<mm-graph>`, in the page and in the
+    editor. Its CSS can move or hide that; in the editor it can't be hidden.
 
 In the editor one screw takes the lid off and puts it on (`src/view/Lid.tsx`, `lidOn`). An app opens
 as its wiring; an example that has a look of its own opens with its lid on (`src/shell/router.ts`). Both

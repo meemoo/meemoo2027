@@ -12,6 +12,7 @@ import {
   panel,
   quickAdd,
   session,
+  setLid,
   viewport,
   within,
 } from '../state/view.ts';
@@ -20,7 +21,7 @@ import {PatchBay} from './PatchBay.tsx';
 import {GroupBox, GroupFrames} from './Groups.tsx';
 import {LooseEnds} from './LooseEnds.tsx';
 import {KindInside, KindNodes} from './KindInside.tsx';
-import {LidStyles} from './Lid.tsx';
+import {LidScrew, LidStyles} from './Lid.tsx';
 import {Nodes} from './Nodes.tsx';
 import {Pointers} from './People.tsx';
 import {PortPopover} from './Popover.tsx';
@@ -86,6 +87,17 @@ export function Canvas() {
     const frame = requestAnimationFrame(() => reveal(beside));
     return () => cancelAnimationFrame(frame);
   }, [beside]);
+
+  // The screw of an app, wherever it has it
+  useEffect(() => {
+    const canvas = ref.current!;
+    const takeOff = (event: Event) => {
+      event.preventDefault();
+      setLid(false);
+    };
+    canvas.addEventListener('mm-viewsource', takeOff);
+    return () => canvas.removeEventListener('mm-viewsource', takeOff);
+  }, []);
 
   useWheel(ref);
 
@@ -157,6 +169,7 @@ export function Canvas() {
         </mm-graph>
         <KindInside />
         <LidStyles />
+        {lid && <LidScrew />}
         {!lid && (
           <>
             {inList.value && <AddHere />}

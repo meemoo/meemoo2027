@@ -121,15 +121,17 @@ test('nodes that work in a worker do so in the editor too [animation-gif] [image
     app(
       node('mm-image-circle', 'dot', 0, 0, 'fill="#ff0000"'),
       node('mm-animation', 'film', 300, 0, '', 320, 480),
+      node('mm-animation-export', 'files', 300, 700, '', 320, 300),
       node('mm-image-palette', 'colors', 700, 0, '', 260, 200),
       node('mm-image-monochrome', 'dither', 1050, 0),
       wire('dot', 'image', 'film', 'push'),
+      wire('film', 'animation', 'files', 'animation'),
       wire('dot', 'image', 'colors', 'image'),
       wire('dot', 'image', 'dither', 'image')
     )
   );
-  await editor.box('film').getByRole('button', {name: 'make gif'}).click();
-  await expect(editor.box('film').locator('figure img')).toHaveJSProperty('naturalWidth', 100);
+  await editor.box('files').getByRole('button', {name: 'make gif'}).click();
+  await expect(editor.box('files').locator('figure img')).toHaveJSProperty('naturalWidth', 100);
   await expect
     .poll(() => editor.page.locator('#colors').evaluate((node: any) => node.retained('palette')?.length))
     .toBeGreaterThan(0);

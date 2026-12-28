@@ -23,7 +23,7 @@ const about: Record<string, string> = {
   'stop-motion': 'camera, a button and an animation: move, capture, repeat',
   quartet: 'four heads sing one melody in harmony',
   intro: 'Meemoo introduction by @aut0mata, 2012, with iframe modules',
-  cam2gif: 'a cat looks, a bear remembers: webcam to animated gif',
+  cam2gif: 'a creature looks, remembers, and prints: webcam to animated gif',
   kiosk: 'webcam to animated gif, for an exhibition',
   macro: 'webcam plus two titles',
   flipbook: 'paint doodles to an animated gif',

@@ -6,7 +6,7 @@ import {safeDecode} from '../util.ts';
 import {allowedAttributes, isTag} from './allowed.ts';
 import {baseName, emptyDoc, nextColor, uniqueId, wireId, type Doc, type End, type NodeDoc} from './doc.ts';
 import {putWire, tidyGroups} from './edits.ts';
-import {renew} from './old.ts';
+import {madeFiles, renew, withExports} from './old.ts';
 import {merge} from './parts.ts';
 
 interface LegacyNode {
@@ -56,6 +56,7 @@ export function fromJson(graph: LegacyGraph): Doc {
   };
 
   const ids = new Map<string, string>();
+  const animations: string[] = [];
   /** Subgraph nodes: legacy id → the relay for each of its inner i/o nodes. */
   const subgraphs = new Map<string, Map<string, string>>();
 
@@ -120,6 +121,7 @@ export function fromJson(graph: LegacyGraph): Doc {
       baseName(now.tag)
     );
     ids.set(legacyId, id);
+    if (madeFiles(element.tag)) animations.push(id);
     doc = {
       ...doc,
       nodes: [
@@ -139,6 +141,7 @@ export function fromJson(graph: LegacyGraph): Doc {
     const [from, to] = [end(source), end(target)];
     if (from && to) doc = putWire(doc, {id: wireId(doc), from, to, color: nextColor(doc)});
   }
+  doc = withExports(doc, animations);
   // It had no list: that follows the canvas until someone arranges it
   const unordered = <T extends {order: number}>(item: T): T => ({...item, order: 0});
   return tidyGroups({...doc, nodes: doc.nodes.map(unordered), groups: doc.groups.map(unordered)});

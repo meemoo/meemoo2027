@@ -39,7 +39,7 @@
   <mm-wire from="down" out="equals" to="paper" in="translateY" color="#00C2EE"></mm-wire>
   <mm-wire from="paper" out="image" to="curve" in="image" color="#DCA761"></mm-wire>
 </mm-graph>
-<mm-screw editor="https://app.meemoo.org/"></mm-screw>
+<mm-viewsource editor="https://app.meemoo.org/"></mm-viewsource>
 
 <script type="module">
 // --- elements/lib/expression.js
@@ -232,18 +232,33 @@ function coerce(type, value) {
   }
 }
 
+// Text meant as JSON that isn't: a bracket is missing, say. coerce() would
+// make something else of it.
+function isBrokenJson(type, text) {
+  if (!['array', 'json', 'data'].includes(baseType(type)) || !/^\s*[[{]/.test(text)) return false;
+  try {
+    JSON.parse(text);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 // The attribute text that coerce() reads back as the same value.
 function serialize(type, value) {
   if (value === undefined || value === null) return null;
   if (typeof value === 'object') {
-    if (baseType(type) === 'array' && value.every?.((v) => typeof v === 'number')) {
-      return value.join(', ');
+    const json = JSON.stringify(value);
+    if (baseType(type) === 'array' && Array.isArray(value)) {
+      // Easier to read, if nothing is lost: not for "red, warm" or [5]
+      const list = value.join(', ');
+      if (list && !isBrokenJson(type, list) && JSON.stringify(coerce(type, list)) === json) return list;
     }
-    return JSON.stringify(value);
+    return json;
   }
   return String(value);
 }
-return {kebab, isNumeric, baseType, coerce, serialize};
+return {kebab, isNumeric, baseType, coerce, isBrokenJson, serialize};
 })();
 
 // --- elements/mm-element.js
@@ -612,53 +627,71 @@ class MmElement extends HTMLElement {
 return {addStyles, MmElement};
 })();
 
-// --- elements/mm-screw.js
-const $mm_screw = (() => {
-const {addStyles} = $mm_element;
-// <mm-screw editor="https://app.meemoo.org/">: the screw that holds the lid of a
-// saved page. It opens the app in the editor, where its wiring shows.
+// --- elements/nodes/mm-viewsource.js
+const $mm_viewsource = (() => {
+const {MmElement} = $mm_element;
+// The screw that holds the lid of an app: view source, for everyone. In the editor it
+// takes the lid off. In a page of its own it opens the app in the editor, where its
+// wiring shows.
 //
-// Hide it with CSS: mm-screw { display: none }
+// An app may have it anywhere in its markup, and CSS says how it looks. One that has
+// none on its lid gets it by itself, at the corner of the window.
 
-
-const css = `
-mm-screw { position: fixed; right: 10px; bottom: 10px; z-index: 1000; }
-mm-screw a { display: block; border-radius: 50%; opacity: 0.8; }
-mm-screw a:is(:hover, :focus-visible) { opacity: 1; }
-mm-screw svg { display: block; width: 28px; height: 28px; padding: 2px; rotate: -20deg; transition: rotate 0.25s; }
-mm-screw a:hover svg { rotate: 25deg; }
-@media (prefers-reduced-motion: reduce) { mm-screw svg { transition: none; } }
-@media print { mm-screw { display: none; } }
-`;
 
 // The app as it was written, before its elements fill themselves
-const written = document.querySelector('mm-graph')?.outerHTML;
+const written = globalThis.document?.querySelector('mm-graph')?.outerHTML;
 
-class MmScrew extends HTMLElement {
-  connectedCallback() {
-    if (this.firstChild) return;
-    addStyles(css);
-    const editor = this.getAttribute('editor');
-    this.innerHTML = `<a target="_blank" title="take the lid off: see how this is wired" aria-label="take the lid off">
+class MmViewsource extends MmElement {
+  static info = {
+    title: 'view source',
+    author: 'meemoo',
+    description: 'a screw that takes the lid off the app, here and in its saved page',
+  };
+  // Where the editor is; a saved page says so
+  static state = {editor: {type: 'string', default: 'https://app.meemoo.org/'}};
+  static css = `
+    mm-viewsource { display: block; width: max-content; position: fixed; right: 2px; bottom: 2px; z-index: 1000; }
+    mm-graph mm-viewsource { position: static; z-index: auto; }
+    mm-viewsource a { display: block; padding: 8px; border-radius: 50%; opacity: 0.8; }
+    mm-viewsource a:is(:hover, :focus-visible) { opacity: 1; }
+    mm-viewsource svg { display: block; box-sizing: border-box; width: 28px; height: 28px; padding: 2px; rotate: -20deg; transition: rotate 0.25s; }
+    mm-viewsource a:hover svg { rotate: 25deg; }
+    @media (prefers-reduced-motion: reduce) { mm-viewsource svg { transition: none; } }
+    @media print { mm-viewsource { display: none; } }
+  `;
+
+  setup() {
+    this.link = this
+      .render(`<a data-ref="link" target="_blank" title="take the lid off: see how this is wired" aria-label="take the lid off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2e2e6" stroke="#8a8a90"/>
-      <path fill="#444" d="M10.4 5.2A1.9 1.9 0 0 1 13.6 5.2A2.9 2.9 0 0 0 17.1 7.2A1.9 1.9 0 0 1 18.7 10.0A2.9 2.9 0 0 0 18.7 14.0A1.9 1.9 0 0 1 17.1 16.8A2.9 2.9 0 0 0 13.6 18.8A1.9 1.9 0 0 1 10.4 18.8A2.9 2.9 0 0 0 6.9 16.8A1.9 1.9 0 0 1 5.3 14.0A2.9 2.9 0 0 0 5.3 10.0A1.9 1.9 0 0 1 6.9 7.2A2.9 2.9 0 0 0 10.4 5.2Z"/></svg></a>`;
-    const link = this.firstChild;
-    link.href = editor + '#page';
-    link.addEventListener('click', (event) => {
+      <path fill="#444" d="M10.4 5.2A1.9 1.9 0 0 1 13.6 5.2A2.9 2.9 0 0 0 17.1 7.2A1.9 1.9 0 0 1 18.7 10.0A2.9 2.9 0 0 0 18.7 14.0A1.9 1.9 0 0 1 17.1 16.8A2.9 2.9 0 0 0 13.6 18.8A1.9 1.9 0 0 1 10.4 18.8A2.9 2.9 0 0 0 6.9 16.8A1.9 1.9 0 0 1 5.3 14.0A2.9 2.9 0 0 0 5.3 10.0A1.9 1.9 0 0 1 6.9 7.2A2.9 2.9 0 0 0 10.4 5.2Z"/></svg></a>`).link;
+    this.link.addEventListener('click', (event) => {
       event.preventDefault();
-      const opened = window.open(link.href, '_blank');
-      // It says when it is there; only it gets the app
-      const answer = ({source, origin, data}) => {
-        if (source !== opened || origin !== new URL(editor).origin || data !== 'meemoo-ready') return;
-        window.removeEventListener('message', answer);
-        opened.postMessage({meemoo: written}, origin);
-      };
-      if (opened) window.addEventListener('message', answer);
+      // An editor around it hears this first, and says that it did it
+      const asked = new CustomEvent('mm-viewsource', {bubbles: true, cancelable: true});
+      if (this.dispatchEvent(asked)) this.open();
     });
   }
+
+  onEditor(editor) {
+    this.link.href = editor + '#page';
+  }
+
+  open() {
+    const {href} = this.link;
+    const opened = window.open(href, '_blank');
+    if (!opened) return;
+    // It says when it is there; only it gets the app
+    const answer = ({source, origin, data}) => {
+      if (source !== opened || origin !== new URL(href).origin || data !== 'meemoo-ready') return;
+      window.removeEventListener('message', answer);
+      opened.postMessage({meemoo: written}, origin);
+    };
+    window.addEventListener('message', answer);
+  }
 }
-if (!customElements.get('mm-screw')) customElements.define('mm-screw', MmScrew);
-return {};
+MmViewsource.define('mm-viewsource');
+return {MmViewsource};
 })();
 
 // --- elements/lib/ports.js

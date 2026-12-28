@@ -1,13 +1,17 @@
 <mm-graph layout="lid" data-title="Stop-motion" data-description="Move something a little, capture, and again. The last picture shines through, so you see how far it went." data-author="meemoo" data-url="stop-motion">
   <style>
 /* A table at night: the camera's screen, a red button, and a strip of film */
-body {
-  margin: 0;
+html {
   background: #14232c radial-gradient(circle at 50% 0, #2c5364, #14232c 75%) fixed;
+}
+body {
+  /* What @container measures, below */
+  container-type: inline-size;
+  margin: 0;
 }
 mm-graph {
   display: grid;
-  grid-template: 'camera film' auto 'capture film' 1fr / 1.25fr 1fr;
+  grid-template: 'camera film' auto 'capture film' auto 'capture export' 1fr / 1.25fr 1fr;
   gap: 20px 28px;
   box-sizing: border-box;
   max-width: 1020px;
@@ -19,7 +23,7 @@ mm-graph {
     system-ui,
     sans-serif;
 }
-/* The buttons of both boxes, too */
+/* The buttons of the boxes, too */
 button {
   height: auto;
   padding: 7px 13px;
@@ -124,12 +128,13 @@ input {
   object-fit: contain;
 }
 #pingpong,
-#speed,
-#export {
+#speed {
   flex: 0 0 100%;
 }
 #export {
+  grid-area: export;
   flex-flow: row wrap;
+  align-content: start;
 }
 :is(#gif, #gifs, #sheets) {
   flex: 0 0 100%;
@@ -137,20 +142,23 @@ input {
 #export figure img {
   max-width: 180px;
 }
-#film a {
+#export a {
   color: #f3cf7a;
 }
 
-@media (max-width: 700px) {
+/* Its own width decides, not that of the window: in the editor a panel may be open beside it */
+@container (max-width: 700px) {
   mm-graph {
-    grid-template: 'camera' 'capture' 'film' / 1fr;
+    grid-template: 'camera' 'capture' 'film' 'export' / 1fr;
     padding: 12px 12px 70px;
   }
 }
 </style>
   <mm-ui-button id="capture" lid label="capture" key="c" data-at="62,300" data-size="160,60"></mm-ui-button>
-  <mm-camera id="camera" lid show-onionskin="true" data-at="400,200" data-size="300,460"></mm-camera>
-  <mm-animation id="film" lid data-at="860,200" data-size="320,480"></mm-animation>
+  <mm-camera id="camera" lid show-onionskin="true" data-at="310,200" data-size="300,460"></mm-camera>
+  <mm-animation id="film" lid data-at="700,200" data-size="320,480"></mm-animation>
+  <mm-animation-export id="export" lid data-at="1110,200" data-size="240,160"></mm-animation-export>
   <mm-wire from="capture" out="bang" to="camera" in="send" color="#FF9292"></mm-wire>
   <mm-wire from="camera" out="image" to="film" in="push" color="#00C2EE"></mm-wire>
+  <mm-wire from="film" out="animation" to="export" in="animation" color="#DCA761"></mm-wire>
 </mm-graph>

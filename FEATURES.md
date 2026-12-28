@@ -5,8 +5,8 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
-| [Nodes](#nodes) | 75 | 6 | 0 | 1 |
-| [Runtime and export](#runtime-and-export) | 10 | 0 | 0 | 0 |
+| [Nodes](#nodes) | 76 | 6 | 0 | 1 |
+| [Runtime and export](#runtime-and-export) | 9 | 0 | 0 | 0 |
 | [Wires](#wires) | 7 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
 | [Groups](#groups) | 10 | 0 | 0 | 1 |
@@ -101,10 +101,10 @@ One element per node, grouped as in the library.
 | 🟡 | image<br>`image-in` | hold a canvas or get image from url | [mm-image-in.js](elements/nodes/mm-image-in.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | mapper<br>`image-mapper` | projection mapping: warp images by their corners | [mm-image-mapper.js](elements/nodes/mm-image-mapper.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
-| ✅ | animation<br>`animation` | A box of small nodes, with a box for the files in it. It takes the place of the animation of 2012, in old apps too. | [mm-animation.js](elements/nodes/mm-animation.js) [old.ts](src/model/old.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | animation<br>`animation` | A box of small nodes: frames, a player, buttons. It takes the place of the animation of 2012, in old apps too, where another box makes the files. | [mm-animation.js](elements/nodes/mm-animation.js) [old.ts](src/model/old.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | frames<br>`animation-frames` *(new)* | keeps a copy of each picture it gets, as the frames of an animation | [mm-animation-frames.js](elements/nodes/mm-animation-frames.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | player<br>`animation-player` *(new)* | plays an animation, or shows one frame of it | [mm-animation-player.js](elements/nodes/mm-animation-player.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
-| ✅ | animation export<br>`animation-export` *(new)* | makes a GIF or a spritesheet of an animation, to download | [mm-animation-export.js](elements/nodes/mm-animation-export.js) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | animation export<br>`animation-export` *(new)* | A box of its own, for any animation: a bang each to encode a GIF and a spritesheet, a button for each, and what was made to download. | [mm-animation-export.js](elements/nodes/mm-animation-export.js) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | gif<br>`animation-gif` *(new)* | makes a GIF of an animation | [mm-animation-gif.js](elements/nodes/mm-animation-gif.js) [gif.js](elements/vendor/gif.js) | [look.spec.ts](tests/editor/look.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | spritesheet<br>`animation-sheet` *(new)* | puts all frames of an animation in one picture, side by side | [mm-animation-sheet.js](elements/nodes/mm-animation-sheet.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | view layers<br>`view-layers` | Stacks the canvases of other nodes. Deprecated since 2012 in favour of image-layers. | [mm-view-layers.js](elements/nodes/mm-view-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
@@ -166,6 +166,7 @@ One element per node, grouped as in the library.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | button<br>`ui-button` | a button sends a bang, and you can attach a keyboard key | [mm-ui-button.js](elements/nodes/mm-ui-button.js) [keys.js](elements/lib/keys.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
+| ✅ | View source, anywhere<br>`viewsource` *(new)* | &lt;mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner. | [mm-viewsource.js](elements/nodes/mm-viewsource.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | hslider<br>`ui-hslider` | horizontal slider | [mm-ui-hslider.js](elements/nodes/mm-ui-hslider.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | vslider<br>`ui-vslider` | vertical slider | [mm-ui-vslider.js](elements/nodes/mm-ui-vslider.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | number<br>`ui-number` | a number box to save and send int/float | [mm-ui-number.js](elements/nodes/mm-ui-number.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
@@ -221,7 +222,6 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself, and shows what is on the lid. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | An app has its own look<br>`app-style` *(new)* | CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [standalone.ts](src/export/standalone.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
-| ✅ | The screw of a saved page<br>`page-screw` *(new)* | It opens the page's app in the editor, its lid off: view source for everyone. The app's CSS can hide it. | [mm-screw.js](elements/mm-screw.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 

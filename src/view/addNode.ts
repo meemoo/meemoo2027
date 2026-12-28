@@ -97,6 +97,7 @@ export const attrsOf = (item: LibraryItem): Attrs => (item.src ? {src: item.src}
 // First size of a new node's content, by kind. Anything can be resized.
 const sizes: Record<string, [number, number]> = {
   'mm-ui-button': [160, 50],
+  'mm-viewsource': [60, 50],
   'mm-ui-hslider': [220, 50],
   'mm-ui-vslider': [70, 200],
   'mm-ui-checkbox': [100, 40],

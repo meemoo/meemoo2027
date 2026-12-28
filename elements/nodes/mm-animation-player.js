@@ -7,8 +7,10 @@ export class MmAnimationPlayer extends MmImageElement {
     description: 'plays an animation, or shows one frame of it',
   };
   static inputs = {
-    animation: {type: 'animation', description: 'what to play, at its fps'},
-    pingpong: {type: 'boolean', description: 'loop animation back and forth', default: false},
+    animation: {
+      type: 'animation',
+      description: 'what to play, at its fps, and back and forth if it says pingpong',
+    },
     play: {type: 'bang', description: 'start the animation'},
     pause: {type: 'bang', description: 'stop at this frame'},
     prev: {type: 'bang', description: 'pause, and show the frame before'},
@@ -31,7 +33,8 @@ export class MmAnimationPlayer extends MmImageElement {
     this.scrollThroughFrames();
   }
 
-  onAnimation({width, height, frames}) {
+  onAnimation({width, height, frames, pingpong}) {
+    if (!pingpong) this.reverse = false;
     if (frames === this.frames) return;
     const hasNew = frames.at(-1) !== this.frames.at(-1);
     this.frames = frames;
@@ -43,10 +46,6 @@ export class MmAnimationPlayer extends MmImageElement {
     let index = frames.indexOf(this.shown);
     if (index < 0) index = Math.min(this.index, last);
     this.goTo(hasNew && !this.playing ? last : index);
-  }
-
-  onPingpong(pingpong) {
-    if (!pingpong) this.reverse = false;
   }
 
   onPlay() {
@@ -76,13 +75,13 @@ export class MmAnimationPlayer extends MmImageElement {
   update(time) {
     if (!this.playing) return;
     this.requestUpdate();
-    const {animation, pingpong} = this.values;
+    const {animation} = this.values;
     if (!(animation?.fps > 0) || time - this.lastStep < 1000 / animation.fps) return;
     this.lastStep = time;
     const last = this.frames.length - 1;
     let index = this.index + (this.reverse ? -1 : 1);
     if (index < 0 || index > last) {
-      if (pingpong) {
+      if (animation.pingpong) {
         this.reverse = index > last;
         index = this.reverse ? last - 1 : 1;
       } else {

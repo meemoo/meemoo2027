@@ -726,7 +726,7 @@
       "area": "nodes",
       "id": "animation",
       "title": "animation",
-      "about": "A box of small nodes, with a box for the files in it. It takes the place of the animation of 2012, in old apps too.",
+      "about": "A box of small nodes: frames, a player, buttons. It takes the place of the animation of 2012, in old apps too, where another box makes the files.",
       "status": "done",
       "since": "2012",
       "code": ["elements/nodes/mm-animation.js", "src/model/old.ts"],
@@ -752,6 +752,7 @@
       "area": "nodes",
       "id": "animation-export",
       "title": "animation export",
+      "about": "A box of its own, for any animation: a bang each to encode a GIF and a spritesheet, a button for each, and what was made to download.",
       "status": "done",
       "since": "1.0",
       "code": ["elements/nodes/mm-animation-export.js"]
@@ -960,13 +961,13 @@
       "code": ["src/model/bay.ts", "src/view/PatchBay.tsx", "src/view/geometry.ts"]
     },
     {
-      "area": "runtime",
-      "id": "page-screw",
-      "title": "The screw of a saved page",
-      "about": "It opens the page's app in the editor, its lid off: view source for everyone. The app's CSS can hide it.",
+      "area": "nodes",
+      "id": "viewsource",
+      "title": "View source, anywhere",
+      "about": "<mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner.",
       "status": "done",
       "since": "1.0",
-      "code": ["elements/mm-screw.js", "src/shell/fromPage.ts"]
+      "code": ["elements/nodes/mm-viewsource.js", "src/shell/fromPage.ts"]
     },
     {
       "area": "runtime",

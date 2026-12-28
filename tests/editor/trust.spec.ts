@@ -268,7 +268,7 @@ test('without a second origin the frame has none, and all but the camera works [
   await expect(page.getByRole('status')).toContainText('don’t work at this address');
 });
 
-test('a page that opens the editor hands over an app once, and learns nothing [trust] [page-screw]', async ({
+test('a page that opens the editor hands over an app once, and learns nothing [trust] [viewsource]', async ({
   page,
   context,
   baseURL,

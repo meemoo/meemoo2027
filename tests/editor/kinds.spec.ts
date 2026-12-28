@@ -252,7 +252,7 @@ test('boxes in boxes: one element is made of another [box-kind] [box-inside]', a
   await button(editor, 'put the lid on').click();
   await expect(page.locator('my-eye#right #dot')).toBeVisible();
   await expect(page.locator('my-eye#left')).toBeHidden();
-  await button(editor, 'take the lid off').click();
+  await editor.page.getByRole('link', {name: 'take the lid off'}).click();
   await steps(editor).first().click();
   await expect(page.locator('my-eye#left #dot')).toBeVisible();
   await expect(page.locator('my-eye#right #dot')).toBeVisible();

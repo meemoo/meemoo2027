@@ -215,6 +215,9 @@
 }
 
 /* made since, in the same colors */
+.module-icon-viewsource {
+  background: url('/img/library/viewsource.svg') 0 0 / 50px;
+}
 .module-icon-video-camera {
   background: url('/img/library/video-camera.svg') 0 0 / 50px;
 }

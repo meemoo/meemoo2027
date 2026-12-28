@@ -23,7 +23,7 @@ import {
 } from './doc.ts';
 import {tidyGroups} from './edits.ts';
 import {insideOf, kindsFor, portNames} from './kinds.ts';
-import {renew} from './old.ts';
+import {madeFiles, renew, withExports} from './old.ts';
 import {isGroup, listOf} from './order.ts';
 import {inScope, outOfScope} from './style.ts';
 
@@ -202,6 +202,7 @@ export function fromHtml(html: string): Doc {
     return id;
   };
   let order = 0;
+  const animations: string[] = [];
   const readPorts = (element: Element): GroupPort[] =>
     (element.getAttribute('data-ports') ?? '')
       .split(' ')
@@ -276,8 +277,10 @@ export function fromHtml(html: string): Doc {
           Object.fromEntries([...element.attributes].map(({name, value}) => [name, value]))
         );
         const at = doc.nodes.length;
+        const id = claim(element, baseName(tag));
+        if (madeFiles(name)) animations.push(id);
         doc.nodes.push({
-          id: claim(element, baseName(tag)),
+          id,
           tag,
           x: x ?? 200 + (at % 4) * 420,
           y: y ?? 80 + Math.floor(at / 4) * 340,
@@ -299,5 +302,5 @@ export function fromHtml(html: string): Doc {
     from: isPlugged(wire.from) && !known.has(wire.from.node) ? {x: 40, y: 40} : wire.from,
     to: isPlugged(wire.to) && !known.has(wire.to.node) ? {x: 80, y: 80} : wire.to,
   }));
-  return tidyGroups(doc);
+  return tidyGroups(withExports(doc, animations));
 }

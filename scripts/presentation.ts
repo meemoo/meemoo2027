@@ -156,12 +156,12 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   await page.context().close();
 }
 
-// Inside the animation, and the box in that; the app that is made of both
+// Inside the animation, and the box that makes files of it; the app that has both
 {
   const editor = await start('#example/stop-motion', 'meemoo-2012', {width: 1700, height: 900});
   const {page} = editor;
   await film(page, page.locator('mm-camera #start button'));
-  await page.getByRole('button', {name: 'take the lid off', exact: true}).click();
+  await page.getByRole('link', {name: 'take the lid off', exact: true}).click();
   for (let i = 0; i < 5; i++) {
     await page.locator('#capture button').click();
     await page.waitForTimeout(300);
@@ -173,13 +173,15 @@ for (const theme of ['meemoo-2012', 'mac-classic', 'windows-me', 'blender']) {
   await page.waitForTimeout(700);
   await page.keyboard.press('f');
   await page.waitForTimeout(400);
-  await shoot(page, 'animation-inside', {x: 370, y: 0, width: 960, height: 900});
+  await shoot(page, 'animation-inside', {x: 240, y: 0, width: 1230, height: 900});
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
   await page.getByRole('button', {name: 'take the lid off export', exact: true}).click();
   await page.locator('#makeGif button').click();
   await page.waitForTimeout(1500);
   await page.keyboard.press('f');
   await page.waitForTimeout(400);
-  await shoot(page, 'export-inside', {x: 0, y: 150, width: 1690, height: 600});
+  await shoot(page, 'export-inside', {x: 0, y: 0, width: 1690, height: 900});
   await page.context().close();
 }
 
@@ -247,7 +249,7 @@ for (const [name, markup] of Object.entries(demos)) {
     width: 390,
     height: 844,
   });
-  await page.getByRole('button', {name: 'take the lid off', exact: true}).click();
+  await page.getByRole('link', {name: 'take the lid off', exact: true}).click();
   await page.waitForTimeout(400);
   await shoot(page, 'phone');
 }

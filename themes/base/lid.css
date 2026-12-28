@@ -5,10 +5,16 @@
   display: contents;
 }
 .canvas.lid {
-  /* Below the tabs */
+  /* Below the tabs. What is fixed on the lid stays in here */
   top: 44px;
-  overflow: auto;
   contain: layout paint;
+}
+/* The page of the app, which scrolls */
+.lid > .world {
+  inset: 0;
+  width: auto;
+  height: auto;
+  overflow: auto;
   touch-action: auto;
   user-select: auto;
   -webkit-user-select: auto;
@@ -18,10 +24,16 @@
   background: #fff;
   font: medium serif;
 }
-.lid .world,
+/* Always a way in, also where the app hides it in its page */
+.lid > .world mm-viewsource {
+  display: block !important;
+}
 .node.bare,
 .node.bare :is(.node-content, .node-host) {
   display: contents;
+  /* From the app, whatever a theme gives its nodes */
+  font: inherit !important;
+  color: inherit !important;
 }
 :is(.lid, .closed) mm-group,
 .node.bare .node-host > * {
@@ -370,14 +382,6 @@ mm-group.closed > :not([lid]),
 /* Beside an open panel; on a phone the panel covers it */
 #app:has(> .panel.open) > .of-window {
   right: var(--panel, 0);
-}
-.screw.of-window {
-  color: #444;
-  height: 44px;
-  margin: 0 8px 6px 0;
-  padding: 0 10px;
-  background: #fffc;
-  border-radius: 22px;
 }
 .screw-hole.of-window {
   width: 62px;

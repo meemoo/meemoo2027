@@ -84,7 +84,7 @@
     <tr><td>Preact and signals, no jQuery</td><td>No jQuery, jQuery UI, Backbone or Underscore left.</td></tr>
     <tr><td>Features cataloged and mapped</td><td><code>features.json</code>, checked against code and tests.</td></tr>
     <tr><td>Four themes for the editor</td><td>Meemoo 2012, Mac Classic, Windows Me, Blender Nodes.</td></tr>
-    <tr><td>Basic Playwright suite</td><td>298 tests, 200 of them also against the built site.</td></tr>
+    <tr><td>Basic Playwright suite</td><td>307 tests, 209 of them also against the built site.</td></tr>
   </table>
 </div></article></section>
 
@@ -153,18 +153,18 @@ camera.addEventListener('image', …);</pre>
   <p style="margin-top:12px">The old camera was one module with buttons, a menu, a crop and an onion skin in it. The one in the library is a box of 13 small nodes. An app only says <code>&lt;mm-camera&gt;</code>. Take the lid off to look and to try; “make variation” turns this one into <code>&lt;my-camera&gt;</code>, yours to change.</p>
 </div></article></section>
 
-<section class="slide"><article class="node"><header>the animation, a box with a box in it</header><div class="two">
-  <figure><img src="shots/animation-inside.webp" alt="The inside of the animation: frames, a player, buttons, a speed slider, and a closed box for the export"><figcaption><code>&lt;mm-animation&gt;</code>: frames keep the pictures, a player shows one of them. The buttons and the slider are those everybody uses.</figcaption></figure>
-  <figure><img src="shots/export-inside.webp" alt="The inside of the export: two buttons, a GIF encoder, a spritesheet and two download lists"><figcaption>The export in it, with its lid off too: <code>&lt;mm-animation-export&gt;</code>. Under the lid of the GIF encoder is code.</figcaption>
+<section class="slide"><article class="node"><header>the animation, and a box that makes files of it</header><div class="two">
+  <figure><img src="shots/animation-inside.webp" alt="The inside of the animation: frames, a player, buttons and a speed slider"><figcaption><code>&lt;mm-animation&gt;</code>: frames keep the pictures, a player shows one of them. The buttons and the slider are those everybody uses.</figcaption></figure>
+  <figure><img src="shots/export-inside.webp" alt="The inside of the export: two buttons, a GIF encoder, a spritesheet and two download lists"><figcaption><code>&lt;mm-animation-export&gt;</code>: an animation goes in, a GIF or a spritesheet comes out. Under the lid of the GIF encoder is code.</figcaption>
     <p style="margin-top:28px">One rule at every level: a lid, and under it wiring or code. Any of these parts can be used by itself.</p>
   </figure>
 </div></article></section>
 
-<section class="slide"><article class="node"><header>stop-motion: three boxes, two wires</header><div class="two wide-left">
+<section class="slide"><article class="node"><header>stop-motion: four boxes, three wires</header><div class="two wide-left">
   <figure><iframe src="live/stop-motion.html" width="100%" height="540" allow="camera" title="The stop-motion app, running"></iframe><figcaption>The saved page, running. Move something a little, capture, and again. Without a camera, choose images.</figcaption></figure>
   <div>
-    <img src="shots/stop-motion-wiring.webp" alt="The wiring: a capture button, the camera and the animation">
-    <p style="margin-top:14px">A button, <code>&lt;mm-camera&gt;</code> and <code>&lt;mm-animation&gt;</code>. The app’s own CSS makes a screen, a red button and a strip of film of them, and leaves out the buttons it doesn’t need.</p>
+    <img src="shots/stop-motion-wiring.webp" alt="The wiring: a capture button, the camera, the animation and its export">
+    <p style="margin-top:14px">A button, <code>&lt;mm-camera&gt;</code>, <code>&lt;mm-animation&gt;</code> and <code>&lt;mm-animation-export&gt;</code>. The app’s own CSS makes a screen, a red button and a strip of film of them, and leaves out the buttons it doesn’t need.</p>
   </div>
 </div></article></section>
 
