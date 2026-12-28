@@ -25,3 +25,5 @@ Rules that keep the design intact:
    `src/shell/`, on another origin, and the editor reaches them only through
    `src/bridge.ts`. Never trust a message there, and never add one that reads something
    private. `tests/editor/trust.spec.ts` attacks this; add to it when you add a way out.
+   A new page that runs apps starts with `runsApps()` of `src/origins.ts`, as `embed.html`
+   does: every file is served beside the login too. `tests/embed/` attacks that one.

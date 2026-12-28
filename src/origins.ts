@@ -13,6 +13,12 @@ if (VITE_SHELL_ORIGIN && VITE_RUN_ORIGIN) pairs[VITE_SHELL_ORIGIN] = VITE_RUN_OR
 
 /** Where apps run, for a shell at `shell`. */
 export const runOriginOf = (shell: string): string | undefined => pairs[shell];
+/**
+ * Whether code of an app may run at an origin: one that is there for that, or none at all.
+ * Anywhere else the shell may be, with the login and the saved apps.
+ */
+export const runsApps = (origin: string): boolean =>
+  origin === 'null' || Object.values(pairs).includes(origin);
 /** The shell that belongs to an origin where apps run. */
 export const shellOriginOf = (run: string): string | undefined =>
   Object.keys(pairs).find((shell) => pairs[shell] === run);

@@ -26,7 +26,7 @@
     "check": "prettier --check . --log-level warn && tsc && node scripts/check-elements.ts && node scripts/features.ts --check",
     "features": "node scripts/features.ts",
     "test": "playwright test",
-    "test:build": "BUILD=1 playwright test editor",
+    "test:build": "BUILD=1 playwright test editor embed",
     "format": "prettier --write . --log-level warn"
   },
   "dependencies": {

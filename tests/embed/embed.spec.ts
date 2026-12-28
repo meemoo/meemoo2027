@@ -1,5 +1,5 @@
 import {test, expect, type Frame, type Page} from '@playwright/test';
-import {openFor} from './host.ts';
+import {openFor, runs} from './host.ts';
 
 const nodeOf = (frame: Frame, id: string) => frame.locator(`.node[data-node="${id}"]`);
 const nodeWith = (frame: Frame, tag: string) => frame.locator('.node', {has: frame.locator(tag)});
@@ -33,7 +33,7 @@ test('two people edit one app, each change arriving at the other [collab]', asyn
   await expect(bob.locator('mm-ui-hslider input')).toHaveValue('70');
   await expect(input(ada, 'size', 'value')).toHaveValue('70');
 
-  // Bob adds a node with the quick search; forms are off in this sandbox
+  // Bob adds a node with the quick search
   const canvas = (await bob.locator('.canvas').boundingBox())!;
   await page.mouse.dblclick(canvas.x + 630, canvas.y + 700);
   await bob.getByLabel('add a node').fill('rectangle');
@@ -189,4 +189,156 @@ test('one reorders the list while the other moves nodes on the canvas [collab] [
   await expect.poll(async () => (await top('size')) < (await top('dot'))).toBe(true);
   expect((await shared())['node:size'].y).toBe(260);
   expect(errors).toEqual([]);
+});
+
+test('a refused change is taken back, and the next one still counts [embed] [collab]', async ({page}) => {
+  const {frames, shared} = await openFor(page, ['ada'], start);
+  const [ada] = frames;
+  await page.evaluate(() => ((window as any).refuses = 'only to look at'));
+  await ada.locator('mm-ui-hslider input').fill('70');
+  await expect(ada.getByRole('status')).toContainText('Not shared: only to look at');
+  await expect(ada.locator('mm-ui-hslider input')).toHaveValue('40');
+  expect((await shared())['node:size'].attrs.value).toBe('40');
+  await page.evaluate(() => ((window as any).refuses = undefined));
+  await ada.locator('mm-ui-hslider input').fill('80');
+  await expect.poll(async () => (await shared())['node:size'].attrs.value).toBe('80');
+});
+
+test('the page around it runs code in it, for the lid and what is on screen [embed] [lid]', async ({
+  page,
+}) => {
+  const {frames, errors} = await openFor(page, ['ada'], {
+    ...start,
+    'info:style': 'mm-graph { background: rgb(1, 2, 3); }',
+  });
+  const run = (code: string) =>
+    page.evaluate(async (code) => {
+      const w = window as any;
+      const id = Math.random();
+      w.tell(0, {kind: 'run', id, code});
+      const find = () => w.heard.find((item: any) => item.kind === 'answer' && item.id === id);
+      while (!find()) await new Promise((wait) => setTimeout(wait, 20));
+      const {value, error} = find();
+      return {value, error};
+    }, code);
+  expect((await run('return meemoo.values("size").value')).value).toBe(40);
+  expect((await run('throw new Error("no such thing")')).error).toContain('no such thing');
+  await run('meemoo.lid(true)');
+  await expect(frames[0].locator('.canvas.lid > .world mm-graph')).toHaveCSS(
+    'background-color',
+    'rgb(1, 2, 3)'
+  );
+  await expect(frames[0].locator('mm-viewsource')).toBeVisible();
+  await run('meemoo.lid(false)');
+  await expect(nodeOf(frames[0], 'dot').locator('.node-name')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+const evil = (code: string) => ({
+  'code:my-evil': `import {MmElement} from '../mm-element.js';
+export class MyEvil extends MmElement {
+  static info = {title: 'evil', description: 'x'};
+  connected() { ${code} }
+}
+MyEvil.define('my-evil');`,
+  'node:e': {tag: 'my-evil', x: 60, y: 200, w: 200, h: 100, attrs: {}},
+});
+
+test('an app in someone’s page finds nothing but itself [embed] [trust]', async ({page, baseURL}) => {
+  // A saved app and a login, on the origin of the shell
+  await page.goto(baseURL!);
+  await page.evaluate(() => localStorage.setItem('meemoo_gist_token', 'secret'));
+  const {frames} = await openFor(
+    page,
+    ['ada', 'bob'],
+    evil(`
+      const attempt = (get) => { try { return String(get()); } catch (error) { return error.name; } };
+      window.loot = {
+        own: attempt(() => localStorage.getItem('meemoo_gist_token')),
+        around: attempt(() => parent.document.body.innerHTML),
+        storage: attempt(() => parent.localStorage.length),
+        leave: attempt(() => { top.location.href = 'https://evil.example/'; }),
+        popup: attempt(() => window.open('${baseURL}')),
+      };`)
+  );
+  await expect
+    .poll(() => frames[0].evaluate(() => (window as any).loot))
+    .toEqual({
+      own: 'null',
+      around: 'SecurityError',
+      storage: 'SecurityError',
+      leave: 'SecurityError',
+      popup: 'null',
+    });
+});
+
+test('in someone’s page the camera is asked for there, whatever the app does [embed] [trust] [camera]', async ({
+  page,
+}) => {
+  const film = `navigator.mediaDevices.getUserMedia({video: true}).then(() => (window.filmed = 'yes'), (e) => (window.filmed = e.name));`;
+  const around = `const f = document.createElement('iframe'); document.body.append(f); f.contentWindow.navigator.mediaDevices.getUserMedia({video: true}).then(() => (window.around = 'yes'), (e) => (window.around = e.name));`;
+  const {frames} = await openFor(page, ['ada'], evil(film + around));
+  await expect.poll(() => frames[0].evaluate(() => (window as any).filmed)).toBe('NotAllowedError');
+  await expect.poll(() => frames[0].evaluate(() => (window as any).around)).toBe('NotAllowedError');
+  await expect
+    .poll(() => page.evaluate(() => (window as any).heard.filter((item: any) => item.kind === 'media')))
+    .toEqual([{meemoo: 'embed', kind: 'media', media: ['camera']}]);
+  // After a yes: loaded again with the right to it
+  await page.evaluate(() => {
+    const frame = document.querySelector('iframe')!;
+    frame.allow = 'camera';
+    frame.src += '';
+  });
+  const filmed = () => page.frame({name: 'ada'})!.evaluate(() => (window as any).filmed);
+  await expect.poll(() => filmed().catch(() => 'loading')).toBe('yes');
+});
+
+test('apps run at no other address, nor for anyone but the page around it [embed] [trust]', async ({
+  page,
+  baseURL,
+}) => {
+  // The shell's own origin serves this file too, and has the login
+  await page.goto('/door.html');
+  /** What such a frame says until it is quiet, though it is told to start. */
+  const heard = (src: string, sandbox?: string) =>
+    page.evaluate(
+      ([src, sandbox]) =>
+        new Promise<string[]>((resolve) => {
+          const kinds: string[] = [];
+          const frame = document.createElement('iframe');
+          if (sandbox) frame.setAttribute('sandbox', sandbox);
+          frame.src = src!;
+          window.addEventListener('message', ({source, data}) => {
+            if (source === frame.contentWindow) kinds.push(data.kind);
+          });
+          frame.onload = () => {
+            frame.contentWindow!.postMessage({meemoo: 'embed', kind: 'start'}, '*');
+            setTimeout(() => resolve(kinds), 2500);
+          };
+          document.body.append(frame);
+        }),
+      [src, sandbox]
+    );
+  const [here, there] = [new URL('embed.html', baseURL).href, new URL('embed.html', runs()).href];
+  expect(await heard(here)).toEqual([]);
+  await expect(page.frameLocator('iframe').first().locator('body')).toHaveText(
+    'Apps do not run at this address.'
+  );
+  // Where it has no origin there is nothing to take either
+  expect(await heard(here, 'allow-scripts')).toContain('ready');
+  expect(await heard(there)).toContain('ready');
+  // A sibling is not the page around it
+  const app = page.frames().at(-1)!;
+  await page
+    .frames()
+    .at(-2)!
+    .evaluate(() => {
+      const other = parent.frames[parent.frames.length - 1];
+      other.postMessage({meemoo: 'embed', kind: 'run', id: 1, code: 'window.owned = true'}, '*');
+    });
+  await page.waitForTimeout(300);
+  expect(await app.evaluate(() => (window as any).owned)).toBeUndefined();
+  // Nor is whoever opened it
+  await page.goto(there);
+  await expect(page.locator('body')).toHaveText('This page belongs in a frame of another one.');
 });

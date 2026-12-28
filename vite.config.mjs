@@ -25,6 +25,6 @@ export default defineConfig({
   cacheDir: `node_modules/.vite${process.env.PORT ? `-${process.env.PORT}` : ''}`,
   build: {
     target: 'es2022',
-    rolldownOptions: {input: {index: 'index.html', run: 'run.html', door: 'door.html'}},
+    rolldownOptions: {input: {index: 'index.html', run: 'run.html', door: 'door.html', embed: 'embed.html'}},
   },
 });

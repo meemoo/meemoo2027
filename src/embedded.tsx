@@ -13,7 +13,7 @@ import {openText} from './model/open.ts';
 import {elementOf} from './runtime/elements.ts';
 import {problems} from './runtime/own.ts';
 import {doc, edit} from './state/document.ts';
-import {panel, selection} from './state/view.ts';
+import {panel, selection, setLid} from './state/view.ts';
 import {mayReplace, openApp} from './storage/apps.ts';
 
 export function start(state: SharedState, presence?: Presence) {
@@ -38,6 +38,8 @@ export function start(state: SharedState, presence?: Presence) {
     /** Replaces the app, for everyone. */
     open: (html: string) => edit(() => openText(html)),
     tidy: () => tidy(),
+    /** Shows the app as it looks, or how it is wired. */
+    lid: (on: boolean) => setLid(on),
     selected: () => [...selection.peek()],
     /** The values a node has now, as this person sees them; images as their size. */
     values: (id: string) =>

@@ -1,17 +1,21 @@
-// A stand-in for whoever embeds the editor: one small server for all frames of a
-// page, each with a person of its own (page.ts).
-import {expect, type Frame, type Page} from '@playwright/test';
+// A page that has the editor in frames, as someone else's would, by docs/embedding.md:
+// one small server for all of them, each with a person of its own.
+import {expect, test, type Frame, type Page} from '@playwright/test';
 
-/** Runs in the page around the frames: applies changes in the order they arrive. */
-function server(initial: any) {
+/** Runs in that page: applies changes in the order they arrive. */
+function server(initial: any, home: string) {
   const w = window as any;
   w.shared = initial;
+  w.revision = 0;
   w.sent = [];
+  w.heard = [];
   w.latency = 20;
   const frames = () => [...document.querySelectorAll('iframe')];
   const values = new Map<HTMLIFrameElement, unknown>();
+  /** Only what is on the origin of the editor gets an answer. */
   const tell = (frame: HTMLIFrameElement, message: any) =>
-    setTimeout(() => frame.contentWindow?.postMessage(message, '*'), w.latency);
+    setTimeout(() => frame.contentWindow?.postMessage({meemoo: 'embed', ...message}, home), w.latency);
+  w.tell = (index: number, message: any) => tell(frames()[index], message);
   const tellPeople = () =>
     frames().forEach((frame) =>
       tell(frame, {
@@ -19,14 +23,15 @@ function server(initial: any) {
         people: frames().map((other) => ({
           frame: other.name,
           name: other.title,
-          person: other.name,
           me: other === frame,
-          since: 0,
           visible: true,
           value: values.get(other) ?? null,
         })),
       })
     );
+  const tellState = () => {
+    for (const frame of frames()) tell(frame, {kind: 'state', value: w.shared, revision: w.revision});
+  };
   const apply = (ops: any[]) => {
     const next = JSON.parse(JSON.stringify(w.shared));
     for (const {path, value} of ops) {
@@ -41,34 +46,42 @@ function server(initial: any) {
   /** As a change from outside any editor: a script, an agent. */
   w.changeState = (ops: any[]) => {
     w.shared = apply(ops);
-    for (const frame of frames()) tell(frame, {kind: 'state', value: w.shared});
+    w.revision += 1;
+    tellState();
   };
-  addEventListener('message', ({data, source}) => {
+  addEventListener('message', ({data, source, origin}) => {
     const from = frames().find((frame) => frame.contentWindow === source);
-    if (!from) return;
+    if (!from || origin !== home || data?.meemoo !== 'embed') return;
+    w.heard.push(data);
     if (data.kind === 'ready') {
-      tell(from, {kind: 'state', value: w.shared});
+      tell(from, {
+        kind: 'start',
+        note: {title: 'Ask for changes', hint: 'Add a slider for the speed…'},
+        media: from.allow.includes('camera') ? ['camera'] : [],
+      });
+      tell(from, {kind: 'state', value: w.shared, revision: w.revision});
       tellPeople();
     }
     if (data.kind === 'change') {
-      const next = apply(data.ops);
-      const error =
-        JSON.stringify(next).length > 1024 * 1024 ? 'The state would be larger than 1 MiB.' : undefined;
-      if (!error) w.shared = next;
-      tell(from, {kind: 'state', value: w.shared, done: data.id, error});
-      if (!error)
-        for (const frame of frames()) if (frame !== from) tell(frame, {kind: 'state', value: w.shared});
+      if (w.refuses) return tell(from, {kind: 'done', id: data.id, error: w.refuses});
+      w.shared = apply(data.ops);
+      w.revision += 1;
+      tellState();
+      tell(from, {kind: 'done', id: data.id, revision: w.revision});
     }
     if (data.kind === 'presence') {
       values.set(from, data.value);
       tellPeople();
     }
-    if (data.kind === 'send') {
-      w.sent.push(data.value);
-      tell(from, {kind: 'sent', id: data.id});
+    if (data.kind === 'note') {
+      w.sent.push({note: data.note, selected: data.selected});
+      tell(from, {kind: 'done', id: data.id});
     }
   });
 }
+
+/** Where apps run, of the server under test: see src/origins.ts. */
+export const runs = () => new URL(test.info().project.use.baseURL!.replace('localhost', '127.0.0.1'));
 
 /** Opens one app for these people side by side. */
 export async function openFor(page: Page, names: string[], state: object = {}) {
@@ -77,17 +90,31 @@ export async function openFor(page: Page, names: string[], state: object = {}) {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.route('**/together', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      // __name is what esbuild leaves around functions sent to a page
-      body: `<!doctype html><meta charset="utf-8"><style>body{margin:0;display:flex;height:100vh}iframe{flex:1;border:0;border-right:2px solid #000}</style>
-        <script>globalThis.__name ??= (f) => f; (${server})(${JSON.stringify(state)});</script>
-        ${names.map((name) => `<iframe name="${name}" title="${name}" src="/tests/embed/page.html"></iframe>`).join('')}`,
-    })
-  );
   await page.setViewportSize({width: 900 * names.length, height: 800});
-  await page.goto('/together');
+  // An empty page of the server itself: Chrome lets one that a test makes up not load what is on this machine
+  await page.goto('/door.html');
+  await page.evaluate(
+    `globalThis.__name ??= (f) => f; (${server})(${JSON.stringify(state)}, '${runs().origin}')`
+  );
+  await page.evaluate(
+    ([src, names]) => {
+      document.body.replaceChildren(
+        ...(names as string[]).map((name) => {
+          const frame = document.createElement('iframe');
+          Object.assign(frame, {name, title: name, src});
+          frame.setAttribute(
+            'sandbox',
+            'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads'
+          );
+          frame.style.cssText = 'flex:1;border:0;border-right:2px solid #000';
+          return frame;
+        })
+      );
+      document.body.style.cssText =
+        'margin:0;display:flex;flex-flow:row;align-items:stretch;width:100vw;height:100vh;background:none';
+    },
+    [new URL('embed.html', runs()).href, names] as const
+  );
   const frames: Frame[] = [];
   for (const name of names) {
     await expect.poll(() => page.frame({name})?.locator('.canvas').count()).toBe(1);

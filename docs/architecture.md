@@ -273,6 +273,11 @@ their saved apps. So they never meet: apps run on an origin of their own.
   one window could open a second one and reach the app in there: same origin.
 - **`src/origins.ts`** pairs the two origins. Elsewhere the frame has no origin at all:
   just as safe, but browsers then refuse it the camera.
+- **In someone else's page** (`embed.html`, `src/embedPage.ts`, `src/around.ts`) the same holds,
+  with that page as the shell. Any page may frame it, and what it sends runs there; it can do no
+  more with that than with a link to an app. So the page starts only on an origin where apps
+  run, or on none: both names serve the file, and beside the login it says no. It hears only
+  the page around it, and never one that opened it.
 - `src/model/allowed.ts` still filters handlers and forms from markup, for shared
   documents and for whoever reads the HTML.
 

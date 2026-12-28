@@ -84,7 +84,7 @@ One element per node, grouped as in the library.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | camera<br>`camera` | A box of small nodes. It takes the place of the cam of 2012, in old apps too. | [mm-camera.js](elements/nodes/mm-camera.js) [old.ts](src/model/old.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | camera<br>`camera` | A box of small nodes. It takes the place of the cam of 2012, in old apps too. | [mm-camera.js](elements/nodes/mm-camera.js) [old.ts](src/model/old.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | paint<br>`image-paint` | paint on, trace, or cut out an image | [mm-image-paint.js](elements/nodes/mm-image-paint.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | 🟡 | transform<br>`image-transform` | scale, translate, and/or rotate image | [mm-image-transform.js](elements/nodes/mm-image-transform.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | fit<br>`image-fit` | scale and crop an image to fit the given size | [mm-image-fit.js](elements/nodes/mm-image-fit.js) | [camera.spec.ts](tests/elements/camera.spec.ts) [draw.spec.ts](tests/elements/draw.spec.ts) |
@@ -293,7 +293,7 @@ Adding, moving, selecting and undoing.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Lid on, lid off<br>`lid` *(new)* | One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own. | [Lid.tsx](src/view/Lid.tsx) [Nodes.tsx](src/view/Nodes.tsx) [style.ts](src/model/style.ts) [mm-graph.js](elements/mm-graph.js) [lid.css](themes/base/lid.css) | [animation.spec.ts](tests/editor/animation.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Lid on, lid off<br>`lid` *(new)* | One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own. | [Lid.tsx](src/view/Lid.tsx) [Nodes.tsx](src/view/Nodes.tsx) [style.ts](src/model/style.ts) [mm-graph.js](elements/mm-graph.js) [lid.css](themes/base/lid.css) | [animation.spec.ts](tests/editor/animation.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Take the lid off a box<br>`box-open` *(new)* | Closed, a group shows its lid, working. Its screw opens it where it stands; the empty hole closes it. The mark beside a screw says what is inside: wiring, or code. | [Screw.tsx](src/view/Screw.tsx) [Groups.tsx](src/view/Groups.tsx) [Nodes.tsx](src/view/Nodes.tsx) [NodeBox.tsx](src/view/NodeBox.tsx) | [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | Go into a box<br>`box-inside` *(new)* | The window becomes that box, with its ports at the sides. A path and Escape lead back. | [view.ts](src/state/view.ts) [camera.ts](src/view/camera.ts) [Lid.tsx](src/view/Lid.tsx) [PatchBay.tsx](src/view/PatchBay.tsx) | [animation.spec.ts](tests/editor/animation.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | Add from the library<br>`node-add` | By click, drag, search or address. | [LibraryPanel.tsx](src/panels/LibraryPanel.tsx) [library.ts](src/runtime/library.ts) [library.data.ts](src/runtime/library.data.ts) [addNode.ts](src/view/addNode.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
@@ -331,7 +331,7 @@ Saving, opening and sharing.
 | ➖ | Install as a web app<br>`webapp-install` | Dropped: iframework.webapp was for the Firefox OS marketplace, and the appcache line was commented out. |  |  |
 | ➖ | Usage analytics<br>`analytics` | Dropped: already a commented-out stub in 2012. |  |  |
 | ➖ | "You need a modern browser"<br>`browser-check` | Dropped: the postMessage clone test with "Try anyway?"; only &lt;noscript> remains. |  |  |
-| 🟡 | Apps run on another origin<br>`trust` *(new)* | Away from the login and saved apps, each in a frame of its own; the camera is allowed per app, while it runs on. | [bridge.ts](src/bridge.ts) [frame.ts](src/shell/frame.ts) [answers.ts](src/shell/answers.ts) [door.ts](src/door.ts) [media.ts](src/media.ts) [origins.ts](src/origins.ts) [allowed.ts](src/model/allowed.ts) | [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| 🟡 | Apps run on another origin<br>`trust` *(new)* | Away from the login and saved apps, each in a frame of its own; the camera is allowed per app, while it runs on. | [bridge.ts](src/bridge.ts) [frame.ts](src/shell/frame.ts) [answers.ts](src/shell/answers.ts) [door.ts](src/door.ts) [media.ts](src/media.ts) [origins.ts](src/origins.ts) [allowed.ts](src/model/allowed.ts) | [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 
 ## Images
 
@@ -375,7 +375,7 @@ One app, edited by several people, inside a page of someone else's.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Embed the editor<br>`embed` *(new)* | One call puts it in another page, which brings the shared document and says what is allowed. | [embed.ts](src/embed.ts) [embedded.tsx](src/embedded.tsx) [host.ts](src/host.ts) | [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Embed the editor<br>`embed` *(new)* | In a frame, or in a build of your own. The page around it brings the shared document and says what is allowed. | [embed.ts](src/embed.ts) [embedded.tsx](src/embedded.tsx) [embedPage.ts](src/embedPage.ts) [around.ts](src/around.ts) [host.ts](src/host.ts) | [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Shared document<br>`collab` *(new)* | Changes merge field by field; undo takes back only your own. | [share.ts](src/collab/share.ts) [state.ts](src/collab/state.ts) [patch.ts](src/model/patch.ts) | [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Pointers and selections of others<br>`presence` *(new)* |  | [people.ts](src/collab/people.ts) [People.tsx](src/view/People.tsx) | [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Write to someone outside<br>`embed-note` *(new)* | A note with the selected nodes, sent to whoever embeds the editor: an agent, for example. | [SharedAppPanel.tsx](src/panels/SharedAppPanel.tsx) | [embed.spec.ts](tests/embed/embed.spec.ts) |

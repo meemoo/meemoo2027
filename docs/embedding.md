@@ -1,7 +1,60 @@
 # Embedding the editor
 
-`src/embed.ts` puts the editor in a page of yours, for people who edit one app
-together. You bring the shared document; nothing of Meemoo's shell is needed.
+The editor in a page of yours, for people who edit one app together. You bring the
+shared document; nothing of Meemoo's shell is needed. There are two ways:
+
+- **In a frame:** `https://run2027.meemoo.org/embed.html`, or that file of a build you host. Your
+  page talks to it by messages. Nothing to build.
+- **In a build of your own:** `src/embed.ts`, which that page uses too.
+
+## In a frame
+
+Give the frame the rights you want apps to have, and no more. Put it in a shadow root if there
+may be two on a page: all of them are on one origin, and can reach each other through
+`window.frames`.
+
+```html
+<iframe
+  src="https://run2027.meemoo.org/embed.html"
+  sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"
+  allow="fullscreen; clipboard-write; autoplay"
+></iframe>
+```
+
+Every message, both ways, is an object with `meemoo: 'embed'` and a `kind`. The types are in
+`src/around.ts`, and `tests/embed/host.ts` is a small page that does all of it.
+
+| The frame says | With                 | Your page                                                                           |
+| -------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| `ready`        | `version` (now 1)    | answers with `start`, `state` and `people`. It comes again if the frame loads again |
+| `change`       | `id`, `ops`          | applies all `ops` or none, and answers with `done`                                  |
+| `presence`     | `value`              | passes it to the others, in `people`                                                |
+| `note`         | `id, note, selected` | takes it to whoever that is for, and answers with `done`                            |
+| `media`        | `media`              | asks the person, see below                                                          |
+| `answer`       | `id, value, error`   | has what `run` came to                                                              |
+
+| Your page says | With                    |                                                                                                                                                      |
+| -------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`        | `media`, `note`, `can`  | once, all optional: what the app may use already; `{title, hint}` of a box to write to you; `{popUp, download, showPages}`, what your sandbox allows |
+| `state`        | `value`, `revision`     | the whole document, now and after every change. `revision` goes up with each                                                                         |
+| `done`         | `id, revision`, `error` | of a change, the first `revision` that has it. With an `error` it is taken back                                                                      |
+| `people`       | `people`                | everyone here: `{frame, name, me, visible, value}`                                                                                                   |
+| `run`          | `id`, `code`            | the body of an async function that runs in there, with `meemoo` as [below](#for-scripts)                                                             |
+
+An op is `{path: ['node:dot', 'attrs', 'fill'], value: 'gold'}`, or without a `value` removes what is
+there. If something on the way to it is gone, refuse the change.
+
+- **Take every message as a stranger's.** The code of an app runs in there, and can send all of
+  these. Check `event.source` and `event.origin`, check what is in it, and give your messages that
+  origin as their target: an app can lead its frame elsewhere.
+- **The camera and microphone:** a browser remembers a yes for a whole site, so ask for each app
+  yourself. After a yes load the frame again with `allow="camera"` and say so in `start`.
+- **It may not load.** No `ready` means that there is no editor.
+- **Hosting it yourself:** it only runs on an origin where apps run, those in `src/origins.ts` (for
+  yours: `VITE_SHELL_ORIGIN` and `VITE_RUN_ORIGIN` in `.env.local`), or in a sandbox without
+  `allow-same-origin`, and then without a camera.
+
+## In a build of your own
 
 ```ts
 import {embed} from 'meemoo2027/src/embed.ts';
@@ -15,14 +68,12 @@ const editor = await embed({
 });
 ```
 
-Only `state` is required. The types in `src/embed.ts` say the rest, and
-`tests/embed/page.ts` is a small page that does it.
+Only `state` is required. The types in `src/embed.ts` say the rest.
 
 - **An app holds code.** Give the page an origin of its own, with nothing else on it, and
   put it in a frame. Say in `can` what the frame's sandbox allows.
-- **The camera and microphone:** a browser remembers a yes for your whole origin. With
-  `media`, an app that wants them calls `request`; ask someone, then load the page again
-  with the answer in `allowed`.
+- **The camera and microphone:** with `media`, an app that wants them calls `request`; ask
+  someone, then load the page again with the answer in `allowed`.
 - **It fills the page**, and there is one editor per page.
 - **The build:** Meemoo's `vite.config.mjs` with an input of your own, and `public/` as the
   `publicDir`. Nodes, the code editor and the layout load when first used.
@@ -53,6 +104,10 @@ never meet. Anything that keeps such an object equal for everyone will do.
 
 - `lid: false` keeps something off the lid of its group or the app: it runs out of sight. A
   `style` is CSS for the lid of that group.
+- On the lid things are a column in list order until that CSS says otherwise: "Lids" in
+  `architecture.md`. `src/examples/quartet.html` and `stop-motion.html` have one.
+- An app shows a screw at a corner of its lid, which takes that off. With a node `mm-viewsource`
+  on the lid it is there instead, for your CSS to place.
 - A group with a `kind`, a tag like `my-camera`, defines that element and doesn't show itself. Nodes
   with that tag are uses of it; its `ports`, by `label` or `port`, are theirs. Ids of what is in it
   start with the tag: `node:my-camera/start`.
@@ -68,5 +123,5 @@ never meet. Anything that keeps such an object equal for everyone will do.
 ## For scripts
 
 What `embed` answers tells what is on this person's screen: `values(id)`,
-`picture(id)` (a data: URL), `problems()`, `selected()`, `html()`, `await page()` (the
+`lid(true)` (the app as it looks; `false` for its wiring), `picture(id)` (a data: URL), `problems()`, `selected()`, `html()`, `await page()` (the
 stand-alone page), `await tidy()` and `open(html)`, both for everyone.

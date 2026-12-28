@@ -1665,10 +1665,10 @@
       "id": "embed",
       "area": "together",
       "title": "Embed the editor",
-      "about": "One call puts it in another page, which brings the shared document and says what is allowed.",
+      "about": "In a frame, or in a build of your own. The page around it brings the shared document and says what is allowed.",
       "status": "done",
       "since": "1.0",
-      "code": ["src/embed.ts", "src/embedded.tsx", "src/host.ts"],
+      "code": ["src/embed.ts", "src/embedded.tsx", "src/embedPage.ts", "src/around.ts", "src/host.ts"],
       "todo": [
         "No exchange of live values between people: a button pressed or a camera started is only in one’s own copy",
         "Text in a code file is last-one-wins: merge edits by character"
