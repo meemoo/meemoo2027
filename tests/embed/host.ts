@@ -99,5 +99,7 @@ export async function openFor(page: Page, names: string[], state: object = {}) {
     if (hasNodes) await expect(frame.locator('mm-graph .node-host > *').first()).toBeAttached();
     await expect(frame.locator('mm-graph :not(:defined)')).toHaveCount(0);
   }
+  // And the view: it is fitted once more, 350 ms after an app opens
+  await page.waitForTimeout(600);
   return {frames, errors, shared: () => page.evaluate(() => (window as any).shared)};
 }

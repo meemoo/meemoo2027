@@ -3,33 +3,33 @@ import {effect} from '@preact/signals';
 import '../themes/index.css';
 import './keys.ts';
 import {App} from './App.tsx';
-import type {Media, Start} from './bridge.ts';
-import {embedImages} from './export/embed.ts';
-import {toHtml} from './model/html.ts';
+import {roomKey, type Media, type Start} from './bridge.ts';
 import {guardMedia} from './media.ts';
 import {ask, onTell} from './shell.ts';
 import {doc, isDirty, markUnsaved} from './state/document.ts';
-import {isArranging, lidOn, panel, say, setLid} from './state/view.ts';
+import {panel, say, setLid} from './state/view.ts';
 import {insertAsGroup, openApp} from './storage/apps.ts';
 import {addInView, addressToNode} from './view/addNode.ts';
 
-/** Everything that is asked for at once is one question. */
+/** The camera and the microphone for this app: the shell asks a person, once for all that is wanted at once. */
 let wanted: Media[] = [];
-function requestMedia(media: Media[]) {
-  if (!wanted.length)
-    setTimeout(async () => {
-      // The app opens again as it is then, and is not arranged a second time
-      while (isArranging.peek()) await new Promise((done) => setTimeout(done, 50));
-      const html = toHtml(await embedImages(doc.peek()));
-      const media = [...new Set(wanted)];
-      wanted = [];
-      ask('media', {media, html, unsaved: isDirty.peek(), lid: lidOn.peek()});
-    }, 300);
+let answer: Promise<boolean> | null = null;
+async function allow(media: Media[]) {
   wanted.push(...media);
+  answer ??= new Promise((resolve) =>
+    setTimeout(() => {
+      const all = [...new Set(wanted)];
+      wanted = [];
+      answer = null;
+      resolve(ask('media', {media: all}));
+    }, 300)
+  );
+  const isAllowed = await answer;
+  return isAllowed ? (window as unknown as Record<typeof roomKey, Window>)[roomKey] : null;
 }
 
-export function open({text, parent, unsaved, lid, media}: Start) {
-  guardMedia(media, requestMedia);
+export function open({text, parent, unsaved, lid}: Start) {
+  guardMedia(allow);
   if (text) openApp(text, parent);
   else panel.value = 'library';
   if (unsaved) markUnsaved();

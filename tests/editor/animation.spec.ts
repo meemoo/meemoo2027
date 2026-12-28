@@ -189,12 +189,11 @@ test('cam to gif: its two friends sleep until there is something to see [example
   await expect(page.locator('#film figure img')).toHaveJSProperty('naturalWidth', 500);
 });
 
-test('an example with a look opens with its lid on, and has it still after a yes to the camera [examples] [lid]', async ({
+test('an example with a look opens with its lid on, and its camera is one press and one yes away [examples] [lid]', async ({
   editor,
 }) => {
   const {page} = editor;
   const off = page.getByRole('button', {name: 'take the lid off', exact: true});
-  const on = page.getByRole('button', {name: 'put the lid on'});
   const questions: string[] = [];
   page.on('dialog', (dialog) => {
     questions.push(dialog.message());
@@ -202,15 +201,9 @@ test('an example with a look opens with its lid on, and has it still after a yes
   });
   await editor.open('#example/cam2gif');
   await expect(off).toBeVisible();
-  const start = page.locator('#camera #start button');
-  await page.evaluate(() => void ((window as any).isBefore = true));
-  await start.click();
-  // The app starts again, in a frame that may use the camera
-  await expect.poll(() => page.evaluate(() => (window as any).isBefore ?? 'new').catch(() => '')).toBe('new');
-  expect(questions.join()).toContain('use your camera');
-  await expect(off).toBeVisible();
-  await start.click();
+  await page.locator('#camera #start button').click();
   await expect(page.locator('mm-video-camera')).toContainText('camera:');
+  expect(questions).toEqual([expect.stringContaining('use your camera')]);
   await page.locator('#add button').click();
   await expect(page.locator('#film')).toContainText('frame 1/1');
   // Under it is the wiring, all in view, and what was filmed
@@ -219,6 +212,6 @@ test('an example with a look opens with its lid on, and has it still after a yes
   await expect(page.locator('#film')).toContainText('frame 1/1');
   // Others open as their wiring
   await page.goto('/#example/hello');
-  await expect(on).toBeVisible();
+  await expect(page.getByRole('button', {name: 'put the lid on'})).toBeVisible();
   await expect(editor.box('circle')).toBeVisible();
 });

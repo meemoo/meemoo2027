@@ -3,7 +3,7 @@
 import {signal} from '@preact/signals';
 import type {Media} from '../bridge.ts';
 import {go} from './address.ts';
-import {app, canUseMedia, say, start} from './frame.ts';
+import {admit, app, canUseMedia, say, start} from './frame.ts';
 import {readApp, removeApp, writeApp} from './savedApps.ts';
 
 /** Where the open app came from, or was last saved. */
@@ -83,16 +83,19 @@ export function deleteApp(key: string) {
 // --- camera and microphone
 
 /** The browser remembers a yes for the whole site; here every app has to ask. */
-export function allowMedia(media: Media[], html: string, unsaved: boolean, lid: boolean) {
+export async function allowMedia(media: Media[]): Promise<boolean> {
   const wanted = media.filter((item) => !allowed.includes(item));
-  if (!wanted.length || !html) return;
-  if (!canUseMedia) return void say('The camera and microphone don’t work at this address');
+  if (!wanted.length) return media.length > 0;
+  if (!canUseMedia) {
+    say('The camera and microphone don’t work at this address');
+    return false;
+  }
   const name = app.peek().title || 'This app';
   if (refused || !window.confirm(`“${name}” wants to use your ${wanted.join(' and ')}. Allow it?`)) {
     refused = true;
-    return void say(`No ${wanted.join(' or ')}: reload the page to be asked again`);
+    say(`No ${wanted.join(' or ')}: reload the page to be asked again`);
+    return false;
   }
-  // A frame's rights are fixed when it loads
   allowed = [...allowed, ...wanted];
-  start({text: html, unsaved, lid}, allowed);
+  return admit(allowed);
 }

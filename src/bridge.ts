@@ -13,8 +13,6 @@ export interface Start {
   /** Opens with its lid on, instead of the wiring. */
   lid?: boolean;
   prefs: Record<string, string>;
-  /** What this app may use. */
-  media: Media[];
 }
 
 /** From frame to shell: what is asked, and the answer. */
@@ -32,8 +30,8 @@ export interface Asks {
   /** Makes or updates a public gist, and answers with its address. */
   publish: [{name: string; title: string; html: string}, string | null];
   upload: [{image: Blob}, void];
-  /** On a yes the app starts again from `html`, in a frame that may. */
-  media: [{media: Media[]; html: string; unsaved: boolean; lid: boolean}, void];
+  /** After a yes the app has a window that may use them, as `window[roomKey]`. */
+  media: [{media: Media[]}, boolean];
 }
 export type Ask = {[K in keyof Asks]: {id: number; kind: K; data: Asks[K][0]}}[keyof Asks];
 
@@ -46,3 +44,10 @@ export type Tell =
   | {image: string};
 
 export const ready = 'meemoo-ready';
+
+/** Where an app finds the window with its camera, and what src/door.ts is told: the names of both frames. */
+export const roomKey = 'meemooRoom';
+export interface Meeting {
+  app: string;
+  room: string;
+}

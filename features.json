@@ -1706,17 +1706,19 @@
       "id": "trust",
       "area": "apps",
       "title": "Apps run on another origin",
-      "about": "Away from the login and saved apps, each in a frame of its own; the camera is allowed per app.",
+      "about": "Away from the login and saved apps, each in a frame of its own; the camera is allowed per app, while it runs on.",
       "status": "partial",
       "since": "1.0",
       "code": [
         "src/bridge.ts",
         "src/shell/frame.ts",
         "src/shell/answers.ts",
+        "src/door.ts",
+        "src/media.ts",
         "src/origins.ts",
         "src/model/allowed.ts"
       ],
-      "todo": ["Host dist/ on run.meemoo.org too", "Try the camera in the frame in Firefox and Safari"]
+      "todo": ["Host dist/ on run.meemoo.org too", "Try a real camera in the frame in Firefox and Safari"]
     }
   ]
 }

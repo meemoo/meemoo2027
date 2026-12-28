@@ -60,7 +60,7 @@ flowchart LR
 
 - [ ] `gist` Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)
 - [ ] `trust` Host dist/ on run.meemoo.org too
-- [ ] `trust` Try the camera in the frame in Firefox and Safari
+- [ ] `trust` Try a real camera in the frame in Firefox and Safari
 
 ### Images
 
@@ -85,7 +85,7 @@ One element per node, grouped as in the library.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | camera<br>`camera` | A box of small nodes. It takes the place of the cam of 2012, in old apps too. | [mm-camera.js](elements/nodes/mm-camera.js) [old.ts](src/model/old.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | camera<br>`camera` | A box of small nodes. It takes the place of the cam of 2012, in old apps too. | [mm-camera.js](elements/nodes/mm-camera.js) [old.ts](src/model/old.ts) | [camera.spec.ts](tests/editor/camera.spec.ts) [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | paint<br>`image-paint` | paint on, trace, or cut out an image | [mm-image-paint.js](elements/nodes/mm-image-paint.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | 🟡 | transform<br>`image-transform` | scale, translate, and/or rotate image | [mm-image-transform.js](elements/nodes/mm-image-transform.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
 | ✅ | fit<br>`image-fit` | scale and crop an image to fit the given size | [mm-image-fit.js](elements/nodes/mm-image-fit.js) | [camera.spec.ts](tests/elements/camera.spec.ts) [draw.spec.ts](tests/elements/draw.spec.ts) |
@@ -332,7 +332,7 @@ Saving, opening and sharing.
 | ➖ | Install as a web app<br>`webapp-install` | Dropped: iframework.webapp was for the Firefox OS marketplace, and the appcache line was commented out. |  |  |
 | ➖ | Usage analytics<br>`analytics` | Dropped: already a commented-out stub in 2012. |  |  |
 | ➖ | "You need a modern browser"<br>`browser-check` | Dropped: the postMessage clone test with "Try anyway?"; only &lt;noscript> remains. |  |  |
-| 🟡 | Apps run on another origin<br>`trust` *(new)* | Away from the login and saved apps, each in a frame of its own; the camera is allowed per app. | [bridge.ts](src/bridge.ts) [frame.ts](src/shell/frame.ts) [answers.ts](src/shell/answers.ts) [origins.ts](src/origins.ts) [allowed.ts](src/model/allowed.ts) | [trust.spec.ts](tests/editor/trust.spec.ts) |
+| 🟡 | Apps run on another origin<br>`trust` *(new)* | Away from the login and saved apps, each in a frame of its own; the camera is allowed per app, while it runs on. | [bridge.ts](src/bridge.ts) [frame.ts](src/shell/frame.ts) [answers.ts](src/shell/answers.ts) [door.ts](src/door.ts) [media.ts](src/media.ts) [origins.ts](src/origins.ts) [allowed.ts](src/model/allowed.ts) | [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 
 ## Images
 

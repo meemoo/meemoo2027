@@ -23,5 +23,8 @@ export default defineConfig({
   },
   // Test servers run beside the one you work with
   cacheDir: `node_modules/.vite${process.env.PORT ? `-${process.env.PORT}` : ''}`,
-  build: {target: 'es2022', rolldownOptions: {input: {index: 'index.html', run: 'run.html'}}},
+  build: {
+    target: 'es2022',
+    rolldownOptions: {input: {index: 'index.html', run: 'run.html', door: 'door.html'}},
+  },
 });

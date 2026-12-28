@@ -25,12 +25,10 @@ async function start(hash: string, theme = 'meemoo-2012', size = {width: 1440, h
   await page.waitForTimeout(1200);
   return editor;
 }
-/** Starts the camera with this button. The first time a person is asked, and the app starts again. */
+/** Starts the camera with this button. A person is asked first. */
 async function film(page: Page, button: Locator) {
   await button.click();
   await page.waitForTimeout(2500);
-  await button.click();
-  await page.waitForTimeout(700);
 }
 const open = async (...how: Parameters<typeof start>) => (await start(...how)).page;
 const center = async (locator: Locator) => {

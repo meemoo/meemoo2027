@@ -261,8 +261,9 @@ app.meemoo.org   index.html, src/shell/     login, saved apps, address; never pa
   (`src/shell/answers.ts`) and lets a person confirm what is public, or replaces something.
 - **Every app gets a new frame**, so nothing of the one before is left in it.
 - **The camera and microphone** are allowed per app. The browser remembers a yes for the
-  whole site, so the frame starts without the right to ask, and is loaded again with it
-  after a yes. This loses the undo history.
+  whole site, so the frame with the app never has the right to ask. After a yes, `admit()` in
+  `src/shell/frame.ts` puts a second, empty frame beside it that has, and `src/door.ts` gives
+  the app that one. Nothing restarts; with the app, its camera goes.
 - **The frame is in a shadow root**, which keeps it out of `window.frames`. Else code in
   one window could open a second one and reach the app in there: same origin.
 - **`src/origins.ts`** pairs the two origins. Elsewhere the frame has no origin at all:

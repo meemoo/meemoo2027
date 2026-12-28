@@ -6,7 +6,6 @@ import {
   elsewhere,
   hidden,
   inList,
-  isArranging,
   lidOn,
   opened,
   openFile,
@@ -62,23 +61,18 @@ export function Canvas() {
   // And again once its nodes know their ports, unless someone started working meanwhile
   const {arrange} = opened.value;
   useEffect(() => {
-    isArranging.value = arrange;
     const canvas = ref.current!;
     const before = doc.peek();
     const timer = setTimeout(async () => {
-      if (doc.peek() !== before) return void (isArranging.value = false);
+      if (doc.peek() !== before) return;
       if (arrange) {
         await tidy(false);
         markSaved();
-        isArranging.value = false;
       }
       // The list is at its top already, or someone has scrolled it
       if (!inList.peek()) fit(true);
     }, 350);
-    const leave = () => {
-      clearTimeout(timer);
-      isArranging.value = false;
-    };
+    const leave = () => clearTimeout(timer);
     canvas.addEventListener('pointerdown', leave, {once: true, capture: true});
     canvas.addEventListener('wheel', leave, {once: true, capture: true});
     return leave;

@@ -96,8 +96,6 @@ export const viewport = signal<Viewport>({x: 0, y: 0, zoom: 1});
 
 /** Changes when another app is opened. `arrange` asks for a layout first. */
 export const opened = signal<{arrange: boolean}>({arrange: false});
-/** Until that layout is done, or someone started working instead. */
-export const isArranging = signal(false);
 /** Counts apps opened from scratch: they get new elements, even where ids are the same. */
 export const session = signal(0);
 

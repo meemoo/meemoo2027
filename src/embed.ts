@@ -32,7 +32,13 @@ export interface Around {
 export async function embed(around: Around) {
   Object.assign(can, around.can, {save: false});
   outside.note = around.note ?? null;
-  if (around.media) guardMedia(around.media.allowed, around.media.request);
+  const {media} = around;
+  if (media)
+    guardMedia(async (wanted) => {
+      if (wanted.every((item) => media.allowed.includes(item))) return window;
+      media.request(wanted);
+      return null;
+    });
   return (await import('./embedded.tsx')).start(around.state, around.presence);
 }
 export type Embedded = Awaited<ReturnType<typeof embed>>;

@@ -4,6 +4,9 @@ import {test as base, expect, type Locator, type Page} from '@playwright/test';
 
 export type Side = 'in' | 'out';
 
+/** Beside it there may be one with the camera. */
+export const editorFrame = 'iframe[title="Meemoo editor"]';
+
 /** A node in markup: tag, id, position, attributes. */
 export const node = (tag: string, id: string, x: number, y: number, attrs = '', w = 200, h = 120) =>
   `<${tag} id="${id}" ${attrs} data-at="${x},${y}" data-size="${w},${h}"></${tag}>`;
@@ -26,15 +29,18 @@ const ownWires = 'mm-wire:not(:is(mm-camera, mm-animation, mm-animation-export) 
  */
 function insideFrame(page: Page): Page {
   const frame = async () => {
-    await page.locator('iframe').waitFor({state: 'attached'});
-    const find = () => page.frames().find((item) => item.parentFrame() === page.mainFrame());
-    await expect.poll(() => find()?.url() ?? '').toContain('run.html');
+    await page.locator(editorFrame).waitFor({state: 'attached'});
+    const find = () =>
+      page
+        .frames()
+        .find((item) => item.parentFrame() === page.mainFrame() && item.url().includes('run.html'));
+    await expect.poll(() => Boolean(find())).toBe(true);
     return find()!;
   };
   return new Proxy(page, {
     get(target, name: keyof Page) {
       if (name === 'locator' || String(name).startsWith('getBy')) {
-        const inside: any = page.frameLocator('iframe');
+        const inside: any = page.frameLocator(editorFrame);
         return inside[name].bind(inside);
       }
       if (name === 'evaluate' || name === 'evaluateHandle')

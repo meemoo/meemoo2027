@@ -1,5 +1,5 @@
 import type {Page} from '@playwright/test';
-import {expect, node, app, pair, test, wire} from './editor.ts';
+import {expect, node, app, pair, test, wire, editorFrame} from './editor.ts';
 
 // Apps come from anyone, and may hold code. It runs, but in a frame on another
 // origin than the login and the saved apps. Everything here tries to get out.
@@ -159,7 +159,7 @@ test('one app does not reach another in a second window [trust]', async ({editor
     shell.waitForEvent('popup'),
     page.evaluate((url) => void (window as any).go(url), url),
   ]);
-  await expect(second.frameLocator('iframe').locator('#secret')).toBeAttached();
+  await expect(second.frameLocator(editorFrame).locator('#secret')).toBeAttached();
   // Same origin as the frame in there, so it only takes a way to find it
   expect(
     await page.evaluate(() => {
