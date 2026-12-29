@@ -2,7 +2,8 @@ import {defineConfig} from 'vite';
 import preact from '@preact/preset-vite';
 
 export default defineConfig({
-  // Relative URLs: works at 2027.meemoo.org, on a branch preview, or in a folder
+  // Relative URLs: works in a folder too. netlify.toml has them start at the root, as
+  // addresses like /gist/… need
   base: './',
   plugins: [preact()],
   // `cors`: a frame without an origin loads its scripts as if from another site

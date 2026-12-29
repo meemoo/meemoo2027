@@ -59,7 +59,7 @@ export function SharedAppPanel() {
         <OpenFile />
       </div>
       {outside.note && <WriteOutside {...outside.note} />}
-      <ExampleList examples={examples} />
+      <ExampleList examples={examples} hrefOf={(key) => `#example/${key}`} />
     </div>
   );
 }

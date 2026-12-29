@@ -136,6 +136,9 @@ export function openCode(tag: string, node?: string) {
   panel.value = 'source';
 }
 
+/** The open app in the version of 2012, if it is a gist from then. */
+export const oldAddress = signal<string | null>(null);
+
 export const message = signal('');
 let messageTimer = 0;
 export function say(text: string) {

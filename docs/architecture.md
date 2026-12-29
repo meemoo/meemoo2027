@@ -262,9 +262,9 @@ Apps come from anyone and hold code, and someone's browser holds a GitHub token 
 their saved apps. So they never meet: apps run on an origin of their own.
 
 ```
-2027.meemoo.org        index.html, src/shell/   login, saved apps, address; never parses an app
+app.meemoo.org         index.html, src/shell/   login, saved apps, address; never parses an app
   └ iframe             run.html, src/run.ts     the editor, with one app running in it
-    run2027.meemoo.org
+    run.meemoo.org
 ```
 
 - **The bridge** (`src/bridge.ts`) lists all that the frame may ask of the shell. It can
@@ -288,13 +288,17 @@ their saved apps. So they never meet: apps run on an origin of their own.
   documents and for whoever reads the HTML.
 
 What this does not stop: an app can use the network, slow the page down, and in "run as
-page" ask for the camera under the name of `run2027.meemoo.org`.
+page" ask for the camera under the name of `run.meemoo.org`.
 
 `tests/editor/trust.spec.ts` attacks each of these.
 
 **Hosting:** both origins serve the same `dist/`, from one Netlify site (`netlify.toml`).
 They must be different origins to the browser (another host name is enough), and the
 second must hold nothing else.
+
+**Addresses** are paths, such as `/gist/<id>`, so the server has to answer them with `index.html`
+(`netlify.toml`), built with `--base /`. A plain `npm run build` works in any folder of any server,
+and has them after a `#`. Those of before 2027, `#gist/<id>`, open everywhere.
 
 ## Decisions still open
 

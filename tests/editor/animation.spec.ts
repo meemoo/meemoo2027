@@ -226,7 +226,7 @@ test('an example with a look opens with its lid on, and its camera is one press 
     questions.push(dialog.message());
     dialog.accept();
   });
-  await editor.open('#example/cam2gif');
+  await editor.open('/example/cam2gif');
   await expect(off).toBeVisible();
   await page.locator('#camera #start button').click();
   await expect(page.locator('mm-video-camera')).toContainText('camera:');
@@ -239,7 +239,7 @@ test('an example with a look opens with its lid on, and its camera is one press 
     await expect(editor.box(id)).toBeInViewport({ratio: 1});
   await expect(page.locator('#film')).toContainText('frame 1/1');
   // Others open as their wiring
-  await page.goto('/#example/hello');
+  await page.goto('/example/hello');
   await expect(page.getByRole('button', {name: 'put the lid on'})).toBeVisible();
   await expect(editor.box('circle')).toBeVisible();
 });

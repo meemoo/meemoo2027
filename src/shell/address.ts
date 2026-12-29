@@ -1,22 +1,48 @@
-// The address of the open app: #example/…, #local/…, #gist/… or #new.
+// The address of the open app: /example/…, /local/…, /gist/… or /new. The server
+// answers all of them with index.html (netlify.toml). A build for any folder can't
+// count on that, and has them after a `#`.
+import {appPrefix} from '../origins.ts';
 import {safeDecode} from '../util.ts';
 
-/** What is open; null until the first app, as an address without `#…` asks for one too. */
+/** Where the editor is. Once: in a folder it is told from the address, which changes. */
+const root = new URL(import.meta.env.BASE_URL, location.href);
+export const fileOf = (name: string) => new URL(name, root);
+export const addressOf = (path: string) => root.href + appPrefix + path;
+
+/** Until 2027 all came after a `#`, and such links are all over the web. */
+function modernize() {
+  const [, old] = location.hash.match(/^#(new|(?:example|local|gist)\/.*)$/) ?? [];
+  if (!old || appPrefix) return;
+  const now = new URL(root);
+  // Not as text: a `?token=` in there would become a real one
+  now.pathname += old;
+  history.replaceState(null, '', now);
+}
+/** Without what the login page or a link may add. */
+export const here = () => location.origin + location.pathname + location.hash;
+
+/** What is open; null until the first app, as an address without a name asks for one too. */
 let shown: string | null = null;
 
-/** Changes the address without opening anything. */
-export function go(hash: string) {
-  shown = `#${hash}`;
-  if (location.hash !== shown) history.pushState(null, '', shown);
+/** Changes the address without opening anything. `instead` of the one there is, when that only spells it otherwise. */
+export function go(path: string, instead = false) {
+  shown = addressOf(path);
+  if (here() === shown) return;
+  if (instead) history.replaceState(null, '', shown);
+  else history.pushState(null, '', shown);
 }
 
 /** What the address asks for, if that is not what is open. */
 export function requested(): {kind: string; name: string} | null {
-  if (location.hash === shown) return null;
-  const [, kind = '', name = ''] = location.hash.match(/^#(\w+)(?:\/(.*))?$/) ?? [];
+  modernize();
+  if (here() === shown) return null;
+  // A saved page opens "#page": that works at any editor, in a folder too
+  if (location.hash === '#page') return {kind: 'page', name: ''};
+  const asked = appPrefix ? location.hash.slice(1) : location.pathname.slice(root.pathname.length);
+  const [, kind = '', name = ''] = asked.match(/^(\w+)(?:\/(.*?))?\/?$/) ?? [];
   return {kind, name: safeDecode(name)};
 }
 /** The request is dealt with: opened, or refused. */
-export const settle = () => (shown = location.hash);
-export const refuse = () => history.replaceState(null, '', shown ?? '');
+export const settle = () => (shown = here());
+export const refuse = () => history.replaceState(null, '', shown ?? root.href);
 export const isFirst = () => shown === null;

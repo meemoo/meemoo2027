@@ -159,7 +159,7 @@ test('with "keep tidy" every change of structure rearranges [layout-continuous]'
 });
 
 test('tidy lays out the inside of an open group too [layout-once]', async ({editor}) => {
-  await editor.open('#example/lissajous');
+  await editor.open('/example/lissajous');
   await editor.page.getByRole('button', {name: 'take the lid off two sines'}).click();
   await editor.page.getByRole('button', {name: 'tidy', exact: true}).click();
   await editor.settled('paper');

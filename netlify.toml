@@ -1,12 +1,34 @@
-# One site with two names: 2027.meemoo.org (the login and saved apps) and, as a
-# domain alias, run2027.meemoo.org, where apps run. Both get the same files; see
+# One site with two names: app.meemoo.org (the login and saved apps) and, as a
+# domain alias, run.meemoo.org, where apps run. Both get the same files; see
 # "Security" in docs/architecture.md.
 [build]
-command = "npm run build"
+# From the root: at /gist/… a relative URL would lead nowhere
+command = "npm run build -- --base /"
 publish = "dist"
 
 [build.environment]
 NODE_VERSION = "24"
+
+# The addresses of apps: all are the one page, which reads them (src/shell/address.ts)
+[[redirects]]
+from = "/new"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/example/*"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/local/*"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/gist/*"
+to = "/index.html"
+status = 200
 
 [[headers]]
 for = "/*"

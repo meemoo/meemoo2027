@@ -154,7 +154,7 @@ test('one app does not reach another in a second window [trust]', async ({editor
   );
   await editor.openText(evil(`window.go = (url) => (window.victim = window.open(url));`));
   await expect.poll(() => page.evaluate(() => typeof (window as any).go)).toBe('function');
-  const url = new URL('/#local/diary', shell.url()).href;
+  const url = new URL('/local/diary', shell.url()).href;
   const [second] = await Promise.all([
     shell.waitForEvent('popup'),
     page.evaluate((url) => void (window as any).go(url), url),
@@ -224,16 +224,37 @@ test('nobody else can frame the shell, or log in where apps run [trust]', async 
     document.body.append(Object.assign(document.createElement('iframe'), {src}));
   }, home);
   await expect(shell.frameLocator('iframe').locator('body')).toContainText('opens in its own window');
-  await shell.goto(`${elsewhere}#new`);
+  await shell.goto(`${elsewhere}new`);
   await expect(shell).toHaveURL(/localhost/);
   await expect(page.locator('.canvas')).toBeVisible();
 });
 
 test('a login only counts if it was asked for here [trust] [gist]', async ({editor}) => {
   const {page} = editor;
-  await page.goto('/?token=someone-elses#new');
+  await page.goto('/new?token=someone-elses');
   await expect(page.locator('.canvas')).toBeVisible();
   expect(await editor.shell.evaluate(() => localStorage.getItem('meemoo_gist_token'))).toBeNull();
+});
+
+test('no link brings a token along for a login that is asked for later [trust] [gist]', async ({editor}) => {
+  const {page, shell} = editor;
+  const redirects: string[] = [];
+  await page.route('https://auth.meemoo.org/**', (route) => {
+    redirects.push(new URL(route.request().url()).searchParams.get('redirect')!);
+    return route.fulfill({contentType: 'text/html', body: 'who are you?'});
+  });
+  for (const link of ['/#example/hello?token=evil', '/?token=evil#example/hello', '/new#x?token=evil']) {
+    await editor.open(link);
+    expect(new URL(shell.url()).search).toBe('');
+    const apps = await editor.apps();
+    await apps.getByRole('button', {name: 'login'}).click();
+    await expect(shell.locator('body')).toHaveText('who are you?');
+    await shell.goBack();
+    await expect(page.locator('.canvas')).toBeVisible();
+    expect(await shell.evaluate(() => localStorage.getItem('meemoo_gist_token'))).toBeNull();
+    await shell.evaluate(() => sessionStorage.clear());
+  }
+  for (const redirect of redirects) expect(new URL(redirect).search).toBe('');
 });
 
 test('an address that names no app opens an empty one [trust]', async ({editor}) => {
@@ -257,7 +278,7 @@ test('without a second origin the frame has none, and all but the camera works [
 }) => {
   const {page, shell} = editor;
   // Any other name for this machine: one that is not in src/origins.ts
-  await shell.goto(test.info().project.use.baseURL!.replace('localhost', 'meemoo.localhost') + '#new');
+  await shell.goto(test.info().project.use.baseURL!.replace('localhost', 'meemoo.localhost') + '/new');
   await editor.load(app(...pair, wire('hslider', 'value', 'circle', 'r')));
   expect(await page.evaluate(() => origin)).toBe('null');
   await expect.poll(() => editor.statuses()).toEqual(['connected']);

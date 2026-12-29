@@ -1,4 +1,4 @@
-// The page at 2027.meemoo.org: the login, the saved apps and the address. The
+// The page at app.meemoo.org: the login, the saved apps and the address. The
 // editor, and with it every app, runs in a frame on another origin; see
 // "Security" in docs/architecture.md.
 import {render} from 'preact';

@@ -244,6 +244,15 @@ mm-graph.nodes {
   padding: 8px 14px;
   max-width: 90vw;
 }
+/* Above a message, which comes and goes */
+.old-note {
+  bottom: 68px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  box-sizing: border-box;
+}
 /* --- other people */
 .person-pointer {
   position: absolute;

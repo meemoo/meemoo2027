@@ -47,7 +47,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: process.env.BUILD ? `npx vite build && npx vite preview ${serve}` : `npx vite ${serve}`,
+    command: process.env.BUILD
+      ? `npx vite build --base / && npx vite preview --base / ${serve}`
+      : `npx vite ${serve}`,
     port,
     reuseExistingServer: true,
   },

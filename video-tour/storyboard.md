@@ -61,6 +61,6 @@ Picture: "save as HTML", then the saved file, running by itself. The pointer goe
 
 ## 10-card · 5 s
 
-Picture: a screw turns, three wires arrive, 2027.meemoo.org.
+Picture: a screw turns, three wires arrive, app.meemoo.org.
 
 > Take the lid off.

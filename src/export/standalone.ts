@@ -112,7 +112,7 @@ ${author ? `<meta name="author" content="${escape(author)}">\n` : ''}<meta name=
 <!--
   Thanks for viewing source! This page is a Meemoo app. Its style, nodes
   and wires are right below; the code that runs them follows. Open this file in the editor at
-  https://2027.meemoo.org/ to change it (drop it on the canvas).
+  https://app.meemoo.org/ to change it (drop it on the canvas).
 -->
 <style>${pageCss}</style>
 </head>

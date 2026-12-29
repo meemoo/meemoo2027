@@ -1,4 +1,4 @@
-import {Message, Panels} from './panels/Panels.tsx';
+import {Message, OldNote, Panels} from './panels/Panels.tsx';
 import {Canvas} from './view/Canvas.tsx';
 import {Path, WindowHole} from './view/Lid.tsx';
 import {Everyone} from './view/People.tsx';
@@ -20,6 +20,7 @@ export const App = () => (
     <WindowHole />
     <Panels />
     <Everyone />
+    <OldNote />
     <Message />
     {/* Offered by every color picker, as in 2012 */}
     <datalist id="swatches">

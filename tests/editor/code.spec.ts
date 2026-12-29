@@ -15,7 +15,7 @@ async function openCode(page: Page, id: string) {
 
 test('editing a built-in node makes this one its own kind [node-code]', async ({editor}) => {
   const {page} = editor;
-  await page.goto('/#example/hello');
+  await page.goto('/example/hello');
   await openCode(page, 'circle');
   await expect(file(page)).toHaveValue('mm-image-circle');
   await write(page, (text) =>
@@ -37,7 +37,7 @@ test('editing a built-in node makes this one its own kind [node-code]', async ({
 
 test('code that fails is explained, and the version before keeps running [node-code]', async ({editor}) => {
   const {page} = editor;
-  await page.goto('/#example/hello');
+  await page.goto('/example/hello');
   await openCode(page, 'circle');
   await write(page, (text) => text.replace('update() {', 'update() { // mine'));
   await page.getByRole('button', {name: 'make it my own'}).click();
@@ -60,7 +60,7 @@ test('a new node extends an existing one, and the exported page brings both [nod
   editor,
 }) => {
   const {page} = editor;
-  await page.goto('/#new');
+  await page.goto('/new');
   await page.getByText('your own').click();
   await page.getByRole('button', {name: 'new', exact: true}).click();
   await expect(file(page)).toHaveValue('my-node');
@@ -108,7 +108,7 @@ MyNode.define('my-node');
   // And opens again, code and all, for someone else
   const other = await page.context().browser()!.newContext();
   const reader = new Editor(await other.newPage()).page;
-  await reader.goto('/#new');
+  await reader.goto('/new');
   await reader.getByRole('button', {name: 'app', exact: true}).click();
   await reader
     .locator('input[accept*=html]')
@@ -126,7 +126,7 @@ test('a node can import from the web, also in the exported page [node-code]', as
       body: 'export default (n) => n * 2; export const three = 3;',
     })
   );
-  await page.goto('/#new');
+  await page.goto('/new');
   await page.getByText('your own').click();
   await page.getByRole('button', {name: 'new', exact: true}).click();
   await write(
@@ -156,7 +156,7 @@ test('own nodes copy along, and undo takes code back too [node-code] [undo] [cli
   editor,
 }) => {
   const {page} = editor;
-  await page.goto('/#example/hello');
+  await page.goto('/example/hello');
   await openCode(page, 'circle');
   await write(page, (text) =>
     text.replace('update() {', "update() {\n    this.values.fill = 'rgb(1, 2, 3)';")

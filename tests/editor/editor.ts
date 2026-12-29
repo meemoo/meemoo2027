@@ -77,8 +77,8 @@ export class Editor {
     });
   }
 
-  async open(hash = '#new') {
-    await this.page.goto('/' + hash);
+  async open(path = '/new') {
+    await this.page.goto(path);
     await expect(this.page.locator('.canvas')).toBeVisible();
   }
 

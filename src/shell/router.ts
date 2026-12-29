@@ -6,6 +6,16 @@ import {fromPage} from './fromPage.ts';
 import {openGist} from './github.ts';
 import {readApp} from './savedApps.ts';
 
+/** A click on a link to an app opens it here, without loading the page again. */
+export function follow(event: MouseEvent) {
+  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element).closest<HTMLAnchorElement>('.apps a');
+  if (!link) return;
+  event.preventDefault();
+  if (link.href !== location.href) history.pushState(null, '', link.href);
+  route();
+}
+
 /** Opens what the address asks for. */
 export async function route() {
   const request = requested();
@@ -25,7 +35,7 @@ export async function route() {
     const text = readApp(name);
     if (text !== null) return openApp({text}, {kind: 'local', key: name});
   }
-  if (kind === 'gist') return openGist(name);
+  if (kind === 'gist') return openGist(name, true);
   if (kind === 'page') {
     const text = await fromPage();
     if (text !== null) return openText(text, true);

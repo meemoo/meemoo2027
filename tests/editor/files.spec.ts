@@ -26,7 +26,7 @@ for (const key of examples) {
     await editor.open();
     const apps = await editor.apps();
     await apps.getByRole('link', {name: key, exact: true}).click();
-    await expect(editor.page).toHaveURL(new RegExp(`#example/${key}$`));
+    await expect(editor.page).toHaveURL(new RegExp(`/example/${key}$`));
     await expect(editor.nodes().first()).toBeAttached();
     // The introduction of 2012 has modules only, no wires
     if (key !== 'intro') await expect(editor.page.locator('mm-wire').first()).toBeAttached();
@@ -50,7 +50,7 @@ for (const key of examples) {
     browser,
   }) => {
     await mockModules(editor.page);
-    await editor.open(`#example/${key}`);
+    await editor.open(`/example/${key}`);
     await expect(editor.nodes().first()).toBeAttached();
     const panel = await editor.openPanel('app');
     const file = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
@@ -172,16 +172,16 @@ test('apps are saved in the browser, copied and deleted; old ones are listed [sa
   const panel = await editor.openPanel('app');
   answers.push('My App');
   await panel.getByRole('button', {name: /^save local/}).click();
-  await expect(page).toHaveURL(/#local\/my-app$/);
+  await expect(page).toHaveURL(/\/local\/my-app$/);
   answers.push('second');
   await panel.getByRole('button', {name: 'copy', exact: true}).click();
-  await expect(page).toHaveURL(/#local\/second$/);
+  await expect(page).toHaveURL(/\/local\/second$/);
   let apps = await editor.apps();
   await expect(apps.getByRole('link', {name: /^(my-app|second)$/})).toHaveCount(2);
 
   await apps.getByRole('link', {name: 'old-friend'}).click();
   await expect(editor.box('button').getByRole('button', {name: 'from back then'})).toBeVisible();
-  await editor.open('#local/my-app');
+  await editor.open('/local/my-app');
   await expect(editor.nodes()).toHaveCount(2);
   await expect.poll(() => editor.statuses()).toEqual(['connected']);
 
@@ -200,7 +200,7 @@ test('Ctrl+S saves in the browser [save-local]', async ({editor}) => {
   await editor.load(app(...pair).replace('data-title="Test"', 'data-url="keys"'));
   await page.keyboard.press('Control+s');
   await expect(page.getByRole('status')).toContainText('Saved “keys”');
-  await expect(page).toHaveURL(/#local\/keys$/);
+  await expect(page).toHaveURL(/\/local\/keys$/);
 });
 
 test('name, title and description belong to the app [app-info]', async ({editor}) => {
@@ -256,24 +256,76 @@ test("the app's HTML follows the graph, and edits apply back [source]", async ({
 test('addresses open examples, saved apps and new ones, and Back works [router]', async ({editor}) => {
   const {page} = editor;
   await page.addInitScript((html) => localStorage.setItem('meemoo.app.dots', html), wired);
-  await editor.open('#local/dots');
+  await editor.open('/local/dots');
   await expect(editor.nodes()).toHaveCount(2);
-  await page.goto(`/#example/mirror`);
+  await page.goto(`/example/mirror`);
   await expect(editor.box('cam')).toBeVisible();
   await page.goBack();
   await expect(editor.box('circle')).toBeVisible();
   await expect(editor.nodes()).toHaveCount(2);
-  await page.goto('/#new');
+  await page.goto('/new');
   await expect(editor.nodes()).toHaveCount(0);
-  await page.goto('/#local/nothing');
+  await page.goto('/local/nothing');
   await expect(page.getByRole('status')).toContainText('not saved in this browser');
+});
+
+test('a click opens an app without loading the page again, and Back works [router]', async ({editor}) => {
+  const {page, shell} = editor;
+  await editor.open('/example/hello');
+  await shell.evaluate(() => void ((window as any).isSame = true));
+  await (await editor.apps()).getByRole('link', {name: 'mirror', exact: true}).click();
+  await expect(page).toHaveURL(/\/example\/mirror$/);
+  await expect(editor.box('cam')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/example\/hello$/);
+  await expect(editor.box('cam')).toHaveCount(0);
+  await expect(editor.nodes().first()).toBeVisible();
+  await page.goForward();
+  await expect(editor.box('cam')).toBeVisible();
+  expect(await shell.evaluate(() => (window as any).isSame)).toBe(true);
+});
+
+test('a no to leaving unsaved work keeps the app and its address [router]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(wired);
+  await editor.box('hslider').getByRole('slider').fill('66');
+  page.on('dialog', (dialog) => dialog.dismiss());
+  await (await editor.apps()).getByRole('link', {name: 'mirror', exact: true}).click();
+  await expect(page).toHaveURL(/\/new$/);
+  await expect(editor.nodes()).toHaveCount(2);
+});
+
+test('the addresses with a # of before open the same, at their new address [router]', async ({editor}) => {
+  const {page} = editor;
+  await page.addInitScript((html) => localStorage.setItem('meemoo.app.dots', html), wired);
+  await page.route('https://api.github.com/gists/*', (route) =>
+    route.fulfill({
+      json: {html_url: 'https://gist.github.com/abc123', files: {'a.meemoo.html': {content: wired}}},
+    })
+  );
+  for (const [old, now] of [
+    ['/#example/mirror', '/example/mirror'],
+    ['/#local/dots', '/local/dots'],
+    ['/#gist/abc123', '/gist/abc123'],
+    ['/#new', '/new'],
+  ]) {
+    // Not only its hash changes: this loads
+    await editor.shell.goto('/img/meemoo-icon-48.png');
+    await editor.open(old);
+    await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).hash).toBe(now);
+    if (old !== '/#new') await expect(editor.nodes().first()).toBeVisible();
+  }
+  // Also in a page that is open already
+  await editor.shell.evaluate(() => void (location.hash = '#example/mirror'));
+  await expect(editor.box('cam')).toBeVisible();
+  await expect(page).toHaveURL(/\/example\/mirror$/);
 });
 
 test.describe('gist', () => {
   const gist = (id: string, owner: string, content: string) => ({
     id,
     html_url: `https://gist.github.com/${id}`,
-    description: `Shared dots – https://2027.meemoo.org/#gist/${id}`,
+    description: `Shared dots – https://app.meemoo.org/gist/${id}`,
     updated_at: '2012-01-01T00:00:00Z',
     owner: {login: owner},
     files: {'dots.meemoo.html': {content}},
@@ -284,18 +336,18 @@ test.describe('gist', () => {
     await page.route('https://api.github.com/gists/*', (route) =>
       route.fulfill({json: gist('abc123', 'someone', wired)})
     );
-    await editor.open('#gist/abc123');
+    await editor.open('/gist/abc123');
     await expect(editor.nodes()).toHaveCount(2);
-    await editor.open('#new');
+    await editor.open('/new');
     const apps = await editor.apps();
     await apps.getByRole('textbox', {name: 'gist url'}).fill('https://gist.github.com/someone/abc123');
     await apps.getByRole('button', {name: 'load'}).click();
     await expect(editor.nodes()).toHaveCount(2);
     const panel = await editor.openPanel('app');
-    await expect(page).toHaveURL(/#gist\/abc123$/);
+    await expect(page).toHaveURL(/\/gist\/abc123$/);
     await expect(panel.getByRole('link', {name: 'link to this app'})).toHaveAttribute(
       'href',
-      /#gist\/abc123$/
+      /\/gist\/abc123$/
     );
     await expect(panel.getByRole('link', {name: 'the gist'})).toHaveAttribute(
       'href',
@@ -305,7 +357,61 @@ test.describe('gist', () => {
     await panel.getByRole('button', {name: 'copy the link'}).click();
     await expect
       .poll(() => editor.shell.evaluate(() => navigator.clipboard.readText()))
-      .toMatch(/localhost:\d+\/#gist\/abc123$/);
+      .toMatch(/localhost:\d+\/gist\/abc123$/);
+  });
+
+  test('a gist from 2012 offers the old version, one from now does not [gist] [import-json]', async ({
+    editor,
+  }) => {
+    const {page} = editor;
+    const old = JSON.stringify({
+      info: {title: 'Old'},
+      nodes: [{id: 1, src: 'meemoo:ui/button', x: 9, y: 9}],
+      edges: [],
+    });
+    await page.route('https://api.github.com/gists/*', (route) => {
+      const id = route.request().url().split('/').at(-1)!;
+      const {files, ...rest} = gist(id, 'someone', wired);
+      return route.fulfill({
+        json: {...rest, files: id === '2012' ? {'old.meemoo.json': {content: old}} : files},
+      });
+    });
+    await editor.open('/gist/2012');
+    const note = page.getByRole('complementary', {name: 'an app of 2012'});
+    await expect(note.getByRole('link')).toHaveAttribute('href', 'https://2012.meemoo.org/#gist/2012');
+    await note.getByRole('button', {name: 'close'}).click();
+    await expect(note).toHaveCount(0);
+    await editor.open('/gist/abc123');
+    await expect(editor.nodes()).toHaveCount(2);
+    await expect(note).toHaveCount(0);
+  });
+
+  test('a gist address spelled otherwise is put right, and Back leaves it [gist] [router]', async ({
+    editor,
+  }) => {
+    const {page, shell} = editor;
+    await page.route('https://api.github.com/gists/*', (route) =>
+      route.fulfill({json: gist('abc123', 'someone', wired)})
+    );
+    for (const odd of ['/gist/abc123/', '/gist/abc123#x', '/#gist/https://gist.github.com/someone/abc123']) {
+      await editor.open('/example/mirror');
+      await editor.open(odd);
+      await expect(page).toHaveURL(/\/gist\/abc123$/);
+      await shell.goBack();
+      await expect(page).toHaveURL(/\/example\/mirror$/);
+    }
+  });
+
+  test('a gist from 2012 that can’t be read here offers the old version too [gist]', async ({editor}) => {
+    const {page} = editor;
+    await page.route('https://api.github.com/gists/*', (route) =>
+      route.fulfill({
+        json: {...gist('2012', 'someone', ''), files: {'old.meemoo.json': {content: '{broken'}}},
+      })
+    );
+    await editor.open('/gist/2012');
+    await expect(page.getByRole('status')).toContainText('not a Meemoo app');
+    await expect(page.getByRole('link', {name: 'Open it in the old version'})).toBeVisible();
   });
 
   test('log in, publish, update and list public apps [gist]', async ({editor}) => {
@@ -335,7 +441,7 @@ test.describe('gist', () => {
       mine[0] = {...gist('f00d', 'me', ''), files: {[name]: file} as any};
       return route.fulfill({json: mine[0]});
     });
-    await editor.open('#new');
+    await editor.open('/new');
     page.on('dialog', (dialog) => dialog.accept());
     // The login page returns to the shell, which shows the list
     const apps = await editor.apps();
@@ -347,7 +453,7 @@ test.describe('gist', () => {
     await editor.load(wired);
     const panel = await editor.openPanel('app');
     await panel.getByRole('button', {name: 'make public'}).click();
-    await expect(page).toHaveURL(/#gist\/f00d$/);
+    await expect(page).toHaveURL(/\/gist\/f00d$/);
     await expect(panel.getByRole('link', {name: 'the gist'})).toBeVisible();
     // A new name takes the old file's place
     await panel.getByRole('textbox', {name: 'name', exact: true}).fill('dots');

@@ -1,7 +1,7 @@
 # Meemoo
 
 Hackable web apps: connect cameras, drawings, sliders and effects with wires,
-in the browser: https://2027.meemoo.org/
+in the browser: https://app.meemoo.org/
 
 This is the 1.0 rewrite: the same nodes and the same look as in 2012, without
 jQuery, and with a new idea at the center: **an app is a web page**. What you
@@ -49,7 +49,7 @@ npm run test:build  # the editor's tests against that
 
 Meemoo began in 2011. The first commit here is that app as it was before this rewrite;
 its own history is at [meemoo/meemooapp](https://github.com/meemoo/meemooapp), and it
-still runs at https://app.meemoo.org/. The rewrite was made with AI, in December 2026.
+still runs at https://2012.meemoo.org/. The rewrite was made with AI, in December 2026.
 
 ## Credits
 

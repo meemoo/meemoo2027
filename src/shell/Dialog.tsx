@@ -4,10 +4,12 @@ import {signal} from '@preact/signals';
 import {useEffect, useRef} from 'preact/hooks';
 import {examples} from '../examples/index.ts';
 import {ExampleList} from '../examples/ExampleList.tsx';
+import {addressOf} from './address.ts';
 import {deleteApp, isCurrent, mayReplace} from './apps.ts';
 import {focusApp, tell} from './frame.ts';
 import {loadAccount, loggedIn, login, logout, openGist, publicApps} from './github.ts';
 import {deleteImage, publicImages} from './imgur.ts';
+import {follow} from './router.ts';
 import {readApp, savedApps} from './savedApps.ts';
 
 export const isOpen = signal(false);
@@ -33,6 +35,7 @@ export function Dialog() {
       onClick={(event) => {
         const target = event.target as Element;
         if (target === ref.current || target.closest('.apps a')) close();
+        follow(event);
       }}
     >
       {isOpen.value && <Content />}
@@ -64,7 +67,10 @@ const Content = () => (
       <ul class="apps">
         {savedApps.value.map(({key, legacy}) => (
           <li key={key}>
-            <a href={`#local/${encodeURIComponent(key)}`} aria-current={isCurrent(key) || undefined}>
+            <a
+              href={addressOf(`local/${encodeURIComponent(key)}`)}
+              aria-current={isCurrent(key) || undefined}
+            >
               {key}
             </a>
             {legacy && (
@@ -97,7 +103,7 @@ const Content = () => (
           <ul class="apps">
             {publicApps.value?.map(({id, name, title}) => (
               <li key={id}>
-                <a href={`#gist/${id}`} title={title}>
+                <a href={addressOf(`gist/${id}`)} title={title}>
                   {name}
                 </a>
               </li>
@@ -116,7 +122,7 @@ const Content = () => (
         </p>
       )}
 
-      <ExampleList examples={examples} />
+      <ExampleList examples={examples} hrefOf={(key) => addressOf(`example/${key}`)} />
 
       <h1>Public Images</h1>
       <p class="mm-info">On Imgur, where anyone can see them.</p>

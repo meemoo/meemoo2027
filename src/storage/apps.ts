@@ -10,7 +10,7 @@ import {boxed} from '../model/style.ts';
 import {ask} from '../shell.ts';
 import {insert, load, setInfo} from '../state/commands.ts';
 import {doc, markSaved} from '../state/document.ts';
-import {panel, say} from '../state/view.ts';
+import {oldAddress, panel, say} from '../state/view.ts';
 import {readAs} from '../util.ts';
 
 /** Asks before an app is replaced that others are using. */
@@ -19,6 +19,9 @@ export const mayReplace = () =>
 
 /** Opens a saved page or old JSON here; `parent` is the gist it is from. */
 export function openApp(text: string, parent?: string) {
+  // First: it is wanted most when the app doesn't open here
+  oldAddress.value =
+    parent && isLegacy(text) ? `https://2012.meemoo.org/#gist/${parent.split('/').at(-1)}` : null;
   try {
     const next = openText(text);
     const {parents} = next.info;

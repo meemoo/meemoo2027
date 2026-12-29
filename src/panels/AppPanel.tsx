@@ -1,4 +1,5 @@
 import {downloadApp} from '../export/download.ts';
+import {appPrefix} from '../origins.ts';
 import {ask, shellAddress} from '../shell.ts';
 import {doc, isDirty} from '../state/document.ts';
 import {say} from '../state/view.ts';
@@ -75,7 +76,7 @@ export function AppPanel() {
   );
 }
 
-const shareLink = (gist: string) => `${shellAddress}#gist/${gist.split('/').at(-1)}`;
+const shareLink = (gist: string) => `${shellAddress}${appPrefix}gist/${gist.split('/').at(-1)}`;
 async function copyLink(gist: string) {
   try {
     await navigator.clipboard.writeText(shareLink(gist));

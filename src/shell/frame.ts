@@ -3,6 +3,7 @@
 import {signal} from '@preact/signals';
 import {ready, type Ask, type Media, type Meeting, type Start, type Tell} from '../bridge.ts';
 import {runOriginOf} from '../origins.ts';
+import {fileOf} from './address.ts';
 import {readPrefs} from './prefs.ts';
 
 const runOrigin = runOriginOf(location.origin);
@@ -23,8 +24,10 @@ export const answerWith = (handle: typeof answer) => (answer = handle);
 /** The frame with the app. Its name is a secret: who knows that can find it. */
 let frame: HTMLIFrameElement;
 const secret = () => crypto.getRandomValues(new Uint32Array(4)).join('-');
-const pageOf = (name: string) =>
-  new URL(name, runOrigin ? runOrigin + location.pathname : location.href).href;
+const pageOf = (name: string) => {
+  const {origin, pathname} = fileOf(name);
+  return (runOrigin ?? origin) + pathname;
+};
 
 export function start(next: Omit<Start, 'prefs'>) {
   stop();

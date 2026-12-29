@@ -2,7 +2,7 @@
 // (<name>.meemoo.html); older ones JSON (<name>.meemoo.json). Both open.
 import {computed, signal} from '@preact/signals';
 import {safeDecode} from '../util.ts';
-import {go} from './address.ts';
+import {addressOf, go, here} from './address.ts';
 import {mayReplace, openApp, origin} from './apps.ts';
 import {app, say} from './frame.ts';
 
@@ -61,7 +61,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 const askedKey = 'meemoo.login';
 export function login() {
   sessionStorage.setItem(askedKey, 'yes');
-  location.assign(`${loginPage}?redirect=${encodeURIComponent(location.href)}`);
+  // Back leads here too: with no token from a link
+  history.replaceState(null, '', here());
+  location.assign(`${loginPage}?redirect=${encodeURIComponent(here())}`);
 }
 
 export function logout() {
@@ -78,7 +80,7 @@ export function finishLogin(): boolean {
   if (!received) return false;
   params.delete('token');
   const query = params.size ? `?${params}` : '';
-  history.replaceState(null, '', location.pathname + query + location.hash);
+  history.replaceState(null, '', location.origin + location.pathname + query + location.hash);
   // Not asked for: a link that would log someone into another account
   if (!sessionStorage.getItem(askedKey)) return false;
   sessionStorage.removeItem(askedKey);
@@ -102,7 +104,7 @@ export async function loadAccount() {
       .flatMap((gist) => {
         const file = appFile(gist);
         if (!file) return [];
-        // Saving adds " – https://2027.meemoo.org/#gist/<id>"
+        // Saving adds " – https://app.meemoo.org/gist/<id>"
         const title = (gist.description ?? '').replace(/\s+–\s+https?:\/\/\S+$/, '');
         return [
           {
@@ -128,7 +130,8 @@ const gistIdOf = (address: string) =>
     .split('/')
     .at(-1)!;
 
-export async function openGist(address: string) {
+/** `isHere`: the address bar asked for it. */
+export async function openGist(address: string, isHere = false) {
   const fail = (reason: string) => {
     if (!origin.peek() && !app.peek().title) openApp({text: ''});
     say(`Could not open the gist: ${reason}`);
@@ -147,7 +150,7 @@ export async function openGist(address: string) {
       {text: text ?? '', parent: gist.html_url},
       {kind: 'gist', id, owner: gist.owner?.login, file: appFile(gist)}
     );
-    go(`gist/${id}`);
+    go(`gist/${id}`, isHere);
   } catch (error) {
     fail((error as Error).message);
   }
@@ -167,8 +170,7 @@ export async function publish(appName: string, title: string, content: string): 
     ? `Update ${what} on gist.github.com?`
     : `Make ${what} public, as a gist of ${user.peek() ?? 'yours'}? Anyone can see it.`;
   if (!window.confirm(question)) return null;
-  const address = (id: string) => `${location.origin}${location.pathname}#gist/${id}`;
-  const description = title + (own ? ` – ${address(own.id)}` : '');
+  const description = title + (own ? ` – ${addressOf(`gist/${own.id}`)}` : '');
   try {
     const file = `${encodeURIComponent(appName || 'untitled')}.meemoo.html`;
     const files: Record<string, {content: string} | null> = {[file]: {content: content + '\n'}};

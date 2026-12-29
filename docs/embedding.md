@@ -3,7 +3,7 @@
 The editor in a page of yours, for people who edit one app together. You bring the
 shared document; nothing of Meemoo's shell is needed. There are two ways:
 
-- **In a frame:** `https://run2027.meemoo.org/embed.html`, or that file of a build you host. Your
+- **In a frame:** `https://run.meemoo.org/embed.html`, or that file of a build you host. Your
   page talks to it by messages. Nothing to build.
 - **In a build of your own:** `src/embed.ts`, which that page uses too.
 
@@ -15,7 +15,7 @@ may be two on a page: all of them are on one origin, and can reach each other th
 
 ```html
 <iframe
-  src="https://run2027.meemoo.org/embed.html"
+  src="https://run.meemoo.org/embed.html"
   sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"
   allow="fullscreen; clipboard-write; autoplay"
 ></iframe>

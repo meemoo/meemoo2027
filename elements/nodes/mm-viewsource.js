@@ -16,7 +16,7 @@ export class MmViewsource extends MmElement {
     description: 'a screw that takes the lid off the app, here and in its saved page',
   };
   // Where the editor is; a saved page says so
-  static state = {editor: {type: 'string', default: 'https://2027.meemoo.org/'}};
+  static state = {editor: {type: 'string', default: 'https://app.meemoo.org/'}};
   static css = `
     mm-viewsource { display: block; width: max-content; position: fixed; right: 2px; bottom: 2px; z-index: 1000; }
     mm-graph mm-viewsource { position: static; z-index: auto; }

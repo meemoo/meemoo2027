@@ -3,7 +3,7 @@
 **One idea:** an app is a web page, and you can take its lid off.
 
 **For:** people who like to make things with a computer, whether they program or not.
-**Length:** 75 to 80 seconds. **After it** they open 2027.meemoo.org.
+**Length:** 75 to 80 seconds. **After it** they open app.meemoo.org.
 
 1. **Something fun, first** (01, 02). An animation, then the small app that made it.
    Nobody has heard the word "node" yet.
