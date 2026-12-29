@@ -17,8 +17,8 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
-| [Together](#together) | 4 | 0 | 0 | 0 |
-| **all** | **150** | **12** | **2** | **7** |
+| [Together](#together) | 5 | 0 | 0 | 0 |
+| **all** | **151** | **12** | **2** | **7** |
 
 ## How the parts relate
 
@@ -379,3 +379,4 @@ One app, edited by several people, inside a page of someone else's.
 | ✅ | Shared document<br>`collab` *(new)* | Changes merge field by field; undo takes back only your own. | [share.ts](src/collab/share.ts) [state.ts](src/collab/state.ts) [patch.ts](src/model/patch.ts) | [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Pointers and selections of others<br>`presence` *(new)* |  | [people.ts](src/collab/people.ts) [People.tsx](src/view/People.tsx) | [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Write to someone outside<br>`embed-note` *(new)* | A note with the selected nodes, sent to whoever embeds the editor: an agent, for example. | [SharedAppPanel.tsx](src/panels/SharedAppPanel.tsx) | [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | What is wrong with an app<br>`embed-problems` *(new)* | For scripts and agents, who can't see it: tags, attributes, ports and CSS that lead nowhere, by their key in the document. | [check.ts](src/runtime/check.ts) [checkCss.ts](src/runtime/checkCss.ts) [leftOut.ts](src/collab/leftOut.ts) | [embed.spec.ts](tests/embed/embed.spec.ts) |

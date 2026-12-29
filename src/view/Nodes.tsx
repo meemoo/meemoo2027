@@ -1,6 +1,7 @@
 // The nodes of the app, nested in the page as in the saved file: what is in a
-// group is inside an <mm-group>. Views only draw around them, so an element
-// moves when it changes groups, and never else.
+// group is inside an <mm-group>, and all in the order of the list, for who goes
+// from one to the next with the keyboard. Views only draw around them, so an
+// element moves when it changes groups or its place in the list, and never else.
 import {render, type RefObject} from 'preact';
 import {useLayoutEffect, useRef} from 'preact/hooks';
 import {insideOf} from '../model/kinds.ts';
@@ -20,6 +21,24 @@ function put(parent: Element, child: Element) {
   if (child.parentNode === parent) return;
   if (parent.moveBefore && parent.isConnected && child.isConnected) parent.moveBefore(child, null);
   else parent.append(child);
+}
+
+/**
+ * Puts these in this order. One that runs already only moves if it can as it is. Where the
+ * browser can't, a camera that runs on is worth more: it is in its place the next time it opens.
+ */
+const isRunning = (place: Element) => place.querySelector('.node') !== null;
+function sort(parent: Element, children: Element[]) {
+  let next: Element | null = null;
+  for (const child of children.toReversed()) {
+    let after = child.nextElementSibling;
+    while (after && !children.includes(after)) after = after.nextElementSibling;
+    if (after !== next) {
+      if (parent.moveBefore && parent.isConnected) parent.moveBefore(child, next);
+      else if (!isRunning(child)) parent.insertBefore(child, next);
+    }
+    next = child;
+  }
 }
 
 export function Nodes({root}: {root: RefObject<HTMLElement | null>}) {
@@ -55,6 +74,7 @@ export function Nodes({root}: {root: RefObject<HTMLElement | null>}) {
     };
     groups.forEach(place);
 
+    const fresh = new Map<Element, string>();
     for (const {id, group} of nodes) {
       const known = places.get(id);
       const at = known ?? document.createElement('div');
@@ -62,7 +82,7 @@ export function Nodes({root}: {root: RefObject<HTMLElement | null>}) {
       if (known) continue;
       at.className = 'place';
       places.set(id, at);
-      render(<Place id={id} />, at);
+      fresh.set(at, id);
     }
     const left = new Set(nodes.map((node) => node.id));
     for (const [id, at] of places) {
@@ -71,6 +91,12 @@ export function Nodes({root}: {root: RefObject<HTMLElement | null>}) {
       at.remove();
       places.delete(id);
     }
+    for (const group of [undefined, ...groups.map((item) => item.id)]) {
+      const items = listOf(doc.peek(), group).map(({id}) => places.get(id) ?? frames.get(id)!);
+      sort(inside(group), items);
+    }
+    // In their place by now, so that nothing moves that runs
+    for (const [at, id] of fresh) render(<Place id={id} />, at);
     // For the lid: what is on it, and in which order. That of a box is only that box
     const isOn = (id: string, lid: boolean) =>
       isLid && way.size ? way.has(id) || (lid && !outside.has(id)) : lid;

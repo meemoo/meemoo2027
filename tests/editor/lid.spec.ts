@@ -502,3 +502,52 @@ test('the lid of a node comes off to its code [node-code] [box-open]', async ({e
   await holeOf(editor, 'outer').click();
   await expect(page.locator('.menu-source')).toHaveCount(0);
 });
+
+test('a background that changes slowly shows on a lid that scrolls [lid] [app-style]', async ({editor}) => {
+  const {page, shell} = editor;
+  await shell.setViewportSize({width: 844, height: 390});
+  const css = `body { background: rgb(255, 0, 0); transition: background-color 0.2s; }
+body:has(input:checked) { background: rgb(0, 0, 255); }
+mm-graph { height: 900px; }`;
+  await editor.load(app(`<style>${css}</style>`, node('mm-ui-checkbox', 'go', 0, 0, 'lid', 160, 50)));
+  await putOn(editor).click();
+  /** As it is on the screen: Chrome knew the color, and painted another. */
+  const seen = async () => {
+    const picture = await shell.screenshot({clip: {x: 400, y: 300, width: 1, height: 1}});
+    return shell.evaluate(async (data) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const context = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext(
+        '2d'
+      )!;
+      context.drawImage(image, 0, 0);
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)].join();
+    }, picture.toString('base64'));
+  };
+  await expect.poll(seen).toBe('255,0,0');
+  await page.locator('#go input').check();
+  await expect.poll(seen).toBe('0,0,255');
+  // Whether Chrome went wrong came and went with the time and the size: so this is what keeps it
+  // right, while it changes and no longer
+  const world = page.locator('.canvas.lid > .world');
+  await expect(world).toHaveCSS('background-image', 'none');
+  await world.evaluate((lid) => (lid.style.transitionDuration = '60s'));
+  await page.locator('#go input').uncheck();
+  await expect(world).toHaveCSS('background-image', /linear-gradient/);
+  await world.evaluate((lid) => lid.getAnimations().forEach((change) => change.finish()));
+  await expect(world).toHaveCSS('background-image', 'none');
+  await expect.poll(seen).toBe('255,0,0');
+});
+
+test('an app can be as high as the room for its lid [lid] [app-style]', async ({editor}) => {
+  const {page, shell} = editor;
+  const css = `body { margin: 0; } mm-graph { box-sizing: border-box; min-height: var(--page-height, 100vh); }`;
+  await editor.load(app(`<style>${css}</style>`, node('mm-ui-text', 'a', 0, 0, 'lid')));
+  await putOn(editor).click();
+  const world = page.locator('.canvas.lid > .world');
+  const [room, whole] = await world.evaluate((lid) => [lid.clientHeight, lid.scrollHeight]);
+  expect(whole).toBe(room);
+  await expect(page.locator('mm-graph').first()).toHaveCSS('height', `${room}px`);
+  expect(room).toBe(shell.viewportSize()!.height - 44);
+});

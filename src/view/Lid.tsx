@@ -35,13 +35,43 @@ export function LidStyles() {
   );
 }
 
+/**
+ * Chrome paints a background color that is changing in a way of its own, and in something that
+ * scrolls, as the lid does and a page doesn't, it often stays with the first one. Not if there is
+ * an image: so there is one, that nobody sees, for as long as it changes.
+ */
+function paintChanges(lid: HTMLElement | null) {
+  if (!lid) return;
+  const color = 'background-color';
+  const isChanging = () =>
+    lid
+      .getAnimations()
+      .some((change) => 'transitionProperty' in change && change.transitionProperty === color);
+  const paint = ({target, propertyName}: TransitionEvent) => {
+    if (target !== lid || propertyName !== color) return;
+    if (!isChanging()) lid.style.backgroundImage = '';
+    else if (getComputedStyle(lid).backgroundImage === 'none')
+      lid.style.backgroundImage = 'linear-gradient(#0000, #0000)';
+  };
+  const events = ['transitionrun', 'transitionend', 'transitioncancel'] as const;
+  for (const event of events) lid.addEventListener(event, paint);
+  return () => {
+    for (const event of events) lid.removeEventListener(event, paint);
+    lid.style.backgroundImage = '';
+  };
+}
+
 function LidStyle({css, root, isPage = false}: {css: string; root: string; isPage?: boolean}) {
   useEffect(() => {
     if (!css.trim()) return;
     const element = document.createElement('style');
     document.head.append(element);
+    const stop = isPage ? paintChanges(document.querySelector<HTMLElement>(root)) : undefined;
     fillStyle(element, css, root, isPage);
-    return () => element.remove();
+    return () => {
+      stop?.();
+      element.remove();
+    };
   }, [css, root, isPage]);
   return null;
 }

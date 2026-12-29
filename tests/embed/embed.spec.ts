@@ -1,3 +1,4 @@
+import {readdirSync, readFileSync} from 'node:fs';
 import {test, expect, type Frame, type Page} from '@playwright/test';
 import {openFor, runs} from './host.ts';
 
@@ -204,6 +205,18 @@ test('a refused change is taken back, and the next one still counts [embed] [col
   await expect.poll(async () => (await shared())['node:size'].attrs.value).toBe('80');
 });
 
+/** Runs code in the first frame, as the page around it can. */
+const runIn = (page: Page, code: string) =>
+  page.evaluate(async (code) => {
+    const w = window as any;
+    const id = Math.random();
+    w.tell(0, {kind: 'run', id, code});
+    const find = () => w.heard.find((item: any) => item.kind === 'answer' && item.id === id);
+    while (!find()) await new Promise((wait) => setTimeout(wait, 20));
+    const {value, error} = find();
+    return {value, error};
+  }, code);
+
 test('the page around it runs code in it, for the lid and what is on screen [embed] [lid]', async ({
   page,
 }) => {
@@ -211,16 +224,7 @@ test('the page around it runs code in it, for the lid and what is on screen [emb
     ...start,
     'info:style': 'mm-graph { background: rgb(1, 2, 3); }',
   });
-  const run = (code: string) =>
-    page.evaluate(async (code) => {
-      const w = window as any;
-      const id = Math.random();
-      w.tell(0, {kind: 'run', id, code});
-      const find = () => w.heard.find((item: any) => item.kind === 'answer' && item.id === id);
-      while (!find()) await new Promise((wait) => setTimeout(wait, 20));
-      const {value, error} = find();
-      return {value, error};
-    }, code);
+  const run = (code: string) => runIn(page, code);
   expect((await run('return meemoo.values("size").value')).value).toBe(40);
   expect((await run('throw new Error("no such thing")')).error).toContain('no such thing');
   await run('meemoo.lid(true)');
@@ -232,6 +236,171 @@ test('the page around it runs code in it, for the lid and what is on screen [emb
   await run('meemoo.lid(false)');
   await expect(nodeOf(frames[0], 'dot').locator('.node-name')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('mistakes are told to who asks, by their place in the document [embed-problems]', async ({page}) => {
+  const {frames} = await openFor(page, ['ada'], start);
+  const mistakes = {
+    'info:style': `body { colr: red; width: 10pz }
+#dot:hoover { color: red }
+mm-graph { color: blue; & > #dot { color: red } }
+@media (width > 1px) { p { margin: 0 }`,
+    'info:titel': 'x',
+    'node:typo': {tag: 'mm-image-circel', x: 0, y: 0},
+    'node:wide': {
+      tag: 'mm-image-circle',
+      x: 0,
+      y: 0,
+      attrs: {stroke_width: '3', send: '', onclick: 'x', title: 'ok', 'data-x': ''},
+    },
+    'node:cam': {tag: 'mm-image-cam', x: 0, y: 0, attrs: {width: '320', height: '240'}},
+    'node:bare': {tag: 'circle'},
+    'node:mine': {tag: 'my-broken', x: 0, y: 0},
+    'code:my-broken': 'let x = ;',
+    'code:my-fine': `import {MmElement} from '../mm-element.js';
+export class MyFine extends MmElement {
+  static inputs = {howFar: {type: 'int'}};
+  static outputs = {there: {type: 'bang'}};
+}
+MyFine.define('my-fine');`,
+    'node:fine': {tag: 'my-fine', x: 0, y: 0, attrs: {'how-far': '1', howFar: '2'}},
+    'group:g': {
+      label: 'g',
+      collapsed: false,
+      style: 'p { colour: red }',
+      ports: [{side: 'in', node: 'size', port: 'vlaue'}],
+    },
+    'node:in': {tag: 'mm-ui-text', x: 0, y: 0, group: 'g', attrs: {}},
+    'wire:port': {from: {node: 'size', port: 'valeu'}, to: {node: 'dot', port: 'radius'}},
+    'wire:gone': {from: {node: 'size', port: 'value'}, to: {node: 'dto', port: 'r'}},
+    'wire:group': {from: {node: 'size', port: 'value'}, to: {node: 'g', port: 'r'}},
+    'wire:loose': {from: {node: 'fine', port: 'there'}, to: {x: 5, y: 5}},
+    'wire:cam': {from: {node: 'cam', port: 'stream'}, to: {node: 'fine', port: 'howFar'}},
+  };
+  await page.evaluate(
+    (all) => (window as any).changeState(Object.entries(all).map(([key, value]) => ({path: [key], value}))),
+    mistakes
+  );
+  // Also after it was mended, which takes those wires away
+  await expect(frames[0].locator('mm-graph .place mm-image-circle')).toHaveCount(2);
+  await page.waitForTimeout(500);
+  const {value, error} = await runIn(page, 'return meemoo.problems()');
+  expect(error).toBeUndefined();
+  const messages = Object.fromEntries(Object.entries(value).map(([key, item]: any) => [key, item.message]));
+  expect(Object.keys(messages).sort()).toEqual(
+    [
+      'code:my-broken',
+      'group:g',
+      'info:style',
+      'info:titel',
+      'node:bare',
+      'node:fine',
+      'node:typo',
+      'node:wide',
+      'wire:gone',
+      'wire:group',
+      'wire:port',
+    ].sort()
+  );
+  expect(messages['node:typo']).toBe('there is no <mm-image-circel>: did you mean "mm-image-circle"?');
+  expect(messages['node:fine']).toBe('<my-fine> has no attribute "howFar": did you mean "how-far"?');
+  expect(messages['node:wide']).toContain('no attribute "stroke_width"');
+  expect(messages['node:wide']).toContain('"send" is a bang');
+  expect(messages['node:wide']).toContain('"onclick" can\'t be an attribute');
+  expect(messages['wire:gone']).toContain('there is no node "dto"');
+  expect(messages['wire:group']).toContain('"g" is a group');
+  expect(messages['wire:port']).toContain('#size has no output "valeu": did you mean "value"?');
+  expect(messages['wire:port']).toContain('#dot has no input "radius". It has');
+  expect(messages['group:g']).toContain('#size has no input "vlaue"');
+  expect(messages['group:g']).toContain('there is no property "colour": did you mean "color"?');
+  for (const part of [
+    'line 1: there is no property "colr"',
+    'line 1: "10pz" is no value for width',
+    'line 2: "#dot:hoover"',
+    'line 4',
+  ])
+    expect(messages['info:style']).toContain(part);
+  expect(messages['info:style']).not.toContain('line 3');
+
+  // Put right, it is quiet
+  await page.evaluate(() =>
+    (window as any).changeState([
+      {path: ['node:typo', 'tag'], value: 'mm-image-circle'},
+      {path: ['wire:gone'], value: {from: {node: 'size', port: 'value'}, to: {node: 'dot', port: 'r'}}},
+      {path: ['info:style'], value: 'body { color: red }'},
+    ])
+  );
+  await expect(frames[0].locator('mm-graph .place mm-image-circle')).toHaveCount(3);
+  const later = Object.keys((await runIn(page, 'return meemoo.problems()')).value);
+  expect(later).not.toContain('node:typo');
+  expect(later).not.toContain('wire:gone');
+  expect(later).not.toContain('info:style');
+});
+
+test('nothing is wrong with the examples, nor with an app of every node [embed-problems]', async ({page}) => {
+  test.setTimeout(120_000);
+  await openFor(page, ['ada'], {});
+  const files = readdirSync('src/examples', {recursive: true, encoding: 'utf8'}).filter((name) =>
+    /\.(html|json)$/.test(name)
+  );
+  expect(files.length).toBeGreaterThan(6);
+  const tags = readdirSync('elements/nodes').map((name) => name.replace('.js', ''));
+  const every = `<mm-graph>${tags.map((tag) => `<${tag} id="${tag.slice(3)}"></${tag}>`).join('')}
+    <input id="input" type="range" min="1" value="3"><button id="button" title="x"></button>
+    <mm-wire from="button" out="click" to="input" in="value"></mm-wire></mm-graph>`;
+  const texts = [
+    ...files.map((name) => [name, readFileSync(`src/examples/${name}`, 'utf8')]),
+    ['every node', every],
+  ];
+  for (const [name, text] of texts) {
+    const {value, error} = await runIn(
+      page,
+      `meemoo.open(${JSON.stringify(text)}); await new Promise((wait) => setTimeout(wait, 300)); return meemoo.problems()`
+    );
+    expect(error, name).toBeUndefined();
+    expect(value, name).toEqual({});
+  }
+});
+
+test('the keyboard goes through a lid in the order of the list, also after that changes [lid] [list-reorder]', async ({
+  page,
+}) => {
+  const box = (order: number, more = {}) => ({
+    tag: 'mm-ui-text',
+    x: 0,
+    y: 0,
+    w: 200,
+    h: 50,
+    order,
+    attrs: {},
+    ...more,
+  });
+  const {frames} = await openFor(page, ['ada'], {
+    'node:a': box(3),
+    'node:b': box(1),
+    'group:c': {label: 'c', collapsed: false, lid: true, order: 2, ports: []},
+    'node:d': box(5, {group: 'c'}),
+    'node:e': box(4, {group: 'c'}),
+    'node:f': box(0),
+  });
+  const [ada] = frames;
+  await runIn(page, 'meemoo.lid(true)');
+  const inMarkup = () =>
+    ada.evaluate(() =>
+      [...document.querySelectorAll('.canvas.lid mm-ui-text')].map((node) => node.id).join('')
+    );
+  await expect.poll(inMarkup).toBe('fbeda');
+  const canMove = await ada.evaluate(() => 'moveBefore' in Element.prototype);
+  await ada.evaluate(() => ((document.querySelector('#a') as any).kept = true));
+  await page.evaluate(() =>
+    (window as any).changeState([
+      {path: ['node:a', 'order'], value: -1},
+      {path: ['node:g'], value: {tag: 'mm-ui-text', x: 0, y: 0, order: 0.5, attrs: {}}},
+    ])
+  );
+  // Where nothing can move as it runs, only what is new gets its place
+  await expect.poll(inMarkup).toBe(canMove ? 'afgbed' : 'fgbeda');
+  expect(await ada.evaluate(() => (document.querySelector('#a') as any).kept)).toBe(true);
 });
 
 const evil = (code: string) => ({

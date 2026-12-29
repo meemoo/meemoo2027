@@ -184,6 +184,12 @@ mm-graph {
 }
 ```
 
+- **The page around it:** `html` and `body` are both the lid in the editor (`src/model/style.ts`), so an
+  app says each thing on one of them. `--page-height` is there what `100vh` is in the page, without
+  the tabs: `min-height: var(--page-height, 100vh)`.
+- **In the order of the list**, also in the markup, so that the keyboard goes the same way. Nodes.tsx
+  moves what runs only with `moveBefore()`; without it (before Safari has that) a new order is in the
+  markup the next time the app opens. `order` in the CSS shows it at once everywhere.
 - **Closed and open:** a closed group (`collapsed`) is a box with its lid on, and that lid
   works. `src/view/Nodes.tsx` lays the `<mm-group>` over the plate that `Groups.tsx` draws, so
   these too are the same elements. The size of the plate is computed from what is on it, or

@@ -4,14 +4,14 @@ import '../themes/index.css';
 import './keys.ts';
 import {App} from './App.tsx';
 import {sharePresence, type Presence} from './collab/people.ts';
-import {share, type SharedState} from './collab/share.ts';
+import {notShown, share, type SharedState} from './collab/share.ts';
 import {examples} from './examples/index.ts';
 import {standalone} from './export/standalone.ts';
 import {tidy} from './layout/tidy.ts';
 import {toHtml} from './model/html.ts';
 import {openText} from './model/open.ts';
 import {elementOf} from './runtime/elements.ts';
-import {problems} from './runtime/own.ts';
+import {check} from './runtime/check.ts';
 import {doc, edit} from './state/document.ts';
 import {panel, selection, setLid} from './state/view.ts';
 import {mayReplace, openApp} from './storage/apps.ts';
@@ -51,6 +51,7 @@ export function start(state: SharedState, presence?: Presence) {
       ),
     /** What a node draws, as a data: URL. */
     picture: (id: string) => elementOf(id)?.canvas?.toDataURL('image/png'),
-    problems: () => problems.peek(),
+    /** What is wrong, by the key it has in the document: code, tags, attributes, ports, CSS. */
+    problems: () => check(notShown()),
   };
 }

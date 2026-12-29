@@ -1702,6 +1702,15 @@
       "code": ["src/panels/SharedAppPanel.tsx"]
     },
     {
+      "id": "embed-problems",
+      "area": "together",
+      "title": "What is wrong with an app",
+      "about": "For scripts and agents, who can't see it: tags, attributes, ports and CSS that lead nowhere, by their key in the document.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/runtime/check.ts", "src/runtime/checkCss.ts", "src/collab/leftOut.ts"]
+    },
+    {
       "id": "trust",
       "area": "apps",
       "title": "Apps run on another origin",

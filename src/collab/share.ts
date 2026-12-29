@@ -7,12 +7,18 @@ import {diff} from '../model/patch.ts';
 import {load} from '../state/commands.ts';
 import {doc, receive, shared} from '../state/document.ts';
 import {say} from '../state/view.ts';
+import {leftOut} from './leftOut.ts';
 import {mended, read, write, type Shared} from './state.ts';
 
 export interface SharedState {
   watch(watcher: (state: Shared) => void): () => void;
   change(change: (draft: Shared) => void): Promise<void>;
 }
+
+/** The shared object as it is, and wires that came without a node to go to: those are mended away. */
+let last: Shared = {};
+const lost = new Map<string, string[]>();
+export const notShown = () => ({...Object.fromEntries(lost), ...leftOut(last)});
 
 /** While someone drags, send a few steps a second. */
 const pace = 120;
@@ -36,6 +42,12 @@ export function share(state: SharedState) {
   };
 
   state.watch((value) => {
+    last = value;
+    for (const key of lost.keys()) if (key in value) lost.delete(key);
+    // One that was there before lost its node to someone who removed that
+    const before = new Set(known?.wires.map((wire) => `wire:${wire.id}`));
+    for (const [key, messages] of Object.entries(leftOut(value)))
+      if (key.startsWith('wire:') && !before.has(key)) lost.set(key, messages);
     if (!known) {
       known = read(value, emptyDoc());
       load(mended(known));

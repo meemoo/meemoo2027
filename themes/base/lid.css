@@ -6,8 +6,11 @@
 }
 .canvas.lid {
   /* Below the tabs. What is fixed on the lid stays in here */
-  top: 44px;
+  --top: 44px;
+  top: var(--top);
   contain: layout paint;
+  /* What 100vh is in a page of its own */
+  --page-height: calc(100vh - var(--top));
 }
 /* The page of the app, which scrolls */
 .lid > .world {
@@ -168,7 +171,7 @@ mm-group.closed > :not([lid]),
   }
 }
 #app:has(> .path) > .canvas.lid {
-  top: 84px;
+  --top: 84px;
 }
 /* Both halves of its patch bay: rows as those of a node. Wires start at the
    right of the ins, and end at the left of the outs. */

@@ -123,5 +123,9 @@ never meet. Anything that keeps such an object equal for everyone will do.
 ## For scripts
 
 What `embed` answers tells what is on this person's screen: `values(id)`,
-`lid(true)` (the app as it looks; `false` for its wiring), `picture(id)` (a data: URL), `problems()`, `selected()`, `html()`, `await page()` (the
+`lid(true)` (the app as it looks; `false` for its wiring), `picture(id)` (a data: URL), `await problems()`, `selected()`, `html()`, `await page()` (the
 stand-alone page), `await tidy()` and `open(html)`, both for everyone.
+
+`problems()` is for who can't see it. It has, by key of the document, a `message` about what leads
+nowhere: a tag, attribute, node or port that isn't there, code that doesn't load, CSS that this browser
+skips. Nothing is refused for it, as a half-built app has some of that too.
