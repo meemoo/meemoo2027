@@ -1,4 +1,4 @@
-// The picture that a link to an example shows elsewhere: public/examples/<name>.jpg.
+// The picture that a link to an example shows elsewhere: src/examples/<name>.jpg.
 //
 //   npm run pictures              takes those that are missing, or older than their example
 //   npm run pictures -- hello     takes this one again
@@ -6,13 +6,11 @@
 // With --check it only says which are missing or old. A picture holds a mark of the example
 // it was taken of, so nothing else has to be kept. The camera sees the paper creature of video-tour/.
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import type {Page} from '@playwright/test';
-import {exampleNames, infoOf, pictureSize, readExample} from './examplePages.ts';
+import {exampleNames, infoOf, pictureOf, pictureSize, readExample} from './examplePages.ts';
 
 const {width, height} = pictureSize;
-const folder = new URL('../public/examples/', import.meta.url);
-const fileOf = (name: string) => new URL(`${name}.jpg`, folder);
 
 /** A comment at the start of the jpg, which programs that show it skip. */
 const markOf = (name: string) =>
@@ -20,7 +18,7 @@ const markOf = (name: string) =>
 const withMark = (jpg: Buffer, mark: Buffer) =>
   Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xfe, 0, mark.length + 2]), mark, jpg.subarray(2)]);
 const isFresh = (name: string) =>
-  existsSync(fileOf(name)) && readFileSync(fileOf(name)).subarray(0, 200).includes(markOf(name));
+  existsSync(pictureOf(name)) && readFileSync(pictureOf(name)).subarray(0, 200).includes(markOf(name));
 
 /**
  * What someone does before the picture is taken, where it is not `play`: a new example needs
@@ -91,7 +89,6 @@ async function take(names: string[]) {
     return page;
   };
   try {
-    mkdirSync(folder, {recursive: true});
     for (const name of names) {
       // As large as shows all of it, also once it is in use
       let page!: Page;
@@ -107,8 +104,8 @@ async function take(names: string[]) {
       await page.mouse.move(0, 0);
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       const jpg = await page.screenshot({type: 'jpeg', quality: 85});
-      writeFileSync(fileOf(name), withMark(jpg, markOf(name)));
-      console.log(`✓ public/examples/${name}.jpg, ${Math.round(jpg.length / 1000)} kB`);
+      writeFileSync(pictureOf(name), withMark(jpg, markOf(name)));
+      console.log(`✓ src/examples/${name}.jpg, ${Math.round(jpg.length / 1000)} kB`);
       await page.close();
     }
   } finally {
@@ -123,7 +120,7 @@ if (args.includes('--check')) {
     ...['title', 'description']
       .filter((key) => !infoOf(readExample(name), key))
       .map((key) => `src/examples/${name}.html has no data-${key}`),
-    ...(isFresh(name) ? [] : [`public/examples/${name}.jpg is missing or old: run npm run pictures`]),
+    ...(isFresh(name) ? [] : [`src/examples/${name}.jpg is missing or old: run npm run pictures`]),
   ]);
   for (const problem of problems) console.error(`✗ ${problem}`);
   if (problems.length) process.exit(1);

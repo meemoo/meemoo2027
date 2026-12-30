@@ -149,18 +149,23 @@ shows code someone can learn from.
 
 ## Examples as pages
 
-`/examples/quartet.html` is `src/examples/quartet.html` itself, with a head for links to it (its title,
-description and picture) and one script tag, `elements/mm-graph.js`. `scripts/examplePages.ts` makes it,
-for the build and the dev server alike; a build has `elements/` beside it, as it is.
+`https://meemoo.org/examples/quartet.html` is `src/examples/quartet.html` itself, with a head for links to it
+(its title, description and picture) and one script tag, `elements/mm-graph.js`. `scripts/examplePages.ts`
+makes it. The dev server shows the same at `/examples/quartet.html`.
+
+- **Elsewhere.** The pages run apps with nothing around them, so they are neither where the login is nor where
+  strangers' apps run: a camera that someone allows on a page is allowed for that whole origin. The build of
+  the editor doesn't have them. `npm run pages -- ../www` writes one folder, `../www/examples/`, with `elements/`
+  in it as it is; it replaces the one it made before. Do it again after a change here.
 
 - **One script.** In a page with such a tag, `mm-graph.js` loads what is in the page: built-in nodes
   from `nodes/`, nodes written in the app (their imports get whole addresses), `data-module`, and
   last the boxes. It knows by the tag: the editor and saved pages have none, so there it does nothing.
   What is added to the page later, the page has to load.
 - **The screw** has `editor="…/example/quartet"`: the address of this very app, so it is a plain link.
-- **The picture** is `public/examples/quartet.jpg`. `npm run pictures` runs the page, starts its camera,
+- **The picture** is `src/examples/quartet.jpg`. `npm run pictures` runs the page, starts its camera,
   presses its first button and takes those that are missing or whose example changed; `npm run check` says which are.
-  They are committed, as the server that builds has no browser. A new example is one file and that command.
+  A new example is one file and that command.
 - **The examples of 2012** have none: they are JSON, which only the editor reads.
 
 ## Themes
@@ -300,10 +305,6 @@ app.meemoo.org         index.html, src/shell/   login, saved apps, address; neve
   more with that than with a link to an app. So the page starts only on an origin where apps
   run, or on none: both names serve the file, and beside the login it says no. It hears only
   the page around it, and never one that opened it.
-- **The examples as pages** (`/examples/…`) run code of apps too, with nothing around it. Every file is there under
-  every name of the site, so what keeps them from the login is the server: `netlify.toml` redirects them
-  from there, with `force`. The code is that of this repository, never someone's who made a link: the
-  pages read nothing from their address. A server of your own with a login needs the same rule.
 - `src/model/allowed.ts` still filters handlers and forms from markup, for shared
   documents and for whoever reads the HTML.
 

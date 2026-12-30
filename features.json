@@ -1427,10 +1427,10 @@
       "area": "apps",
       "id": "example-pages",
       "title": "Examples as pages",
-      "about": "/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor.",
+      "about": "meemoo.org/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor.",
       "status": "done",
       "since": "1.0",
-      "code": ["scripts/examplePages.ts", "scripts/pictures.ts", "netlify.toml"]
+      "code": ["scripts/examplePages.ts", "scripts/pictures.ts"]
     },
     {
       "area": "apps",

@@ -1,10 +1,19 @@
 // The examples as pages of their own, and any page that has mm-graph.js as its only script.
-import {readFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readdirSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {expect, test, type Page} from '@playwright/test';
-import {exampleNames, infoOf, pictureSize, readExample, site} from '../../scripts/examplePages.ts';
+import {
+  exampleNames,
+  infoOf,
+  pictureSize,
+  readExample,
+  site,
+  writePages,
+} from '../../scripts/examplePages.ts';
 
 const baseURL = `http://localhost:${process.env.PORT || 8011}/`;
-/** Where apps run. */
+/** Another origin than the login's, as for the real ones. */
 const runs = baseURL.replace('localhost', '127.0.0.1');
 
 /** What goes wrong in a page, but for what a machine without a graphics card says, and the dev server. */
@@ -105,40 +114,38 @@ test('an example page says what a link to it shows elsewhere [example-pages]', a
   }
 });
 
-test('an example does not run where the login is [example-pages] [trust]', async ({page}) => {
-  // Here a server for tests does what netlify.toml has Netlify do
-  await page.goto(`${baseURL}examples/hello.html`);
-  await expect(page).toHaveURL(`${runs}examples/hello.html`);
-  const text = readFileSync('netlify.toml', 'utf8');
-  const rules = text
-    .split('[[redirects]]')
-    .slice(1)
-    .map((rule) =>
-      Object.fromEntries(
-        [...rule.matchAll(/^(\w+) = "?([^"\n]*)"?$/gm)].map(([, key, value]) => [key, value])
-      )
+test('the pages are written as one folder, for a server of another name than the editor [example-pages]', async ({
+  page,
+}) => {
+  const folder = mkdtempSync(join(tmpdir(), 'meemoo-pages-'));
+  try {
+    writePages(folder);
+    // Again: only what it made itself is replaced
+    const out = writePages(folder);
+    mkdirSync(join(folder, 'other/examples'), {recursive: true});
+    expect(() => writePages(join(folder, 'other'))).toThrow('was not made by this');
+    const errors = watch(page);
+    await page.route('https://meemoo.org/**', (route) =>
+      route.fulfill({path: join(folder, new URL(route.request().url()).pathname)})
     );
-  const origins = readFileSync('src/origins.ts', 'utf8');
-  const pairs = [...origins.matchAll(/^ {2}'(https:.*)': '(https:.*)',$/gm)].map(([, shell, run]) => ({
-    shell,
-    run,
-  }));
-  expect(pairs.length).toBeGreaterThan(0);
-  // The first rule that fits counts, and without `force` a file goes before any rule
-  expect(rules.slice(0, pairs.length)).toEqual(
-    pairs.map(({shell}) => ({
-      from: `${shell}/examples/*`,
-      to: `${site}examples/:splat`,
-      status: '302',
-      force: 'true',
-    }))
-  );
-  // Nor do these pages lead to a place with a login
-  expect(pairs.map(({shell}) => `${shell}/`)).not.toContain(site);
+    await page.route('https://app.meemoo.org/**', (route) =>
+      route.fulfill({contentType: 'text/html', body: 'editor'})
+    );
+    await page.goto(`${site}examples/lissajous.html`);
+    await expectRunning(page);
+    expect(errors).toEqual([]);
+    await page.locator('mm-viewsource a').click();
+    await expect(page).toHaveURL('https://app.meemoo.org/example/lissajous');
+    expect(readdirSync(out).sort()).toEqual(
+      ['elements', ...exampleNames.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
+    );
+  } finally {
+    rmSync(folder, {recursive: true});
+  }
 });
 
 const ownPage = (inside: string) => `<!doctype html><meta charset="utf-8">
-<script type="module" src="${runs}elements/mm-graph.js"></script>
+<script type="module" src="${runs}examples/elements/mm-graph.js"></script>
 <mm-graph layout="lid">${inside}</mm-graph>`;
 const show = async (page: Page, inside: string) => {
   await page.route(`${runs}own.html`, (route) =>
@@ -198,6 +205,6 @@ test('a tag without a file stops nothing else [page-loader]', async ({page}) => 
   await expect.poll(() => page.locator('#s').evaluate((node: any) => node.values?.value)).toBe(0.5);
   await expect(page.locator('mm-wire')).toHaveJSProperty('status', 'pending');
   // Only our own are in that folder
-  expect(asked).toContain('/elements/nodes/mm-no-such.js');
+  expect(asked).toContain('/examples/elements/nodes/mm-no-such.js');
   expect(asked.filter((path) => path.includes('other-thing'))).toEqual([]);
 });
