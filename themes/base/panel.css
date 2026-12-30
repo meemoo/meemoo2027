@@ -263,6 +263,13 @@ summary {
     top: 35vh;
     z-index: 100;
   }
+  /* Above it all stays in reach: the end of the list, and a lid with its screw */
+  body > #app:has(> .panel.open) {
+    --sheet: 65vh;
+  }
+  body > #app > .canvas {
+    bottom: var(--sheet, 0);
+  }
   .panel .panel-tabs {
     overflow-x: auto;
     justify-content: space-between;

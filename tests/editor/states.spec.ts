@@ -60,6 +60,11 @@ const states: Record<string, (editor: Editor) => Promise<unknown>> = {
     await open(editor);
     await editor.control('circle', 'remove circle');
   },
+  'the lid beside a panel': async (editor) => {
+    await open(editor);
+    await button(editor, 'put the lid on').click();
+    await editor.openPanel('source');
+  },
   'app panel': async (editor) => {
     await open(editor);
     await editor.openPanel('app');
@@ -111,19 +116,15 @@ const look = (page: Editor['page']) =>
     const screw = document.querySelector('.of-window .bore, mm-viewsource svg')?.getBoundingClientRect();
     const top = screw && document.elementFromPoint(screw.x + screw.width / 2, screw.y + screw.height / 2);
     if (!top?.closest('.of-window, mm-viewsource')) wrong.push('the screw of the app is out of reach');
+    const panel = document.querySelector('.panel.open')?.getBoundingClientRect();
+    if (screw && panel && screw.right > panel.left && screw.bottom > panel.top)
+      wrong.push('the screw lies over the panel');
     return wrong;
   });
 
-/** Known, and to be mended: on a phone a panel lies over the screw. This may only get shorter. */
+/** Known, and to be mended. This may only get shorter. */
 const known = (width: string, name: string) =>
-  width === 'wide'
-    ? []
-    : [
-        ...(name === 'theme blender' ? ['wider than its place: panel-tabs'] : []),
-        ...(/panel|theme|source|nothing|your apps|a new app/.test(name)
-          ? ['the screw of the app is out of reach']
-          : []),
-      ];
+  width !== 'wide' && name === 'theme blender' ? ['wider than its place: panel-tabs'] : [];
 
 /** Takes a picture. If no eye can tell it from that of before, it is that one. */
 async function take(page: Page, file: string) {
@@ -159,10 +160,13 @@ async function take(page: Page, file: string) {
 for (const [width, use] of Object.entries({
   wide: {viewport: {width: 1200, height: 800}},
   phone: {viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true},
+  // With a keyboard on the screen
+  short: {viewport: {width: 390, height: 420}, hasTouch: true, isMobile: true},
 })) {
   test.describe(width, () => {
     test.use(use);
     for (const [name, go] of Object.entries(states)) {
+      if (width === 'short' && !/panel|theme|source|nothing/.test(name)) continue;
       test(`${name}, ${width}: all has a name, fits, and shows its screw [accessibility] [mobile]`, async ({
         editor,
       }) => {

@@ -382,9 +382,10 @@ mm-group.closed > :not([lid]),
   bottom: 0;
   z-index: 90;
 }
-/* Beside an open panel; on a phone the panel covers it */
+/* Beside an open panel; on a phone above it */
 #app:has(> .panel.open) > .of-window {
   right: var(--panel, 0);
+  bottom: var(--sheet, 0);
 }
 .screw-hole.of-window {
   width: 62px;
