@@ -30,17 +30,20 @@ for (const key of examples) {
     await expect(editor.nodes().first()).toBeAttached();
     // The introduction of 2012 has modules only, no wires
     if (key !== 'intro') await expect(editor.page.locator('mm-wire').first()).toBeAttached();
-    // Iframe modules declare their ports by message, which a stand-in doesn't
+    // Iframe modules declare their ports by message, which a stand-in doesn't.
+    // The quartet is large: on GitHub it takes longer than the usual 5 seconds
     await expect
-      .poll(() =>
-        editor.page.locator('mm-wire').evaluateAll((wires: any[]) =>
-          wires
-            .filter(
-              (w) => w.source && w.target && ![w.source, w.target].some((e) => e.localName === 'mm-iframe')
-            )
-            .filter((w) => w.status !== 'connected')
-            .map((w) => `${w.from}.${w.out}>${w.to}.${w.in}: ${w.status} ${w.error?.message ?? w.reason}`)
-        )
+      .poll(
+        () =>
+          editor.page.locator('mm-wire').evaluateAll((wires: any[]) =>
+            wires
+              .filter(
+                (w) => w.source && w.target && ![w.source, w.target].some((e) => e.localName === 'mm-iframe')
+              )
+              .filter((w) => w.status !== 'connected')
+              .map((w) => `${w.from}.${w.out}>${w.to}.${w.in}: ${w.status} ${w.error?.message ?? w.reason}`)
+          ),
+        {timeout: 20_000}
       )
       .toEqual([]);
   });
