@@ -1,12 +1,12 @@
-// Each src/examples/<name>.html as a page of its own, examples/<name>.html: the app as it is
-// written, one script tag, and what other sites need to show a link to it. It runs without a
-// build of any kind, so elements/ goes along as it is.
+// The examples are pages: src/examples/<name>.html is the app, one script tag for the elements
+// it is made of, and what other sites need to show a link to it. It runs from anywhere, as it is.
+// Someone who writes one only needs the <mm-graph>: `npm run pictures` puts the rest around it.
 //
-//   npm run pages -- ../www      writes ../www/examples/, ready to be put on a server
+//   npm run pages -- ../www      copies them to ../www/examples/, for a server
 //
 // They run apps, so they are for a server without a login, and are no part of the build of the
-// editor. The dev server shows them at /examples/.
-import {cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+// editor. The dev server shows them at /examples/, with the elements/ that are here.
+import {cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import type {Connect, Plugin} from 'vite';
@@ -15,13 +15,22 @@ import type {Connect, Plugin} from 'vite';
 export const site = 'https://meemoo.org/';
 /** What their screws open, with the address of the page after it: the editor reads the app from there. */
 const viewSource = 'https://app.meemoo.org/view-source?url=';
+/** The elements of the version in package.json, which is a tag. What is behind such an address never changes. */
+const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+export const elementsUrl = `https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@${version}/elements/mm-graph.js`;
 export const pictureSize = {width: 1200, height: 630};
 
 const root = new URL('../', import.meta.url);
 export const exampleNames = readdirSync(new URL('src/examples/', root))
   .filter((file) => file.endsWith('.html'))
   .map((file) => file.slice(0, -'.html'.length));
-export const readExample = (name: string) => readFileSync(new URL(`src/examples/${name}.html`, root), 'utf8');
+const fileOf = (name: string) => new URL(`src/examples/${name}.html`, root);
+/** Only the app, without what is around it, and as if its screw knew no editor. */
+export function readExample(name: string): string {
+  const [app] = readFileSync(fileOf(name), 'utf8').match(/^<mm-graph\b[^]*^<\/mm-graph>/m) ?? [];
+  if (!app) throw new Error(`src/examples/${name}.html has no <mm-graph> at the start of a line`);
+  return app.replace(/(<mm-viewsource\b[^>]*?) editor="[^"]*"/, '$1') + '\n';
+}
 /** Taken by scripts/pictures.ts. */
 export const pictureOf = (name: string) => new URL(`src/examples/${name}.jpg`, root);
 
@@ -29,11 +38,12 @@ export const pictureOf = (name: string) => new URL(`src/examples/${name}.jpg`, r
 export const infoOf = (app: string, key: string) =>
   app.match(/<mm-graph\b[^>]*>/)?.[0].match(new RegExp(`\\sdata-${key}="([^"]*)"`))?.[1] ?? '';
 
-function examplePage(name: string, screwTo: string): string {
+/** The whole page, as it should be in src/examples/. */
+function examplePage(name: string): string {
   const app = readExample(name);
   const [title, description, author] = ['title', 'description', 'author'].map((key) => infoOf(app, key));
   const address = `${site}examples/${name}.html`;
-  const screw = `<mm-viewsource editor="${screwTo}"`;
+  const screw = `<mm-viewsource editor="${viewSource}${address}"`;
   const hasScrew = /<mm-viewsource\b/.test(app);
   return `<!doctype html>
 <html lang="en">
@@ -61,7 +71,7 @@ function examplePage(name: string, screwTo: string): string {
   right below, and the one script loads the elements it is made of. Turn the screw in
   the page to open it in the editor.
 -->
-<script type="module" src="elements/mm-graph.js"></script>
+<script type="module" src="${elementsUrl}"></script>
 </head>
 <body>
 
@@ -70,6 +80,10 @@ ${hasScrew ? app.replace(/<mm-viewsource\b/, screw) : `${app.trimEnd()}\n${screw
 </html>
 `;
 }
+
+export const isComplete = (name: string) => readFileSync(fileOf(name), 'utf8') === examplePage(name);
+/** Puts around the app what belongs there, for this version. */
+export const complete = (name: string) => writeFileSync(fileOf(name), examplePage(name));
 
 /** The page of the folder itself: a picture of each, that leads to it. */
 function indexPage(): string {
@@ -112,18 +126,13 @@ ${cards.join('\n')}
 `;
 }
 
-/** Writes the folder `examples/` in `folder`, instead of the one that was made before. */
+/** Writes `examples/` in `folder`: the pages, their pictures, and one that shows them all. */
 export function writePages(folder: string) {
   const out = join(folder, 'examples');
-  const elements = join(out, 'elements');
-  if (existsSync(out) && !existsSync(join(elements, 'mm-graph.js')))
-    throw new Error(`${out} is there already, and was not made by this`);
-  rmSync(out, {recursive: true, force: true});
   mkdirSync(out, {recursive: true});
-  cpSync(new URL('elements/', root), elements, {recursive: true});
   writeFileSync(join(out, 'index.html'), indexPage());
   for (const name of exampleNames) {
-    writeFileSync(join(out, `${name}.html`), examplePage(name, `${viewSource}${site}examples/${name}.html`));
+    cpSync(fileOf(name), join(out, `${name}.html`));
     cpSync(pictureOf(name), join(out, `${name}.jpg`));
   }
   return out;
@@ -131,7 +140,7 @@ export function writePages(folder: string) {
 
 const types: Record<string, string> = {html: 'text/html', jpg: 'image/jpeg', js: 'text/javascript'};
 
-/** The same files, made when they are asked for. The screw leads to the editor of this server. */
+/** The same, but with the elements/ and the editor of this server: those someone is working on. */
 const serve: Connect.NextHandleFunction = ({url = '', headers: {host = ''}}, response, next) => {
   if (/^\/examples\/(index\.html)?(\?|$)/.test(url)) {
     response.setHeader('Content-Type', types.html);
@@ -149,7 +158,9 @@ const serve: Connect.NextHandleFunction = ({url = '', headers: {host = ''}}, res
   response.setHeader('Content-Type', types[ending]);
   response.end(
     ending === 'html'
-      ? examplePage(name, `${editor}http://${host}/examples/${name}.html`)
+      ? examplePage(name)
+          .replace(elementsUrl, 'elements/mm-graph.js')
+          .replace(`${viewSource}${site}`, `${editor}http://${host}/`)
       : readFileSync(file)
   );
 };

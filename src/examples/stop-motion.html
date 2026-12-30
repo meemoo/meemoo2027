@@ -1,3 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stop-motion</title>
+<meta name="description" content="Move something a little, capture, and again. The last picture shines through, so you see how far it went.">
+<meta name="author" content="meemoo">
+<link rel="canonical" href="https://meemoo.org/examples/stop-motion.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Meemoo">
+<meta property="og:url" content="https://meemoo.org/examples/stop-motion.html">
+<meta property="og:title" content="Stop-motion">
+<meta property="og:description" content="Move something a little, capture, and again. The last picture shines through, so you see how far it went.">
+<meta property="og:image" content="https://meemoo.org/examples/stop-motion.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stop-motion, an app made with Meemoo, in use">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://app.meemoo.org/img/meemoo-icon-48.png">
+<!--
+  Thanks for viewing source! This page is a Meemoo app: its style, nodes and wires are
+  right below, and the one script loads the elements it is made of. Turn the screw in
+  the page to open it in the editor.
+-->
+<script type="module" src="https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@2.0.0/elements/mm-graph.js"></script>
+</head>
+<body>
+
 <mm-graph layout="lid" data-title="Stop-motion" data-description="Move something a little, capture, and again. The last picture shines through, so you see how far it went." data-author="meemoo" data-url="stop-motion">
   <style>
 /* A table at night: the camera's screen, a red button, and a strip of film */
@@ -162,3 +192,7 @@ input {
   <mm-wire from="camera" out="image" to="film" in="push" color="#00C2EE"></mm-wire>
   <mm-wire from="film" out="animation" to="export" in="animation" color="#DCA761"></mm-wire>
 </mm-graph>
+<mm-viewsource editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/stop-motion.html"></mm-viewsource>
+
+</body>
+</html>

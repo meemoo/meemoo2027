@@ -1,9 +1,10 @@
 // The examples as pages of their own, and any page that has mm-graph.js as its only script.
-import {mkdirSync, mkdtempSync, readdirSync, rmSync} from 'node:fs';
+import {mkdtempSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {expect, test, type Page} from '@playwright/test';
 import {
+  elementsUrl,
   exampleNames,
   infoOf,
   pictureSize,
@@ -137,32 +138,39 @@ test('the page of the folder shows every example, and leads to it [example-pages
   expect(errors).toEqual([]);
 });
 
-test('the pages are written as one folder, for a server of another name than the editor [example-pages]', async ({
-  page,
-}) => {
+test('the pages run on a server that has nothing but them [example-pages] [page-loader]', async ({page}) => {
   const folder = mkdtempSync(join(tmpdir(), 'meemoo-pages-'));
   try {
-    writePages(folder);
-    // Again: only what it made itself is replaced
     const out = writePages(folder);
-    mkdirSync(join(folder, 'other/examples'), {recursive: true});
-    expect(() => writePages(join(folder, 'other'))).toThrow('was not made by this');
+    expect(readdirSync(out).sort()).toEqual(
+      ['index.html', ...exampleNames.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
+    );
     const errors = watch(page);
     await page.route('https://meemoo.org/**', (route) =>
       route.fulfill({path: join(folder, new URL(route.request().url()).pathname)})
     );
+    // The tag of this version, as it will be
+    const released = elementsUrl.replace(/mm-graph\.js$/, '');
+    await page.route('https://cdn.jsdelivr.net/**', (route) => {
+      const url = route.request().url();
+      return url.startsWith(released)
+        ? route.fulfill({
+            path: join('elements', url.slice(released.length)),
+            headers: {'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/javascript'},
+          })
+        : route.abort();
+    });
     await page.route('https://app.meemoo.org/**', (route) =>
       route.fulfill({contentType: 'text/html', body: 'editor'})
     );
-    await page.goto(`${site}examples/lissajous.html`);
-    await expectRunning(page);
+    for (const name of ['cam2gif', 'lissajous']) {
+      await page.goto(`${site}examples/${name}.html`);
+      await expectRunning(page);
+    }
     expect(errors).toEqual([]);
     await page.locator('mm-viewsource a').click();
     await expect(page).toHaveURL(
       'https://app.meemoo.org/view-source?url=https://meemoo.org/examples/lissajous.html'
-    );
-    expect(readdirSync(out).sort()).toEqual(
-      ['elements', 'index.html', ...exampleNames.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
     );
   } finally {
     rmSync(folder, {recursive: true});

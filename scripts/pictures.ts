@@ -1,14 +1,23 @@
-// The picture that a link to an example shows elsewhere: src/examples/<name>.jpg.
+// Finishes the examples: the page around each app, and the picture that a link to it shows
+// elsewhere, src/examples/<name>.jpg.
 //
-//   npm run pictures              takes those that are missing, or older than their example
+//   npm run pictures              takes the pictures that are missing, or older than their app
 //   npm run pictures -- hello     takes this one again
 //
-// With --check it only says which are missing or old. A picture holds a mark of the example
-// it was taken of, so nothing else has to be kept. The camera sees the paper creature of video-tour/.
+// With --check it only says what there is to do. A picture holds a mark of the app it was
+// taken of, so nothing else has to be kept. The camera sees the paper creature of video-tour/.
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import type {Page} from '@playwright/test';
-import {exampleNames, infoOf, pictureOf, pictureSize, readExample} from './examplePages.ts';
+import {
+  complete,
+  exampleNames,
+  infoOf,
+  isComplete,
+  pictureOf,
+  pictureSize,
+  readExample,
+} from './examplePages.ts';
 
 const {width, height} = pictureSize;
 
@@ -120,6 +129,7 @@ if (args.includes('--check')) {
     ...['title', 'description']
       .filter((key) => !infoOf(readExample(name), key))
       .map((key) => `src/examples/${name}.html has no data-${key}`),
+    ...(isComplete(name) ? [] : [`src/examples/${name}.html is not a whole page: run npm run pictures`]),
     ...(isFresh(name) ? [] : [`src/examples/${name}.jpg is missing or old: run npm run pictures`]),
   ]);
   for (const problem of problems) console.error(`✗ ${problem}`);
@@ -128,5 +138,7 @@ if (args.includes('--check')) {
 } else {
   const unknown = args.find((name) => !exampleNames.includes(name));
   if (unknown) throw new Error(`There is no src/examples/${unknown}.html`);
-  await take(args.length ? args : exampleNames.filter((name) => !isFresh(name)));
+  exampleNames.filter((name) => !isComplete(name)).forEach(complete);
+  const names = args.length ? args : exampleNames.filter((name) => !isFresh(name));
+  if (names.length) await take(names);
 }

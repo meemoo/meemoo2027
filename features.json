@@ -81,7 +81,7 @@
       "id": "audio-echo",
       "title": "echo",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-audio-echo.js"]
     },
     {
@@ -89,7 +89,7 @@
       "id": "audio-filter",
       "title": "filter",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-audio-filter.js"]
     },
     {
@@ -97,7 +97,7 @@
       "id": "audio-gain",
       "title": "mixer",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-audio-gain.js"]
     },
     {
@@ -106,7 +106,7 @@
       "title": "singing head",
       "about": "A head that sings lyrics to a melody, in 3D or as a section from the side. The voice and head are CHIMERA's.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": [
         "elements/nodes/mm-audio-head.js",
         "elements/lib/singing.js",
@@ -119,7 +119,7 @@
       "id": "audio-osc",
       "title": "oscillator",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-audio-osc.js"]
     },
     {
@@ -128,7 +128,7 @@
       "title": "audio out",
       "about": "Builds the Web Audio patch drawn by the wires that lead to it, and keeps it up to date while it plays.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-audio-out.js", "elements/lib/patch.js", "elements/lib/sound.js"]
     },
     {
@@ -136,7 +136,7 @@
       "id": "audio-reverb",
       "title": "reverb",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-audio-reverb.js"]
     },
     {
@@ -144,7 +144,7 @@
       "id": "audio-synth",
       "title": "synth",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-audio-synth.js"]
     },
     {
@@ -152,7 +152,7 @@
       "id": "melody-harmony",
       "title": "harmony",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-melody-harmony.js", "elements/lib/harmony.js"]
     },
     {
@@ -160,7 +160,7 @@
       "id": "melody-notes",
       "title": "melody",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-melody-notes.js", "elements/lib/melody.js"]
     },
     {
@@ -515,7 +515,7 @@
       "id": "video-camera",
       "title": "camera source",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-video-camera.js"]
     },
     {
@@ -523,7 +523,7 @@
       "id": "image-blend",
       "title": "blend",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-image-blend.js"]
     },
     {
@@ -531,7 +531,7 @@
       "id": "image-file",
       "title": "choose image",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-image-file.js"]
     },
     {
@@ -539,7 +539,7 @@
       "id": "ui-select",
       "title": "select",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-ui-select.js"]
     },
     {
@@ -708,7 +708,7 @@
       "id": "util-relay",
       "title": "relay",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-util-relay.js"],
       "untested": "no test of its own yet; the importer of 2012 subgraphs turns their input and output nodes into relays"
     },
@@ -737,7 +737,7 @@
       "id": "animation-frames",
       "title": "frames",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-animation-frames.js"]
     },
     {
@@ -745,7 +745,7 @@
       "id": "animation-player",
       "title": "player",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-animation-player.js"]
     },
     {
@@ -754,7 +754,7 @@
       "title": "animation export",
       "about": "A box of its own, for any animation: a bang each to encode a GIF and a spritesheet, a button for each, and what was made to download.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-animation-export.js"]
     },
     {
@@ -762,7 +762,7 @@
       "id": "animation-gif",
       "title": "gif",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-animation-gif.js", "elements/vendor/gif.js"]
     },
     {
@@ -770,7 +770,7 @@
       "id": "animation-sheet",
       "title": "spritesheet",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-animation-sheet.js"]
     },
     {
@@ -778,7 +778,7 @@
       "id": "file-download",
       "title": "download",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-file-download.js"]
     },
     {
@@ -816,7 +816,7 @@
       "title": "Elements with typed ports",
       "about": "Every node is a custom element: attributes, properties, events, one script tag to use it anywhere.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/mm-element.js", "elements/lib/ports.js", "docs/elements.md"],
       "legacy": ["src/node-box-native-view.js", "src/port.js"]
     },
@@ -836,7 +836,7 @@
       "title": "Wire runtime",
       "about": "<mm-wire> connects ports, breaks feedback loops and reports its status.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/mm-graph.js", "elements/lib/ports.js"],
       "legacy": ["src/edge.js", "src/graph.js"]
     },
@@ -846,7 +846,7 @@
       "title": "Wiring plain HTML and foreign elements",
       "about": "Buttons, inputs, selects and elements with an mmManifest() have ports too.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/lib/ports.js"]
     },
     {
@@ -855,7 +855,7 @@
       "title": "Elements from a module address",
       "about": "Add a custom element by its .js address; the editor asks once per site before running it.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/runtime/elements.ts", "src/view/addNode.ts"]
     },
     {
@@ -864,7 +864,7 @@
       "title": "Save as one HTML page",
       "about": "The page runs by itself, and shows what is on the lid. \"Run as page\" previews it.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": [
         "src/export/standalone.ts",
         "src/export/link.ts",
@@ -879,7 +879,7 @@
       "title": "An app has its own look",
       "about": "CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/panels/SourcePanel.tsx", "src/export/standalone.ts", "src/model/html.ts"]
     },
     {
@@ -888,7 +888,7 @@
       "title": "Lid on, lid off",
       "about": "One screw changes between the app as a page and its wiring. Both show the same running elements. Every node and group is on the lid of its box or not, and every box has a style of its own.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": [
         "src/view/Lid.tsx",
         "src/view/Nodes.tsx",
@@ -903,7 +903,7 @@
       "title": "Take the lid off a box",
       "about": "Closed, a group shows its lid, working. Its screw opens it where it stands; the empty hole closes it. The mark beside a screw says what is inside: wiring, or code.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/Screw.tsx", "src/view/Groups.tsx", "src/view/Nodes.tsx", "src/view/NodeBox.tsx"]
     },
     {
@@ -912,7 +912,7 @@
       "title": "Go into a box",
       "about": "The window becomes that box, with its ports at the sides. A path and Escape lead back.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/state/view.ts", "src/view/camera.ts", "src/view/Lid.tsx", "src/view/PatchBay.tsx"]
     },
     {
@@ -921,7 +921,7 @@
       "title": "A box is an element",
       "about": "Make an element of a group, such as <my-camera>, and use it as often as you like. Its ports are attributes, methods and events.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/model/kinds.ts", "elements/mm-box.js", "src/runtime/boxes.ts"]
     },
     {
@@ -930,7 +930,7 @@
       "title": "Change all of a kind",
       "about": "Go into one of them and change its wiring: the others follow, and nothing in them restarts.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/runtime/boxes.ts", "src/view/KindInside.tsx"]
     },
     {
@@ -939,7 +939,7 @@
       "title": "Save a box as a module",
       "about": "my-camera.js makes <my-camera> an element in any page.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/export/standalone.ts", "src/export/download.ts"]
     },
     {
@@ -948,7 +948,7 @@
       "title": "Boxes of the library",
       "about": "The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/state/scene.ts", "src/state/commands.ts", "elements/nodes/mm-camera.js"]
     },
     {
@@ -957,7 +957,7 @@
       "title": "The patch bay of a box",
       "about": "Inside a box its ports are rows, the ins at the left and the outs at the right, wired like any other. A wire to it makes a port, one port may go to several nodes, and its name is edited there.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/model/bay.ts", "src/view/PatchBay.tsx", "src/view/geometry.ts"]
     },
     {
@@ -966,7 +966,7 @@
       "title": "View source, anywhere",
       "about": "<mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/nodes/mm-viewsource.js", "src/shell/fromPage.ts"]
     },
     {
@@ -975,7 +975,7 @@
       "title": "One script tag",
       "about": "In a page of one's own, mm-graph.js loads the elements that are in it, with the nodes and boxes written there.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["elements/mm-graph.js"]
     },
     {
@@ -984,7 +984,7 @@
       "title": "Saved pages open again",
       "about": "By \"open file\" or by dropping the file on the canvas.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/model/html.ts", "src/model/open.ts", "src/panels/AppPanel.tsx"]
     },
     {
@@ -1023,7 +1023,7 @@
       "title": "Loose ends",
       "about": "A wire dropped on the canvas stays there and can be plugged in later.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/LooseEnds.tsx", "src/view/wiring.ts"]
     },
     {
@@ -1032,7 +1032,7 @@
       "title": "Loose end as probe",
       "about": "A loose end shows the values that arrive.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/LooseEnds.tsx"]
     },
     {
@@ -1041,7 +1041,7 @@
       "title": "Add a node from a loose end",
       "about": "Click the plug; only nodes that fit are offered.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/QuickAdd.tsx", "src/view/Wires.tsx"]
     },
     {
@@ -1070,7 +1070,7 @@
       "title": "The order of wires",
       "about": "Which wire of an output hears first, and which into an input has the last word. Each has a place at the port: drag a plug past the others, or use the arrow keys. Kept by saving, undo and sharing.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/model/wires.ts", "elements/mm-graph.js", "src/view/Ports.tsx", "src/view/wiring.ts"]
     },
     {
@@ -1079,7 +1079,7 @@
       "title": "Every value in view",
       "about": "Inputs show their current value, live.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/PortValue.tsx", "src/runtime/elements.ts"]
     },
     {
@@ -1111,7 +1111,7 @@
       "title": "Group and ungroup",
       "about": "Nested too. Replaces building subgraphs by hand.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/state/commands.ts", "src/model/edits.ts", "src/keys.ts", "src/panels/ViewPanel.tsx"]
     },
     {
@@ -1170,7 +1170,7 @@
       "title": "Tidy",
       "about": "ELK layout with real port positions, as one undoable step (L).",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/layout/tidy.ts", "src/layout/elk.ts"]
     },
     {
@@ -1179,7 +1179,7 @@
       "title": "Keep tidy",
       "about": "Lays the canvas out again after every change of structure.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/layout/tidy.ts", "src/panels/ViewPanel.tsx"]
     },
     {
@@ -1188,7 +1188,7 @@
       "title": "List or canvas",
       "about": "One button (V) changes between them; phones start with the list. Each person's own choice: the document holds both, and nodes keep running.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/list.ts", "src/view/geometry.ts", "src/view/camera.ts", "themes/base/list.css"]
     },
     {
@@ -1197,7 +1197,7 @@
       "title": "Reorder the list",
       "about": "By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/reorder.ts", "src/view/Grip.tsx", "src/model/order.ts"]
     },
     {
@@ -1206,7 +1206,7 @@
       "title": "Tidy the list",
       "about": "Orders it along the wires, as one undoable step (L).",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/model/order.ts", "src/layout/tidy.ts"]
     },
     {
@@ -1215,7 +1215,7 @@
       "title": "Add to the list",
       "about": "After the selected node, where it is dropped, or beside a loose wire's other end; on the canvas it gets a free spot.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/addNode.ts", "src/view/QuickAdd.tsx"]
     },
     {
@@ -1224,7 +1224,7 @@
       "title": "Wires in the list",
       "about": "Drawn beside the nodes, short ones inside.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/list.ts", "src/view/paths.ts"]
     },
     {
@@ -1248,7 +1248,7 @@
       "title": "Double-click to add",
       "about": "A search box where you double-click.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/QuickAdd.tsx", "src/view/Canvas.tsx"]
     },
     {
@@ -1267,7 +1267,7 @@
       "title": "Sounds have drawings",
       "about": "An SVG for each, in the colors of the icons from 2012.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["themes/base/icons.css"]
     },
     {
@@ -1276,7 +1276,7 @@
       "title": "Only ports",
       "about": "A node with nothing to show (`static ui = false`), such as a reverb, is just its title and ports.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/geometry.ts", "src/view/NodeBox.tsx"]
     },
     {
@@ -1315,7 +1315,7 @@
       "title": "Pan and zoom",
       "about": "Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/navigation.ts", "src/view/camera.ts"]
     },
     {
@@ -1354,7 +1354,7 @@
       "title": "Write nodes in the app",
       "about": "Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": [
         "src/model/sources.ts",
         "src/runtime/own.ts",
@@ -1368,7 +1368,7 @@
       "title": "Rename node ids",
       "about": "Ids are what wires and the exported HTML show.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/TitleBar.tsx", "src/state/commands.ts", "src/model/edits.ts"]
     },
     {
@@ -1438,7 +1438,7 @@
       "title": "Examples as pages",
       "about": "meemoo.org/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["scripts/examplePages.ts", "scripts/pictures.ts"]
     },
     {
@@ -1457,7 +1457,7 @@
       "title": "View source of any page",
       "about": "/view-source?url=https://… opens the first app in that page, if its server lets other sites read it, as GitHub Pages does.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/shell/fromUrl.ts", "src/shell/address.ts"]
     },
     {
@@ -1479,7 +1479,7 @@
       "title": "Warn before losing changes",
       "about": "On closing the tab and on changing the address.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/storage/apps.ts", "src/shell/main.tsx"]
     },
     {
@@ -1602,7 +1602,7 @@
       "title": "Change theme",
       "about": "The choice is remembered.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["themes/index.ts", "src/panels/ViewPanel.tsx"]
     },
     {
@@ -1621,7 +1621,7 @@
       "title": "Mac Classic",
       "about": "One bit per pixel.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["themes/mac-classic/editor.css", "themes/mac-classic/controls.css"]
     },
     {
@@ -1630,7 +1630,7 @@
       "title": "Windows Me",
       "about": "Beveled grey and 3D pipes.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["themes/windows-me/editor.css", "themes/windows-me/controls.css"]
     },
     {
@@ -1639,7 +1639,7 @@
       "title": "Blender Nodes",
       "about": "Dark, compact, colored by type.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["themes/blender/editor.css", "themes/blender/controls.css"]
     },
     {
@@ -1648,7 +1648,7 @@
       "title": "Usable on a phone",
       "about": "The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel.",
       "status": "partial",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["themes/base/panel.css", "src/view/navigation.ts"],
       "todo": [
         "Try on real Android and iOS phones: reordering, wiring, scrubbing, panels, camera, motion permission"
@@ -1660,7 +1660,7 @@
       "title": "Firefox and Safari",
       "about": "Tests run in desktop Chromium only.",
       "status": "todo",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["playwright.config.ts"],
       "todo": ["Try the editor and an exported page in real Firefox and Safari, desktop and mobile"]
     },
@@ -1670,7 +1670,7 @@
       "title": "Accessibility pass",
       "about": "Ports and buttons are labeled, but wiring needs a pointer.",
       "status": "todo",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/view/Ports.tsx", "src/view/Wires.tsx"],
       "todo": [
         "Keyboard-only wiring: start a wire from a focused port, pick a target, confirm or cancel",
@@ -1683,7 +1683,7 @@
       "title": "Publish the new app",
       "about": "Netlify builds dist/ and serves it at app.meemoo.org and run.meemoo.org. The app of before is at 2012.meemoo.org.",
       "status": "partial",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["netlify.toml", "index.html"],
       "todo": ["Connect the repository to a Netlify site with both names, and run trust.spec.ts against them"]
     },
@@ -1703,7 +1703,7 @@
       "title": "Embed the editor",
       "about": "In a frame, or in a build of your own. The page around it brings the shared document and says what is allowed.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/embed.ts", "src/embedded.tsx", "src/embedPage.ts", "src/around.ts", "src/host.ts"],
       "todo": [
         "No exchange of live values between people: a button pressed or a camera started is only in one’s own copy",
@@ -1716,7 +1716,7 @@
       "title": "Shared document",
       "about": "Changes merge field by field; undo takes back only your own.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/collab/share.ts", "src/collab/state.ts", "src/model/patch.ts"]
     },
     {
@@ -1725,7 +1725,7 @@
       "title": "Pointers and selections of others",
       "about": "",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/collab/people.ts", "src/view/People.tsx"]
     },
     {
@@ -1734,7 +1734,7 @@
       "title": "Write to someone outside",
       "about": "A note with the selected nodes, sent to whoever embeds the editor: an agent, for example.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/panels/SharedAppPanel.tsx"]
     },
     {
@@ -1743,7 +1743,7 @@
       "title": "What is wrong with an app",
       "about": "For scripts and agents, who can't see it: tags, attributes, ports and CSS that lead nowhere, by their key in the document.",
       "status": "done",
-      "since": "1.0",
+      "since": "2.0",
       "code": ["src/runtime/check.ts", "src/runtime/checkCss.ts", "src/collab/leftOut.ts"]
     },
     {
@@ -1752,7 +1752,7 @@
       "title": "Apps run on another origin",
       "about": "Away from the login and saved apps, each in a frame of its own; the camera is allowed per app, while it runs on.",
       "status": "partial",
-      "since": "1.0",
+      "since": "2.0",
       "code": [
         "src/bridge.ts",
         "src/shell/frame.ts",

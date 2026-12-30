@@ -74,7 +74,7 @@ flowchart LR
 - [ ] `accessibility` Check focus order, contrast in each theme and screen reader names
 - [ ] `deployment` Connect the repository to a Netlify site with both names, and run trust.spec.ts against them
 
-Status: ✅ done, 🟡 partial, ⬜ todo, ➖ dropped. *(new)* means since 1.0; the rest was in the 2012 app.
+Status: ✅ done, 🟡 partial, ⬜ todo, ➖ dropped. *(new)* means since 2.0; the rest was in the 2012 app.
 
 ## Nodes
 
