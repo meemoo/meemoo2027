@@ -117,6 +117,26 @@ test('an example page says what a link to it shows elsewhere [example-pages]', a
   }
 });
 
+test('the page of the folder shows every example, and leads to it [example-pages]', async ({page}) => {
+  const errors = watch(page);
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto(`${runs}examples/`);
+  const links = page.locator('li a');
+  expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href')))).toEqual(
+    exampleNames.map((name) => `${name}.html`)
+  );
+  await expect
+    .poll(() =>
+      page.locator('img').evaluateAll((all: HTMLImageElement[]) => all.every((img) => img.naturalWidth))
+    )
+    .toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole('link', {name: 'Hello'}).click();
+  await expect(page).toHaveURL(`${runs}examples/hello.html`);
+  await expectRunning(page);
+  expect(errors).toEqual([]);
+});
+
 test('the pages are written as one folder, for a server of another name than the editor [example-pages]', async ({
   page,
 }) => {
@@ -142,7 +162,7 @@ test('the pages are written as one folder, for a server of another name than the
       'https://app.meemoo.org/view-source?url=https://meemoo.org/examples/lissajous.html'
     );
     expect(readdirSync(out).sort()).toEqual(
-      ['elements', ...exampleNames.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
+      ['elements', 'index.html', ...exampleNames.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
     );
   } finally {
     rmSync(folder, {recursive: true});

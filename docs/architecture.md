@@ -156,7 +156,7 @@ makes it. The dev server shows the same at `/examples/quartet.html`.
 - **Elsewhere.** The pages run apps with nothing around them, so they are neither where the login is nor where
   strangers' apps run: a camera that someone allows on a page is allowed for that whole origin. The build of
   the editor doesn't have them. `npm run pages -- ../www` writes one folder, `../www/examples/`, with `elements/`
-  in it as it is; it replaces the one it made before. Do it again after a change here.
+  in it as it is and an `index.html` that shows them all; it replaces the one it made before. Do it again after a change here.
 
 - **One script.** In a page with such a tag, `mm-graph.js` loads what is in the page: built-in nodes
   from `nodes/`, nodes written in the app (their imports get whole addresses), `data-module`, and

@@ -71,6 +71,47 @@ ${hasScrew ? app.replace(/<mm-viewsource\b/, screw) : `${app.trimEnd()}\n${screw
 `;
 }
 
+/** The page of the folder itself: a picture of each, that leads to it. */
+function indexPage(): string {
+  const cards = exampleNames.map((name) => {
+    const [title, description] = ['title', 'description'].map((key) => infoOf(readExample(name), key));
+    return `<li><a href="${name}.html">
+  <img src="${name}.jpg" width="${pictureSize.width}" height="${pictureSize.height}" alt="">
+  <h2>${title}</h2>
+</a>
+<p>${description}</p></li>`;
+  });
+  const about = 'Small apps made with Meemoo. Turn the screw in one to see how it is wired, and change it.';
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meemoo examples</title>
+<meta name="description" content="${about}">
+<link rel="canonical" href="${site}examples/">
+<link rel="icon" href="https://app.meemoo.org/img/meemoo-icon-48.png">
+<style>
+:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+body { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 32px 24px; margin: 32px 0; padding: 0; list-style: none; }
+img { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 0 0 1px #8886; }
+a:is(:hover, :focus-visible) img { box-shadow: 0 0 0 3px #29c6ad; }
+h1, h2, p { margin: 0; }
+h2 { margin-top: 12px; font-size: 1.25rem; }
+</style>
+</head>
+<body>
+<h1><a href="${site}">Meemoo</a> examples</h1>
+<p>${about}</p>
+<ul>
+${cards.join('\n')}
+</ul>
+</body>
+</html>
+`;
+}
+
 /** Writes the folder `examples/` in `folder`, instead of the one that was made before. */
 export function writePages(folder: string) {
   const out = join(folder, 'examples');
@@ -80,6 +121,7 @@ export function writePages(folder: string) {
   rmSync(out, {recursive: true, force: true});
   mkdirSync(out, {recursive: true});
   cpSync(new URL('elements/', root), elements, {recursive: true});
+  writeFileSync(join(out, 'index.html'), indexPage());
   for (const name of exampleNames) {
     writeFileSync(join(out, `${name}.html`), examplePage(name, `${viewSource}${site}examples/${name}.html`));
     cpSync(pictureOf(name), join(out, `${name}.jpg`));
@@ -91,6 +133,10 @@ const types: Record<string, string> = {html: 'text/html', jpg: 'image/jpeg', js:
 
 /** The same files, made when they are asked for. The screw leads to the editor of this server. */
 const serve: Connect.NextHandleFunction = ({url = '', headers: {host = ''}}, response, next) => {
+  if (/^\/examples\/(index\.html)?(\?|$)/.test(url)) {
+    response.setHeader('Content-Type', types.html);
+    return void response.end(indexPage());
+  }
   const [, path, ending] =
     url.match(/^\/examples\/((?:elements\/(?:\w+\/)?)?[\w-]+\.(html|jpg|js))(?:\?|$)/) ?? [];
   if (!path) return next();
