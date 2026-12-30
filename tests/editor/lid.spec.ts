@@ -307,15 +307,19 @@ test('the app says where its screw is, on its lid as in its page, and can not ta
   const place = async (css: string) => {
     await editor.load(withCss(css));
     await putOn(editor).click();
+  };
+  const at = async () => {
     const [screw, lid] = [await takeOff(editor).boundingBox(), await page.locator('.world').boundingBox()];
     return {left: screw!.x - lid!.x, right: lid!.x + lid!.width - screw!.x - screw!.width};
   };
   // At the corner of the window by itself, also when the lid scrolls
-  expect((await place('#go { height: 3000px; }')).right).toBeLessThan(20);
+  await place('#go { height: 3000px; }');
+  await expect.poll(async () => (await at()).right).toBeLessThan(20);
   const before = await takeOff(editor).boundingBox();
   await page.locator('.world').evaluate((lid) => lid.scrollTo(0, 500));
   expect(await takeOff(editor).boundingBox()).toEqual(before);
-  expect((await place('mm-viewsource { position: absolute; left: 5px; right: auto; }')).left).toBe(5);
+  await place('mm-viewsource { position: absolute; left: 5px; right: auto; }');
+  await expect.poll(async () => (await at()).left).toBe(5);
   await place('mm-viewsource { display: none; }');
   await takeOff(editor).focus();
   await page.keyboard.press('Enter');
