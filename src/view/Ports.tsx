@@ -1,4 +1,3 @@
-import {useRef} from 'preact/hooks';
 import {theme} from '../../themes/index.ts';
 import {endOf, otherSide, type WireDoc} from '../model/doc.ts';
 import type {BayRow} from '../model/bay.ts';
@@ -8,6 +7,7 @@ import {edit} from '../state/document.ts';
 import {inList, popover, select} from '../state/view.ts';
 import {lookingInto} from '../state/scene.ts';
 import {classes, stop} from '../util.ts';
+import {NameField} from './NameField.tsx';
 import {PortValue} from './PortValue.tsx';
 import {anchorOf, type Box, type PortView} from './geometry.ts';
 import {press} from './gestures.ts';
@@ -129,37 +129,18 @@ function PortRow({view}: {view: PortView}) {
 }
 
 /** What a port of the box is called outside. */
-function RowName({row}: {row: BayRow}) {
-  const before = useRef(row.label);
-  const {label} = row;
-  return (
-    <input
-      type="text"
-      class="label plain"
-      aria-label={`name of ${label}`}
-      title={label}
-      spellcheck={false}
-      readOnly={Boolean(lookingInto.value)}
-      value={label}
-      onPointerDown={stop}
-      onFocus={() => (before.current = label)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        const field = event.currentTarget;
-        if (event.key === 'Escape') field.value = before.current;
-        if (event.key === 'Enter' || event.key === 'Escape') field.blur();
-      }}
-      onBlur={(event) => {
-        const field = event.currentTarget;
-        if (field.value === before.current) return;
-        const {value} = field;
-        // What it is called in the end may be another name
-        field.value = before.current;
-        setRowName(row, value);
-      }}
-    />
-  );
-}
+const RowName = ({row}: {row: BayRow}) => (
+  <NameField
+    class="label plain"
+    aria-label={`name of ${row.label}`}
+    title={row.label}
+    spellcheck={false}
+    readOnly={Boolean(lookingInto.value)}
+    value={row.label}
+    save={(text) => setRowName(row, text)}
+    onPointerDown={stop}
+  />
+);
 
 /** Inputs, and under them outputs. */
 export function PortRows({box: {inputs, outputs}}: {box: Box}) {
