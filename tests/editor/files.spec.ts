@@ -448,6 +448,64 @@ test.describe('gist', () => {
     await expect(editor.box('cam')).toBeVisible();
   });
 
+  for (const late of ['before the question', 'after it'])
+    test(`make public writes over no gist that opens ${late} [gist]`, async ({editor}) => {
+      const {page, shell} = editor;
+      const come: Record<string, (() => void)[]> = {user: [], gist: [], publish: []};
+      const wait = (what: string) => new Promise<void>((resolve) => come[what].push(resolve));
+      const sent: string[] = [];
+      const questions: string[] = [];
+      page.on('dialog', (dialog) => {
+        questions.push(dialog.message());
+        return dialog.accept();
+      });
+      await page.addInitScript(() => localStorage.setItem('meemoo_gist_token', 'secret'));
+      let isSlow = false;
+      await page.route('https://api.github.com/**', async (route) => {
+        const request = route.request();
+        const {pathname} = new URL(request.url());
+        if (request.method() !== 'GET') {
+          sent.push(`${request.method()} ${pathname}`);
+          await wait('publish');
+          return route.fulfill({json: gist('beef', 'me', '')});
+        }
+        if (pathname === '/user') {
+          if (isSlow) await wait('user');
+          return route.fulfill({json: {login: 'me'}});
+        }
+        if (pathname === '/gists') return route.fulfill({json: []});
+        await wait('gist');
+        return route.fulfill({json: gist('abc123', 'me', wired)});
+      });
+      isSlow = late === 'before the question';
+      await editor.open('/example/hello');
+      const panel = await editor.openPanel('app');
+      await shell.evaluate(() => void (location.hash = '#gist/abc123'));
+      await expect.poll(() => come.gist.length).toBe(1);
+      await panel.getByRole('button', {name: 'make public'}).click();
+      // The page asks who this is as it opens; making public asks again
+      await expect.poll(() => (isSlow ? come.user.length === 2 : come.publish.length === 1)).toBe(true);
+      // Pressing again makes no second one
+      await panel.getByRole('button', {name: 'make public'}).click();
+      await expect(page.getByText('Still making an app public')).toBeVisible();
+      come.gist[0]();
+      await expect(editor.box('circle')).toBeVisible();
+      for (const go of isSlow ? come.user : come.publish) go();
+      if (isSlow) {
+        await expect(page.getByText('another app was opened')).toBeVisible();
+        expect(questions).toEqual([]);
+        expect(sent).toEqual([]);
+      } else {
+        await expect(page.getByText(/“.*” is public now/)).toBeVisible();
+        expect(sent).toEqual(['POST /gists']);
+      }
+      // What is open is still the gist it was
+      await expect(page).toHaveURL(/\/gist\/abc123$/);
+      isSlow = false;
+      await (await editor.openPanel('app')).getByRole('button', {name: 'make public'}).click();
+      await expect.poll(() => sent.at(-1)).toBe('PATCH /gists/abc123');
+    });
+
   test('a gist from 2012 that can’t be read here offers the old version too [gist]', async ({editor}) => {
     const {page} = editor;
     await page.route('https://api.github.com/gists/*', (route) =>

@@ -6,20 +6,25 @@ import {effect} from '@preact/signals';
 import '../../themes/index.css';
 import {answer} from './answers.ts';
 import {Dialog, isOpen} from './Dialog.tsx';
-import {answerWith, app} from './frame.ts';
+import {answerWith, app, said, say} from './frame.ts';
 import {finishLogin} from './github.ts';
 import {applyTheme} from './prefs.ts';
 import {route} from './router.ts';
 
 applyTheme();
-isOpen.value = finishLogin();
+const login = finishLogin();
+isOpen.value = login === 'done';
 const root = document.createElement('div');
 document.body.append(root);
 render(<Dialog />, root);
 window.addEventListener('hashchange', route);
 window.addEventListener('popstate', route);
 answerWith(answer);
-route();
+route().finally(() => {
+  if (login !== 'refused') return;
+  // Not instead of why the app did not open
+  say([said, 'A login was refused: it was not asked for in this window'].filter(Boolean).join('. '));
+});
 
 // Warn before losing work
 effect(() => {

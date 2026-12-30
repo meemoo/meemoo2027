@@ -3,7 +3,7 @@
 import {computed, signal} from '@preact/signals';
 import {safeDecode} from '../util.ts';
 import {addressOf, go, here} from './address.ts';
-import {mayReplace, openApp, origin, takeTurn} from './apps.ts';
+import {mayReplace, openApp, origin, takeTurn, watchApp, type Origin} from './apps.ts';
 import {app, say} from './frame.ts';
 
 const api = 'https://api.github.com';
@@ -33,11 +33,9 @@ const token = signal(localStorage.getItem(tokenKey));
 const user = signal<string | null>(null);
 export const loggedIn = computed(() => Boolean(token.value));
 export const publicApps = signal<PublicApp[] | null>(null);
-/** The open app's gist, if it is this person's to change. */
-const ownGist = computed(() => {
-  const from = origin.value;
-  return from?.kind === 'gist' && user.value && from.owner === user.value ? from : null;
-});
+/** The gist an app is from, if it is this person's to change. */
+const ownGist = (from: Origin | null) =>
+  from?.kind === 'gist' && user.peek() && from.owner === user.peek() ? from : null;
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(api + path, {
@@ -82,11 +80,11 @@ export function logout() {
   publicApps.value = null;
 }
 
-/** Takes the token the login page adds to the address, and hides it again. */
-export function finishLogin(): boolean {
+/** Takes the token the login page adds to the address, and hides it again. Null if there is none. */
+export function finishLogin(): 'done' | 'refused' | null {
   const params = new URLSearchParams(location.search);
   const received = params.get('token');
-  if (!received) return false;
+  if (!received) return null;
   params.delete('token');
   const query = params.size ? `?${params}` : '';
   const hash = location.hash;
@@ -98,12 +96,12 @@ export function finishLogin(): boolean {
   // Not the answer to a login from here: a link that would log someone into another account.
   // That one was asked for is not enough. It may have been left, and a window an app opens knows of it too
   const asked: Asked | null = JSON.parse(sessionStorage.getItem(askedKey) ?? 'null');
-  if (!asked || hash !== answerTo(asked)) return false;
+  if (!asked || hash !== answerTo(asked)) return 'refused';
   sessionStorage.removeItem(askedKey);
   history.replaceState(null, '', asked.address);
   localStorage.setItem(tokenKey, received);
   token.value = received;
-  return true;
+  return 'done';
 }
 
 export async function loadAccount() {
@@ -179,15 +177,36 @@ export async function openGist(address: string, isHere = false) {
   }
 }
 
+let isPublishing = false;
 /** Makes a public gist, or updates the open one if it is this person's. Resolves to its address. */
-export async function publish(appName: string, title: string, content: string): Promise<string | null> {
+export async function publish(...app: Parameters<typeof send>): Promise<string | null> {
+  if (isPublishing) {
+    say('Still making an app public');
+    return null;
+  }
+  isPublishing = true;
+  try {
+    return await send(...app);
+  } finally {
+    isPublishing = false;
+  }
+}
+
+async function send(appName: string, title: string, content: string): Promise<string | null> {
   if (!content) return null;
   if (!token.peek()) {
     if (window.confirm('Log in to GitHub to make this app public?')) login();
     return null;
   }
+  // What is sent is this app, whatever opens during a wait: a gist that comes late would else be written over
+  const isOpen = watchApp();
+  const from = origin.peek();
   await loadAccount();
-  const own = ownGist.peek();
+  if (!isOpen()) {
+    say('Not made public: another app was opened meanwhile');
+    return null;
+  }
+  const own = ownGist(from);
   const what = `“${title || appName || 'Untitled'}”`;
   const question = own
     ? `Update ${what} on gist.github.com?`
@@ -203,14 +222,16 @@ export async function publish(appName: string, title: string, content: string): 
       method: own ? 'PATCH' : 'POST',
       body: JSON.stringify({description, public: true, files}),
     });
-    origin.value = {kind: 'gist', id: gist.id, owner: gist.owner?.login, file};
-    go(`gist/${gist.id}`);
-    say(own ? 'Updated the public app' : 'The app is public now');
+    if (isOpen()) {
+      origin.value = {kind: 'gist', id: gist.id, owner: gist.owner?.login, file};
+      go(`gist/${gist.id}`);
+      say(own ? 'Updated the public app' : 'The app is public now');
+    } else say(own ? `Updated ${what}` : `${what} is public now`);
     user.value = null;
     loadAccount();
     return gist.html_url;
   } catch (error) {
-    say(`Not saved: ${(error as Error).message}`);
+    say(`Could not make ${what} public: ${(error as Error).message}`);
     return null;
   }
 }

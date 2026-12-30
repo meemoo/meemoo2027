@@ -15,7 +15,9 @@ export const app = signal({title: '', unsaved: false});
 // Meemoo window could open a second one, and reach the app in there: both run on
 // the same origin.
 const host = document.getElementById('app')!.attachShadow({mode: 'open'});
-let port: Promise<MessagePort>;
+let connect: (port: Promise<MessagePort>) => void;
+/** To the frame there is; what is said before the first one waits for it. */
+let port = new Promise<MessagePort>((resolve) => (connect = resolve));
 let stop = () => {};
 let answer: (ask: Ask) => Promise<unknown>;
 /** Who answers what the frame asks. */
@@ -68,6 +70,7 @@ export function start(next: Omit<Start, 'prefs'>) {
       {signal: aborter.signal}
     );
   });
+  connect(port);
   // With the app before, its camera goes
   host.replaceChildren(frame);
 }
@@ -108,6 +111,8 @@ export async function admit(media: Media[]): Promise<boolean> {
 }
 
 export const tell = async (message: Tell) => (await port).postMessage(message);
-export const say = (text: string) => tell({say: text});
+/** What was said last. */
+export let said = '';
+export const say = (text: string) => tell({say: (said = text)});
 export const focusApp = () => frame?.focus();
 export const canUseMedia = Boolean(runOrigin);

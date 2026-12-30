@@ -280,9 +280,11 @@ test('a login that was left lets nobody else in: no link, and no window of an ap
     await expect(popup.frameLocator(editorFrame).locator('.canvas')).toBeVisible();
     expect(await token()).toBeNull();
     await expect(popup).toHaveURL(/\/new$/);
+    await expect(popup.frameLocator(editorFrame).getByText('A login was refused')).toBeVisible();
     await popup.close();
   }
-  await editor.open('/new?token=evil');
+  await editor.open('/local/nothing?token=evil');
+  await expect(page.getByRole('status')).toContainText(/“nothing” is not saved.*A login was refused/);
   expect(await token()).toBeNull();
 });
 

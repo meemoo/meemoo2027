@@ -23,8 +23,16 @@ export function takeTurn(): () => boolean {
   return () => mine === turn;
 }
 
+let opened = 0;
+/** Before a wait that is about the open app: says afterwards whether it still is that one. */
+export function watchApp(): () => boolean {
+  const mine = opened;
+  return () => mine === opened;
+}
+
 export function openApp(next: Parameters<typeof start>[0], from: Origin | null = null) {
   turn++;
+  opened++;
   origin.value = from;
   chosenName = null;
   allowed = [];
