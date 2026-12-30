@@ -1,6 +1,6 @@
 // The animation of the library is a box, and what makes files of it is another.
 import {readFile} from 'node:fs/promises';
-import type {Page} from '@playwright/test';
+import {drawnCamera} from './drawnCamera.ts';
 import {app, codeText, expect, node, test, wire, type Editor} from './editor.ts';
 
 const film = app(
@@ -135,24 +135,11 @@ test('the animation of an old app is these two now, wired as it was, and plays b
   await expect(page.locator('mm-animation-export')).toHaveCount(1);
 });
 
-/** A camera without questions: a drawing that changes. */
-const drawnCamera = (page: Page) =>
-  page.addInitScript(() => {
-    const getUserMedia = async () => {
-      const canvas = Object.assign(document.createElement('canvas'), {width: 640, height: 480});
-      const context = canvas.getContext('2d')!;
-      setInterval(() => context.fillRect(Math.random() * 600, Math.random() * 400, 9, 9), 30);
-      return canvas.captureStream(30);
-    };
-    const devices = {getUserMedia, enumerateDevices: async () => []};
-    Object.defineProperty(navigator, 'mediaDevices', {value: devices, configurable: true});
-  });
-
 test('stop-motion: a key captures what the camera sees, on a lid with a look of its own [examples] [app-style] [animation]', async ({
   editor,
 }) => {
   const {page} = editor;
-  await drawnCamera(page);
+  await drawnCamera(page, 640, 480);
   await editor.load(await readFile('src/examples/stop-motion.html', 'utf8'));
   await page.getByRole('button', {name: 'put the lid on'}).click();
   const shutter = page.locator('#capture button');
@@ -178,7 +165,7 @@ test('cam to gif: one creature sleeps until there is something to see, and print
   editor,
 }) => {
   const {page} = editor;
-  await drawnCamera(page);
+  await drawnCamera(page, 640, 480);
   await editor.load(await readFile('src/examples/cam2gif.html', 'utf8'));
   await page.getByRole('button', {name: 'put the lid on'}).click();
   // Awake it blinks

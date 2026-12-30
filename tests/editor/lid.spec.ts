@@ -1,6 +1,7 @@
 // The lid and the wiring are two looks at the same running elements. Also run
 // in Firefox and WebKit: see playwright.config.ts.
 import type {Locator, Page} from '@playwright/test';
+import {drawnCamera} from './drawnCamera.ts';
 import {app, codeText, Editor, expect, node, test, wire} from './editor.ts';
 
 const css = `body { background: rgb(1, 2, 3); }
@@ -16,29 +17,8 @@ const film = app(
   wire('cam', 'image', 'film', 'push')
 );
 
-/** A drawn camera, the same in every browser, that counts how often it is started. */
-const fakeCamera = (page: Page) =>
-  page.addInitScript(() => {
-    const state = ((window as any).camera = {started: 0});
-    const devices = {
-      async getUserMedia() {
-        state.started++;
-        const canvas = document.createElement('canvas');
-        [canvas.width, canvas.height] = [80, 60];
-        const context = canvas.getContext('2d')!;
-        setInterval(() => {
-          context.fillStyle = `hsl(${performance.now() % 360} 90% 50%)`;
-          context.fillRect(0, 0, 80, 60);
-        }, 30);
-        return canvas.captureStream(30);
-      },
-      enumerateDevices: async () => [],
-    };
-    Object.defineProperty(navigator, 'mediaDevices', {value: devices, configurable: true});
-  });
-
 async function openFilm(editor: Editor) {
-  await fakeCamera(editor.page);
+  await drawnCamera(editor.page);
   await editor.load(film);
   const {page} = editor;
   await page.evaluate(async () => {
