@@ -15,7 +15,7 @@ import {
   type Place,
   type Viewport,
 } from '../state/view.ts';
-import {bounds, boxes, groupFrames} from './geometry.ts';
+import {bounds, boxes, frameOf} from './geometry.ts';
 import {elementUnder, type Drag} from './gestures.ts';
 
 /** The canvas element. */
@@ -127,7 +127,7 @@ export function reveal(node: string) {
     // Once the page has room for it
     requestAnimationFrame(() => {
       const canvas = canvasRef.current;
-      const frame = boxes.peek().get(id)?.frame ?? groupFrames.peek().get(id);
+      const frame = frameOf(id);
       if (!canvas || !frame) return;
       const {scrollTop: top, clientHeight: room} = canvas;
       if (frame.y < top + 40 || frame.y + Math.min(frame.h, room - 80) > top + room)

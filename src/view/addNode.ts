@@ -8,7 +8,7 @@ import {addNodeAt, indexAfter} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
 import {inList, selection, viewport, within} from '../state/view.ts';
 import {canvasRef, reveal} from './camera.ts';
-import {canvasBoxes, canvasFrames, lidSize, list, overlaps} from './geometry.ts';
+import {canvasBoxes, canvasFrames, frameOf, lidSize, overlaps} from './geometry.ts';
 
 /** What an address becomes: an image, an element from elsewhere, or a page. */
 export function addressToNode(address: string): {tag: string; attrs: Attrs} | null {
@@ -41,9 +41,8 @@ export function addAt(tag: string, {x, y}: Spot, attrs: Attrs = {}, plug?: Plug)
   const other = plug && endOf(plug.wire, otherSide(plug.side));
   const after = other && isPlugged(other) ? indexAfter(other.node) : undefined;
   if (after !== undefined) return addToList(tag, plug!.side === 'in' ? after : after - 1, attrs, plug);
-  const {boxes, frames} = list.peek();
   const middles = listOf(doc.peek(), within.peek() ?? undefined).map((item) => {
-    const frame = boxes.get(item.id)?.frame ?? frames.get(item.id);
+    const frame = frameOf(item.id);
     return frame ? frame.y + frame.h / 2 : 0;
   });
   return addToList(tag, middles.filter((middle) => middle < y).length, attrs, plug);

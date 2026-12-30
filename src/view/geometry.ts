@@ -335,7 +335,7 @@ export const groupPad = {side: 16, top: 34, bottom: 32};
 export const canvasFrames = computed(() => {
   const current = scene.value;
   const result = new Map<string, Rect>();
-  const frameOf = (id: string): Rect | undefined => {
+  const frameAround = (id: string): Rect | undefined => {
     if (result.has(id)) return result.get(id);
     const inside = [
       ...current.nodes
@@ -343,7 +343,7 @@ export const canvasFrames = computed(() => {
         .map((node) => canvasBoxes.value.get(node.id)?.frame),
       ...current.groups
         .filter((group) => group.group === id)
-        .map((group) => (group.collapsed ? canvasBoxes.value.get(group.id)?.frame : frameOf(group.id))),
+        .map((group) => (group.collapsed ? canvasBoxes.value.get(group.id)?.frame : frameAround(group.id))),
     ].filter((rect) => rect !== undefined);
     if (!inside.length) return undefined;
     const {x, y, w, h} = union(inside);
@@ -357,7 +357,8 @@ export const canvasFrames = computed(() => {
     return frame;
   };
   for (const group of current.groups) {
-    if (!group.collapsed && !hidden.value.has(group.id) && !elsewhere.value.has(group.id)) frameOf(group.id);
+    if (!group.collapsed && !hidden.value.has(group.id) && !elsewhere.value.has(group.id))
+      frameAround(group.id);
   }
   return result;
 });
@@ -391,6 +392,8 @@ export const boxes = computed(() =>
       ? new Map([...canvasBoxes.value, ...bayBoxes.value.map((box) => [box.id, box] as const)])
       : canvasBoxes.value
 );
+/** Where a node or a group is now, open or closed. */
+export const frameOf = (id: string) => boxes.peek().get(id)?.frame ?? groupFrames.peek().get(id);
 export const bayBox = (half: Side) => boxes.value.get(bayId[half]);
 
 /** Where an end is drawn, and on which box; that of a `wire` in its own place at the port. */
