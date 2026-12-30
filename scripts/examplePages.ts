@@ -2,7 +2,7 @@
 // it is made of, and what other sites need to show a link to it. It runs from anywhere, as it is.
 // Someone who writes one only needs the <mm-graph>: `npm run pictures` puts the rest around it.
 //
-//   npm run pages -- ../www      copies them to ../www/examples/, for a server
+//   npm run pages -- ../www      copies those in `published` to ../www/examples/, for a server
 //
 // They run apps, so they are for a server without a login, and are no part of the build of the
 // editor. The dev server shows them at /examples/, with the elements/ that are here.
@@ -22,6 +22,8 @@ const root = new URL('../', import.meta.url);
 export const exampleNames = readdirSync(new URL('src/examples/', root))
   .filter((file) => file.endsWith('.html'))
   .map((file) => file.slice(0, -'.html'.length));
+/** Those on meemoo.org, in this order. The others are for the editor and for tests. */
+export const published = ['cam2gif', 'quartet'];
 const fileOf = (name: string) => new URL(`src/examples/${name}.html`, root);
 /** Only the app, without what is around it. */
 export function readExample(name: string): string {
@@ -84,7 +86,7 @@ export const complete = (name: string) => writeFileSync(fileOf(name), examplePag
 
 /** The page of the folder itself: a picture of each, that leads to it. */
 function indexPage(): string {
-  const cards = exampleNames.map((name) => {
+  const cards = published.map((name) => {
     const [title, description] = ['title', 'description'].map((key) => infoOf(readExample(name), key));
     return `<li><a href="${name}.html">
   <img src="${name}.jpg" width="${pictureSize.width}" height="${pictureSize.height}" alt="">
@@ -128,7 +130,7 @@ export function writePages(folder: string) {
   const out = join(folder, 'examples');
   mkdirSync(out, {recursive: true});
   writeFileSync(join(out, 'index.html'), indexPage());
-  for (const name of exampleNames) {
+  for (const name of published) {
     cpSync(fileOf(name), join(out, `${name}.html`));
     cpSync(pictureOf(name), join(out, `${name}.jpg`));
   }
@@ -171,5 +173,5 @@ export const examplePages = (): Plugin => ({
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = process.argv[2];
   if (!folder) throw new Error('Where to? npm run pages -- <folder>');
-  console.log(`✓ ${writePages(folder)}: ${exampleNames.length} pages`);
+  console.log(`✓ ${writePages(folder)}: ${published.join(', ')}`);
 }

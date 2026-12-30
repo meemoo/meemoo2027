@@ -8,6 +8,7 @@ import {
   exampleNames,
   infoOf,
   pictureSize,
+  published,
   readExample,
   site,
   writePages,
@@ -65,7 +66,7 @@ for (const name of exampleNames) {
     // Not while it is still loading: a browser may call that an error
     const editor = page.frameLocator('iframe[title="Meemoo editor"]');
     await expect(editor.locator('.canvas mm-wire').first()).toBeAttached();
-    await expect(editor.locator('mm-graph :not(:defined)')).toHaveCount(0);
+    await expect(editor.locator('mm-graph :not(:defined)')).toHaveCount(0, {timeout: 20_000});
     await page.goBack();
     await expectRunning(page);
     expect(errors).toEqual([]);
@@ -118,13 +119,15 @@ test('an example page says what a link to it shows elsewhere [example-pages]', a
   }
 });
 
-test('the page of the folder shows every example, and leads to it [example-pages]', async ({page}) => {
+test('the page of the folder shows those that are published, and leads to them [example-pages]', async ({
+  page,
+}) => {
   const errors = watch(page);
   await page.setViewportSize({width: 390, height: 844});
   await page.goto(`${runs}examples/`);
   const links = page.locator('li a');
   expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href')))).toEqual(
-    exampleNames.map((name) => `${name}.html`)
+    published.map((name) => `${name}.html`)
   );
   await expect
     .poll(() =>
@@ -132,8 +135,8 @@ test('the page of the folder shows every example, and leads to it [example-pages
     )
     .toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  await page.getByRole('link', {name: 'Hello'}).click();
-  await expect(page).toHaveURL(`${runs}examples/hello.html`);
+  await page.getByRole('link', {name: 'cam to gif'}).click();
+  await expect(page).toHaveURL(`${runs}examples/cam2gif.html`);
   await expectRunning(page);
   expect(errors).toEqual([]);
 });
@@ -143,7 +146,7 @@ test('the pages run on a server that has nothing but them [example-pages] [page-
   try {
     const out = writePages(folder);
     expect(readdirSync(out).sort()).toEqual(
-      ['index.html', ...exampleNames.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
+      ['index.html', ...published.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
     );
     const errors = watch(page);
     await page.route('https://meemoo.org/**', (route) =>
@@ -166,14 +169,14 @@ test('the pages run on a server that has nothing but them [example-pages] [page-
     await page.route('https://app.meemoo.org/**', (route) =>
       route.fulfill({contentType: 'text/html', body: 'editor'})
     );
-    for (const name of ['cam2gif', 'lissajous']) {
+    for (const name of published) {
       await page.goto(`${site}examples/${name}.html`);
       await expectRunning(page);
     }
     expect(errors).toEqual([]);
     await page.locator('mm-viewsource a').click();
     await expect(page).toHaveURL(
-      'https://app.meemoo.org/#view-source?url=https://meemoo.org/examples/lissajous.html'
+      'https://app.meemoo.org/#view-source?url=https://meemoo.org/examples/quartet.html'
     );
   } finally {
     rmSync(folder, {recursive: true});

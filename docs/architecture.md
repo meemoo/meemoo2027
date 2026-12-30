@@ -183,8 +183,8 @@ shows code someone can learn from.
   never changes, so neither does what a page does. `@2` is the newest 2.x. The editor itself loads nothing from there.
 - **Here** the dev server shows them at `/examples/`, with the `elements/` you are working on instead.
 - **The screw** opens the wiring of the app as it is on that page, by the page's own address: `/view-source?url=…`.
-- **Where they are:** `npm run pages -- ../www` copies them to `../www/examples/`, with an `index.html` that shows
-  them all, for `https://meemoo.org/examples/`. They run apps with nothing around them, so they are neither
+- **Where they are:** `npm run pages -- ../www` copies those in `published` (`scripts/examplePages.ts`) to
+  `../www/examples/`, with an `index.html` that shows them, for `https://meemoo.org/examples/`. They run apps with nothing around them, so they are neither
   where the login is nor where strangers' apps run: a camera that someone allows on a page is allowed for that
   whole origin. The build of the editor doesn't have them.
 - **The examples of 2012** have none: they are JSON, which only the editor reads.
