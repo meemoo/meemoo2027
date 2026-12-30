@@ -59,7 +59,7 @@ for (const name of exampleNames) {
     const screw = page.locator('mm-viewsource a');
     await expect(screw).toHaveCount(1);
     await screw.click();
-    await expect(page).toHaveURL(`${baseURL}example/${name}`);
+    await expect(page).toHaveURL(`${baseURL}view-source?url=${runs}examples/${name}.html`);
     await expect(page).toHaveTitle(`Meemoo: ${infoOf(app, 'title')}`);
     // Not while it is still loading: a browser may call that an error
     const editor = page.frameLocator('iframe[title="Meemoo editor"]');
@@ -138,7 +138,9 @@ test('the pages are written as one folder, for a server of another name than the
     await expectRunning(page);
     expect(errors).toEqual([]);
     await page.locator('mm-viewsource a').click();
-    await expect(page).toHaveURL('https://app.meemoo.org/example/lissajous');
+    await expect(page).toHaveURL(
+      'https://app.meemoo.org/view-source?url=https://meemoo.org/examples/lissajous.html'
+    );
     expect(readdirSync(out).sort()).toEqual(
       ['elements', ...exampleNames.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
     );

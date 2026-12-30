@@ -162,7 +162,8 @@ makes it. The dev server shows the same at `/examples/quartet.html`.
   from `nodes/`, nodes written in the app (their imports get whole addresses), `data-module`, and
   last the boxes. It knows by the tag: the editor and saved pages have none, so there it does nothing.
   What is added to the page later, the page has to load.
-- **The screw** has `editor="…/example/quartet"`: the address of this very app, so it is a plain link.
+- **The screw** has `editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/quartet.html"`: a plain
+  link, to the wiring of the app as it is on that page.
 - **The picture** is `src/examples/quartet.jpg`. `npm run pictures` runs the page, starts its camera,
   presses its first button and takes those that are missing or whose example changed; `npm run check` says which are.
   A new example is one file and that command.

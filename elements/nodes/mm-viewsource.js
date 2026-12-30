@@ -15,8 +15,8 @@ export class MmViewsource extends MmElement {
     author: 'meemoo',
     description: 'a screw that takes the lid off the app, here and in its saved page',
   };
-  // Where the editor is; a saved page says so. If it ends with the name of an app, as in
-  // …/example/quartet, that is this app: then the screw is only a link to it
+  // Where the editor is; a saved page says so. If it doesn't end with a slash,
+  // it is that of this very app, as in …/view-source?url=…: then the screw is only a link to it
   static state = {editor: {type: 'string', default: 'https://app.meemoo.org/'}};
   static css = `
     mm-viewsource { display: block; width: max-content; position: fixed; right: 2px; bottom: 2px; z-index: 1000; }

@@ -13,8 +13,8 @@ import type {Connect, Plugin} from 'vite';
 
 /** Where these pages are, for the rest of the web. */
 export const site = 'https://meemoo.org/';
-/** What their screws open, with the name of the example after it. */
-const editorExample = 'https://app.meemoo.org/example/';
+/** What their screws open, with the address of the page after it: the editor reads the app from there. */
+const viewSource = 'https://app.meemoo.org/view-source?url=';
 export const pictureSize = {width: 1200, height: 630};
 
 const root = new URL('../', import.meta.url);
@@ -29,11 +29,11 @@ export const pictureOf = (name: string) => new URL(`src/examples/${name}.jpg`, r
 export const infoOf = (app: string, key: string) =>
   app.match(/<mm-graph\b[^>]*>/)?.[0].match(new RegExp(`\\sdata-${key}="([^"]*)"`))?.[1] ?? '';
 
-function examplePage(name: string, editor: string): string {
+function examplePage(name: string, screwTo: string): string {
   const app = readExample(name);
   const [title, description, author] = ['title', 'description', 'author'].map((key) => infoOf(app, key));
   const address = `${site}examples/${name}.html`;
-  const screw = `<mm-viewsource editor="${editor}${name}"`;
+  const screw = `<mm-viewsource editor="${screwTo}"`;
   const hasScrew = /<mm-viewsource\b/.test(app);
   return `<!doctype html>
 <html lang="en">
@@ -81,7 +81,7 @@ export function writePages(folder: string) {
   mkdirSync(out, {recursive: true});
   cpSync(new URL('elements/', root), elements, {recursive: true});
   for (const name of exampleNames) {
-    writeFileSync(join(out, `${name}.html`), examplePage(name, editorExample));
+    writeFileSync(join(out, `${name}.html`), examplePage(name, `${viewSource}${site}examples/${name}.html`));
     cpSync(pictureOf(name), join(out, `${name}.jpg`));
   }
   return out;
@@ -90,7 +90,7 @@ export function writePages(folder: string) {
 const types: Record<string, string> = {html: 'text/html', jpg: 'image/jpeg', js: 'text/javascript'};
 
 /** The same files, made when they are asked for. The screw leads to the editor of this server. */
-const serve: Connect.NextHandleFunction = ({url = ''}, response, next) => {
+const serve: Connect.NextHandleFunction = ({url = '', headers: {host = ''}}, response, next) => {
   const [, path, ending] =
     url.match(/^\/examples\/((?:elements\/(?:\w+\/)?)?[\w-]+\.(html|jpg|js))(?:\?|$)/) ?? [];
   if (!path) return next();
@@ -98,8 +98,14 @@ const serve: Connect.NextHandleFunction = ({url = ''}, response, next) => {
   const file = ending === 'jpg' ? pictureOf(name) : new URL(path, root);
   if (ending === 'js' ? !path.startsWith('elements/') || !existsSync(file) : !exampleNames.includes(name))
     return next();
+  // Of its two names the editor has this one: src/origins.ts
+  const editor = `http://${host.replace('127.0.0.1', 'localhost')}/view-source?url=`;
   response.setHeader('Content-Type', types[ending]);
-  response.end(ending === 'html' ? examplePage(name, '/example/') : readFileSync(file));
+  response.end(
+    ending === 'html'
+      ? examplePage(name, `${editor}http://${host}/examples/${name}.html`)
+      : readFileSync(file)
+  );
 };
 
 export const examplePages = (): Plugin => ({
