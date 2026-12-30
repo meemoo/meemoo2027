@@ -353,3 +353,70 @@ test('a page that opens the editor hands over an app once, and learns nothing [t
   expect(await evil.evaluate(() => (window as any).heard)).toEqual(['meemoo-ready']);
   expect(await opened.evaluate(() => window.opener)).toBeNull();
 });
+
+test('the app of any page opens by its address, as a stranger’s [trust] [view-source] [router]', async ({
+  editor,
+}) => {
+  const {page, shell} = editor;
+  await editor.open();
+  await shell.evaluate(() => {
+    localStorage.setItem('meemoo_gist_token', 'secret');
+    document.cookie = 'who=me';
+  });
+  await page.route('https://api.github.com/**', (route) =>
+    route.fulfill({json: route.request().url().endsWith('/user') ? {login: 'me'} : []})
+  );
+  const asked: Record<string, string>[] = [];
+  await page.route('https://pages.example/**', async (route) => {
+    asked.push(await route.request().allHeaders());
+    const {pathname, search} = new URL(route.request().url());
+    if (pathname === '/closed.html')
+      return route.fulfill({
+        contentType: 'text/html',
+        headers: {'Access-Control-Allow-Origin': 'https://pages.example'},
+        body: evil(''),
+      });
+    await route.fulfill({
+      contentType: 'text/html',
+      headers: {'Access-Control-Allow-Origin': '*'},
+      body:
+        pathname === '/none.html'
+          ? '<p>no app</p>'
+          : `<!doctype html><title>Page</title><script>${steal}</script><p>before</p>
+            ${evil(`window.loot = [localStorage.length, origin]; window.search = '${search}'`)}
+            <mm-graph data-title="second"></mm-graph>`,
+    });
+  });
+  const url = 'https://pages.example/app.html?a=1&b=2';
+  const address = `/view-source?url=${encodeURIComponent(url)}`;
+  await editor.open(`${address}&token=evil`);
+  await expect(page.locator('#e')).toBeAttached();
+  await expect(shell).toHaveTitle('Meemoo: Test');
+  await expect(page.getByRole('status')).toContainText('from pages.example');
+  expect(await page.evaluate(() => (window as any).search)).toBe('?a=1&b=2');
+  // Its code ran, but not beside the login; what is around the app did not
+  const [, where] = await page.evaluate(() => (window as any).loot);
+  expect(where).not.toBe(await shell.evaluate(() => origin));
+  expect(await stolen(page)).toBeUndefined();
+  expect(await stolen(shell)).toBeUndefined();
+  for (const headers of asked)
+    for (const name of ['cookie', 'authorization', 'referer']) expect(headers).not.toHaveProperty(name);
+  expect(new URL(shell.url()).searchParams.get('token')).toBeNull();
+  // The address is that of the app: it loads again
+  await shell.reload();
+  await expect(page.locator('#e')).toBeAttached();
+  expect(new URL(shell.url()).searchParams.get('url')).toBe(url);
+
+  for (const [address, reason] of [
+    ['https://pages.example/closed.html', 'doesn’t let other sites read it'],
+    ['https://pages.example/none.html', 'there is no app in it'],
+    ['javascript:window.stolen=1', 'not the address of a page'],
+    ['data:text/html,<mm-graph></mm-graph>', 'not the address of a page'],
+    ['', 'not the address of a page'],
+  ]) {
+    await editor.open(`/view-source?url=${encodeURIComponent(address)}`);
+    await expect(page.getByRole('status')).toContainText(reason);
+  }
+  expect(await stolen(shell)).toBeUndefined();
+  editor.expectError(/CORS|Failed to load/);
+});

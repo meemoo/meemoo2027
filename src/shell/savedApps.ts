@@ -1,4 +1,4 @@
-// Apps kept in this browser. New ones are HTML. Those from before 1.0 are JSON,
+// Apps kept in this browser. New ones are HTML. Those from before 2.0 are JSON,
 // read where Backbone kept them; saving one writes an HTML copy beside it.
 import {signal} from '@preact/signals';
 import {safeDecode} from '../util.ts';

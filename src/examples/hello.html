@@ -1,5 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello</title>
+<meta name="description" content="A slider, a circle, a wire. Move the slider!">
+<meta name="author" content="meemoo">
+<link rel="canonical" href="https://meemoo.org/examples/hello.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Meemoo">
+<meta property="og:url" content="https://meemoo.org/examples/hello.html">
+<meta property="og:title" content="Hello">
+<meta property="og:description" content="A slider, a circle, a wire. Move the slider!">
+<meta property="og:image" content="https://meemoo.org/examples/hello.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hello, an app made with Meemoo, in use">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://app.meemoo.org/img/meemoo-icon-48.png">
+<!--
+  Thanks for viewing source! This page is a Meemoo app: its style, nodes and wires are
+  right below, and the one script loads the elements it is made of. Turn the screw in
+  the page to open it in the editor.
+-->
+<script type="module" src="https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@2.0.0/elements/mm-graph.js"></script>
+</head>
+<body>
+
 <mm-graph layout="lid" data-title="Hello" data-description="A slider, a circle, a wire. Move the slider!" data-author="meemoo" data-url="hello">
   <mm-ui-hslider id="size" lid value="60" max="140" data-at="62,347" data-size="260,50"></mm-ui-hslider>
   <mm-image-circle id="circle" lid x="150" y="150" r="60" fill="#29C6AD" data-at="432,249" data-size="300,300"></mm-image-circle>
   <mm-wire from="size" out="value" to="circle" in="r" color="#FF9292"></mm-wire>
 </mm-graph>
+<mm-viewsource editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/hello.html"></mm-viewsource>
+
+</body>
+</html>

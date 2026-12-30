@@ -11,7 +11,7 @@ interface Feature {
   title: string;
   about?: string;
   status: 'done' | 'partial' | 'todo' | 'dropped';
-  since: '2012' | '1.0';
+  since: '2012' | '2.0';
   code: string[];
   legacy?: string[];
   todo?: string[];
@@ -75,7 +75,7 @@ const table = (rows: Feature[]) =>
     ...rows.map((feature) => {
       const tests = links(testsOf(feature.id));
       const note = feature.untested ? `untested: ${cell(feature.untested)}` : '';
-      const since = feature.since === '1.0' ? ' *(new)*' : '';
+      const since = feature.since === '2.0' ? ' *(new)*' : '';
       return `| ${marks[feature.status]} | ${cell(feature.title)}<br>\`${feature.id}\`${since} | ${cell(about(feature))} | ${links(feature.code)} | ${tests || note} |`;
     }),
   ].join('\n');
@@ -150,7 +150,7 @@ flowchart LR
 
 ${todos.join('\n\n')}
 
-Status: ${statuses.map((status) => `${marks[status]} ${status}`).join(', ')}. *(new)* means since 1.0; the rest was in the 2012 app.
+Status: ${statuses.map((status) => `${marks[status]} ${status}`).join(', ')}. *(new)* means since 2.0; the rest was in the 2012 app.
 
 ${sections.join('\n\n')}
 `;

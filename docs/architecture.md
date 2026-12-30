@@ -167,6 +167,34 @@ small because node files keep to a small module dialect, which
 `npm run check` enforces. No bundler runs in the browser, and view-source still
 shows code someone can learn from.
 
+## Examples as pages
+
+`src/examples/quartet.html` is a page that runs from anywhere: the app, around it a head for links to it
+(title, description, picture) and one script tag. The editor opens the first `<mm-graph>` in it, as in any page.
+
+- **Writing one:** a file with the `<mm-graph>` is enough. `npm run pictures` puts the rest around it, runs the page,
+  starts its camera, presses its first button and takes `src/examples/quartet.jpg`. After a change it does what is
+  needed again, and `npm run check` says if it is.
+- **One script.** In a page with a tag for it, `mm-graph.js` loads what is in the page: built-in nodes
+  from `nodes/` beside it, nodes written in the app (their imports get whole addresses), `data-module`, and
+  last the boxes. It knows by the tag: the editor and saved pages have none, so there it does nothing.
+  What is added to the page later, the page has to load.
+- **The elements** come from jsDelivr, which serves the tags of this repository: `…/meemoo2027@2.0.0/elements/`
+  never changes, so neither does what a page does. `@2` is the newest 2.x. The editor itself loads nothing from there.
+- **Here** the dev server shows them at `/examples/`, with the `elements/` you are working on instead.
+- **The screw** has `editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/quartet.html"`: a plain
+  link, to the wiring of the app as it is on that page.
+- **Where they are:** `npm run pages -- ../www` copies them to `../www/examples/`, with an `index.html` that shows
+  them all, for `https://meemoo.org/examples/`. They run apps with nothing around them, so they are neither
+  where the login is nor where strangers' apps run: a camera that someone allows on a page is allowed for that
+  whole origin. The build of the editor doesn't have them.
+- **The examples of 2012** have none: they are JSON, which only the editor reads.
+
+## A release
+
+`npm version 2.1.0` changes the version, and with it the examples, and makes the commit and the tag `v2.1.0`.
+Pushed, the tag is what jsDelivr serves. Then `npm run pages`.
+
 ## Themes
 
 `themes/index.css` orders cascade layers: the elements' own styles, the structure, the
@@ -304,6 +332,10 @@ app.meemoo.org         index.html, src/shell/   login, saved apps, address; neve
   more with that than with a link to an app. So the page starts only on an origin where apps
   run, or on none: both names serve the file, and beside the login it says no. It hears only
   the page around it, and never one that opened it.
+- **An app from any page**, `/view-source?url=…` (`src/shell/fromUrl.ts`): the shell fetches the page without
+  cookies, token or referrer, and passes the text on unread. It is as much a stranger's as an app in a gist,
+  and gets the same frame. The editor says which site it is from. Only its first `<mm-graph>` opens, so
+  what else the page has, and addresses relative to it, are left behind.
 - `src/model/allowed.ts` still filters handlers and forms from markup, for shared
   documents and for whoever reads the HTML.
 

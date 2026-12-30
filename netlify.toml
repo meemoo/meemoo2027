@@ -16,6 +16,11 @@ to = "/index.html"
 status = 200
 
 [[redirects]]
+from = "/view-source"
+to = "/index.html"
+status = 200
+
+[[redirects]]
 from = "/example/*"
 to = "/index.html"
 status = 200

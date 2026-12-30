@@ -1,3 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror</title>
+<meta name="description" content="A kaleidoscope mirror in one bit. The machinery is in a group; open it to look inside.">
+<meta name="author" content="meemoo">
+<link rel="canonical" href="https://meemoo.org/examples/mirror.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Meemoo">
+<meta property="og:url" content="https://meemoo.org/examples/mirror.html">
+<meta property="og:title" content="Mirror">
+<meta property="og:description" content="A kaleidoscope mirror in one bit. The machinery is in a group; open it to look inside.">
+<meta property="og:image" content="https://meemoo.org/examples/mirror.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mirror, an app made with Meemoo, in use">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://app.meemoo.org/img/meemoo-icon-48.png">
+<!--
+  Thanks for viewing source! This page is a Meemoo app: its style, nodes and wires are
+  right below, and the one script loads the elements it is made of. Turn the screw in
+  the page to open it in the editor.
+-->
+<script type="module" src="https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@2.0.0/elements/mm-graph.js"></script>
+</head>
+<body>
+
 <mm-graph layout="lid" data-title="Mirror" data-description="A kaleidoscope mirror in one bit. The machinery is in a group; open it to look inside." data-author="meemoo" data-url="mirror">
   <mm-ui-button id="start" lid label="start camera" key="s" data-at="62,402" data-size="200,60"></mm-ui-button>
   <mm-camera id="cam" resolution="240x240" fps="15" data-at="372,289" data-size="260,340"></mm-camera>
@@ -11,3 +41,7 @@
   <mm-wire from="tile" out="image" to="dither" in="image" color="#DCA761"></mm-wire>
   <mm-wire from="grey" out="value" to="dither" in="threshold" color="#8BB0FF"></mm-wire>
 </mm-graph>
+<mm-viewsource editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/mirror.html"></mm-viewsource>
+
+</body>
+</html>

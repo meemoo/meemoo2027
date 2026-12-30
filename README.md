@@ -3,7 +3,7 @@
 Hackable web apps: connect cameras, drawings, sliders and effects with wires,
 in the browser: https://app.meemoo.org/
 
-This is the 1.0 rewrite: the same nodes and the same look as in 2012, without
+This is the 2.0 rewrite: the same nodes and the same look as in 2012, without
 jQuery, and with a new idea at the center: **an app is a web page**. What you
 make is saved as one HTML file that runs by itself and opens in the editor again.
 
@@ -16,12 +16,11 @@ make is saved as one HTML file that runs by itself and opens in the editor again
 ```
 
 Every node is a custom element without dependencies, so it also works outside of
-Meemoo:
+Meemoo. With this in a page, what is in it loads by itself, as in the
+[examples](https://meemoo.org/examples/hello.html):
 
 ```html
-<script type="module" src="elements/mm-graph.js"></script>
-<script type="module" src="elements/nodes/mm-ui-hslider.js"></script>
-<script type="module" src="elements/nodes/mm-image-circle.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@2/elements/mm-graph.js"></script>
 ```
 
 ## Develop
@@ -34,6 +33,8 @@ npm run dev       # http://localhost:8010
 npm run check     # formatting, types, node rules, feature catalog
 npm test          # Playwright; first time: npx playwright install chromium
 npm run build     # dist/, a static site
+npm run pictures  # finishes the examples, after one is new or changed: their page and picture
+npm run pages -- ../www  # the examples as pages, for meemoo.org: writes ../www/examples/
 npm run test:build  # the editor's tests against that
 ```
 

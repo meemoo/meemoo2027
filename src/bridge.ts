@@ -7,7 +7,7 @@ export type Media = 'camera' | 'microphone';
 export interface Start {
   /** A saved page or old JSON; empty for a new app. */
   text: string;
-  /** The gist it is from. */
+  /** The gist or page it is from. */
   parent?: string;
   unsaved?: boolean;
   /** Opens with its lid on, instead of the wiring. */

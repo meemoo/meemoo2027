@@ -17,6 +17,10 @@
 // Elements flow like any markup. <mm-graph layout="lid"> is the lid of an app: it
 // and the groups in it show, one below the other, only what has a `lid`
 // attribute. The rest runs out of sight. A page's own CSS can arrange it all.
+//
+// In a page of its own this is the only script it takes: a tag with type="module" and
+// src="elements/mm-graph.js", in a folder with all of elements/. What the page has
+// loads by itself; see the end of this file.
 import {addStyles} from './mm-element.js';
 import {portsOf, outputValue, deliver, isBefore} from './lib/ports.js';
 import {baseType} from './lib/types.js';
@@ -272,4 +276,59 @@ if (!customElements.get('mm-graph')) {
   customElements.define('mm-graph', MmGraph);
   customElements.define('mm-group', MmGroup);
   customElements.define('mm-wire', MmWire);
+  // An editor, or a page with the code of its elements in it, has no such tag
+  const tag = globalThis.document?.querySelector('script[type="module"][src$="/mm-graph.js"]');
+  if (tag) loadPage(new URL('.', tag.src).href);
+}
+
+/** Loads the elements that are in the page now, from `folder`: nodes/, those written in the app, and boxes. */
+async function loadPage(folder) {
+  // Not a look, but what the elements are made for
+  addStyles('mm-graph, mm-graph * { box-sizing: border-box; }');
+  // As tags too. One that fails says so in the console, and the others go on
+  const load = (src) =>
+    new Promise((done) => {
+      const script = document.createElement('script');
+      Object.assign(script, {type: 'module', src, onload: done, onerror: done});
+      document.head.append(script);
+    });
+  const asFile = (code) => URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
+
+  // Code in the app is written as if it were in nodes/, and one may import another
+  const own = new Map();
+  for (const {dataset, textContent} of document.querySelectorAll('script[type="text/mm-source"]'))
+    own.set(dataset.tag, textContent);
+  const files = new Map();
+  const ownFile = (name) => {
+    if (!files.has(name)) {
+      // Two that import each other can't work, but should not hang the page either
+      files.set(name, '');
+      const imports = /^(import\s*(?:\{[^}]*\}\s*from\s*)?)(['"])(\.{1,2}\/[^'"]+)\2/gm;
+      const code = own.get(name).replace(imports, (line, start, quote, path) => {
+        const other = path.match(/^\.\/([\w-]+)\.js$/)?.[1];
+        return start + quote + (own.has(other) ? ownFile(other) : new URL(path, `${folder}nodes/`)) + quote;
+      });
+      files.set(name, asFile(code));
+    }
+    return files.get(name);
+  };
+
+  const found = new Map();
+  const look = (place) => {
+    for (const element of place.querySelectorAll('*')) {
+      const {localName: name, dataset} = element;
+      if (name === 'template') look(element.content);
+      if (!name.includes('-') || customElements.get(name)) continue;
+      const file = own.has(name) ? ownFile(name) : name.startsWith('mm-') && `${folder}nodes/${name}.js`;
+      if (file || dataset.module) found.set(name, file || dataset.module);
+    }
+  };
+  look(document);
+  // First: it keeps the app as it was written, before the others fill themselves
+  const screw = found.get('mm-viewsource');
+  if (screw) await load(screw);
+  await Promise.all([...new Set(found.values())].filter((file) => file !== screw).map(load));
+  // Last: a box is defined once the elements it is made of are there
+  if (document.querySelector('template[data-box]'))
+    await load(asFile(`import {defineBoxes} from '${folder}mm-box.js';\ndefineBoxes(document);`));
 }
