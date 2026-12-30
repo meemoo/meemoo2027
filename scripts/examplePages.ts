@@ -51,8 +51,7 @@ function examplePage(name: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="description" content="${description}">
-<meta name="author" content="${author}">
-<link rel="canonical" href="${address}">
+${author && `<meta name="author" content="${author}">\n`}<link rel="canonical" href="${address}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Meemoo">
 <meta property="og:url" content="${address}">

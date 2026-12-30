@@ -33,7 +33,43 @@ const isFresh = (name: string) =>
  * What someone does before the picture is taken, where it is not `play`: a new example needs
  * nothing here, unless another moment shows it better.
  */
-const inUse: Record<string, (page: Page) => Promise<void>> = {};
+const inUse: Record<string, (page: Page) => Promise<void>> = {
+  // These three show the drawing they start with: it is bolder than what the camera sees
+  teleprinter: (page) => page.waitForTimeout(2000),
+  'one-two-four-eight': async (page) => {
+    await page.locator('#fold input').fill('0.09');
+    await page.waitForTimeout(3000);
+  },
+  'pixel-wiggle': async (page) => {
+    await page.locator('#wiggle button').click();
+    // At its widest
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('#steer input')?.value === '3');
+    await page.waitForTimeout(200);
+  },
+  'mic-check': async (page) => {
+    await page.locator('#mic button').first().click();
+    // The browser's own microphone beeps
+    await page.waitForFunction(() => {
+      const sizes = ['low', 'middle', 'high'].map((id) => document.querySelector<any>(`#${id}`).values.r);
+      return Math.max(...sizes) > 130;
+    });
+  },
+  'rainbow-roller': async (page) => {
+    const wall = (await page.locator('#wall').boundingBox())!;
+    const at = (x: number, y: number) => [wall.x + x * wall.width, wall.y + y * wall.height] as const;
+    await page.mouse.move(...at(0.12, 0.3));
+    await page.mouse.down();
+    // A wave, slowly enough to go through all colors
+    for (let t = 0; t <= 1; t += 0.02) {
+      await page.mouse.move(...at(0.12 + t * 0.76, 0.5 - Math.cos(t * 9) * 0.22));
+      await page.waitForTimeout(35);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+  },
+};
+/** Those that make themselves as small as the window: this much of it shows them best. */
+const zoomOf: Record<string, number> = {teleprinter: 1, 'one-two-four-eight': 0.75};
 
 /** Starts the camera if there is one, and presses the first button of the app. */
 async function play(page: Page) {
@@ -59,7 +95,7 @@ const isReady = (page: Page) =>
     () => {
       const state = window as {said?: string; since?: number};
       const infos = [...document.querySelectorAll('.mm-info')].map((info) => info.textContent!);
-      const said = infos.filter((text) => /\d%/.test(text)).join();
+      const said = infos.filter((text) => /\d%\s*$/.test(text)).join();
       if (said !== state.said) Object.assign(state, {said, since: Date.now()});
       return Date.now() - state.since! > (said ? 8000 : 1000);
     },
@@ -91,7 +127,11 @@ async function take(names: string[]) {
     });
     // Its name would be the path of the film
     await page.addInitScript(() =>
-      Object.defineProperty(MediaDeviceInfo.prototype, 'label', {get: () => 'webcam'})
+      Object.defineProperty(MediaDeviceInfo.prototype, 'label', {
+        get() {
+          return this.kind === 'videoinput' ? 'webcam' : 'microphone';
+        },
+      })
     );
     await page.goto(`http://127.0.0.1:${port}/examples/${name}.html`);
     await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
@@ -102,6 +142,7 @@ async function take(names: string[]) {
       // As large as shows all of it, also once it is in use
       let page!: Page;
       for (const zoom of [2, 1.5, 1.2, 1, 0.75, 0.6]) {
+        if (zoom > zoomOf[name]) continue;
         await page?.close();
         page = await open(name, zoom);
         const fits = () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight);
