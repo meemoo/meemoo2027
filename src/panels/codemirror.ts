@@ -1,6 +1,6 @@
 import {basicSetup} from 'codemirror';
 import {EditorView, keymap} from '@codemirror/view';
-import {Prec} from '@codemirror/state';
+import {EditorState, Prec} from '@codemirror/state';
 import {css} from '@codemirror/lang-css';
 import {html} from '@codemirror/lang-html';
 import {javascript, javascriptLanguage} from '@codemirror/lang-javascript';
@@ -52,11 +52,15 @@ const syntaxLinter = linter((view) => {
 interface Options {
   text: string;
   language: 'js' | 'html' | 'css';
+  readOnly: boolean;
   onChange(text: string): void;
   onApply(): void;
 }
 
-export function createEditor(parent: HTMLElement, {text, language, onChange, onApply}: Options): EditorView {
+export function createEditor(
+  parent: HTMLElement,
+  {text, language, readOnly, onChange, onApply}: Options
+): EditorView {
   const run = () => {
     onApply();
     return true;
@@ -72,6 +76,7 @@ export function createEditor(parent: HTMLElement, {text, language, onChange, onA
         ])
       ),
       basicSetup,
+      EditorState.readOnly.of(readOnly),
       syntaxHighlighting(classHighlighter),
       language === 'js'
         ? [javascript(), javascriptLanguage.data.of({autocomplete: complete}), syntaxLinter]

@@ -9,8 +9,7 @@ import {press} from '../view/gestures.ts';
 export function ImagesPanel() {
   return (
     <div class="listing">
-      <h2>Images at hand</h2>
-      <p class="mm-info">Kept until you leave. Drag them to the canvas or onto a node.</p>
+      <h2>Images, until you leave</h2>
       <label class="button icon-camera">
         choose images
         <input
@@ -28,7 +27,9 @@ export function ImagesPanel() {
         />
       </label>
       <div class="image-drop" data-drop="images">
-        {shelf.value.length === 0 && <p>drag a node’s image here to keep it</p>}
+        {shelf.value.length === 0 && (
+          <span class="icon-picture" role="img" aria-label="place for images of nodes" />
+        )}
         {shelf.value.map((image) => (
           <Kept key={image.id} image={image} />
         ))}
@@ -36,7 +37,6 @@ export function ImagesPanel() {
       {can.save && (
         <>
           <h2>Public images (Imgur)</h2>
-          <p class="mm-info">Anyone can see these. “Make public” uploads an image from above.</p>
           <button type="button" class="icon-picture" onClick={() => ask('apps', null)}>
             your public images
           </button>

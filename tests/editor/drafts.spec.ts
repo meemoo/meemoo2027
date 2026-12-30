@@ -269,3 +269,20 @@ test('a style that changed meanwhile is as it was typed, and code that undo took
   await expect(file(page).locator('option:checked')).toHaveText('my-circle.js');
   await code(page).toContain('// second');
 });
+
+test('the code of a box is to read: it is changed by its wiring [source-drafts] [box-library]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  await editor.load(app(node('mm-camera', 'cam', 0, 0)));
+  await editor.openPanel('source');
+  await file(page).selectOption('mm-camera');
+  await code(page).toContain('defineBox');
+  const before = await codeText(page);
+  await page.locator('.cm-content').click();
+  await page.keyboard.type('mine');
+  await page.keyboard.press('Backspace');
+  expect(await codeText(page)).toBe(before);
+  await expect(dot(page)).toHaveCount(0);
+  await expect(button(page, 'revert')).toHaveCount(0);
+});

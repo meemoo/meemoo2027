@@ -80,7 +80,7 @@ export function SourcePanel() {
               ))}
             </optgroup>
           )}
-          <optgroup label="lids: how it looks">
+          <optgroup label="lids">
             <Entry file={styleFile} name={`the app (${styleFile})`} />
             {styles.map((style) => (
               <Entry key={style.file} {...style} />
@@ -93,7 +93,7 @@ export function SourcePanel() {
               ))}
             </optgroup>
           )}
-          <optgroup label="built-in nodes, to read or make your own">
+          <optgroup label="built-in nodes">
             {builtIns.map((name) => (
               <Entry key={name} file={name} name={`${infoOf(name).title} (${name}.js)`} />
             ))}
@@ -219,21 +219,8 @@ function StyleFile({file, id}: {file: string; id?: string}) {
     setStyle(draft.text, id);
     applied(file, draft.text);
   };
-  const example = doc.value.nodes.find((node) => node.lid && node.group === group?.id);
   return (
     <>
-      <p class="mm-info">
-        {group ? (
-          <>
-            How the lid of {group.kind ? `every <${group.kind}>` : `“${group.label || 'group'}”`} looks, and
-            nothing outside it. The box itself is <code>:scope</code>.
-          </>
-        ) : (
-          'How the app looks with its lid on, and as a page.'
-        )}{' '}
-        Nodes go by their id, <code>#{example?.id ?? 'circle'}</code>, or their kind,{' '}
-        <code>{example?.tag ?? 'mm-image-circle'}</code>.
-      </p>
       <CodeEditor
         name={file}
         language="css"
@@ -328,8 +315,9 @@ function NodeFile({file, tag, node}: {file: string; tag: string; node?: string})
           language="js"
           value={text}
           problem={problem}
-          onChange={(value) => isBox || type(file, value, saved)}
-          onApply={() => isBox || applyDraft()}
+          readOnly={isBox}
+          onChange={(value) => type(file, value, saved)}
+          onApply={applyDraft}
         />
       )}
       {problem && (
@@ -338,11 +326,7 @@ function NodeFile({file, tag, node}: {file: string; tag: string; node?: string})
           {problem.message}
         </p>
       )}
-      {isBox ? (
-        <p class="mm-info">
-          This one is a box: take its lid off to see it wired, and to make your own of it.
-        </p>
-      ) : (
+      {!isBox && (
         <Buttons
           file={file}
           isGone={isGone}

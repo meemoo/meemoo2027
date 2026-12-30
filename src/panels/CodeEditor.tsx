@@ -9,6 +9,7 @@ interface Props {
   value: string;
   language: 'js' | 'html' | 'css';
   problem?: Problem;
+  readOnly?: boolean;
   onChange(text: string): void;
   onApply(): void;
 }
@@ -20,7 +21,7 @@ export function CodeEditor(props: Props) {
   const isFilling = useRef(false);
   const latest = useRef(props);
   latest.current = props;
-  const {name, value, language, problem} = props;
+  const {name, value, language, problem, readOnly = false} = props;
 
   useEffect(() => {
     let stopped = false;
@@ -29,6 +30,7 @@ export function CodeEditor(props: Props) {
       view.current = createEditor(host.current!, {
         text: latest.current.value,
         language,
+        readOnly,
         onChange: (text) => isFilling.current || latest.current.onChange(text),
         onApply: () => latest.current.onApply(),
       });
@@ -38,7 +40,7 @@ export function CodeEditor(props: Props) {
       view.current?.destroy();
       view.current = null;
     };
-  }, [name, language]);
+  }, [name, language, readOnly]);
 
   // Changed from outside: undo, another person, the canvas. Said back, it would become a draft, and
   // with several changes in a row the old and the new would replace each other for ever

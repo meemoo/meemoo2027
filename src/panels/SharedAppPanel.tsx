@@ -49,9 +49,6 @@ export function SharedAppPanel() {
       <h1>This App</h1>
       <InfoField name="title" label="title" big />
       <InfoField name="description" label="description" />
-      <p class="mm-info">
-        Everyone here edits this app together, and it is saved as you go. Undo takes back only your own steps.
-      </p>
       <div class="buttons">
         <button type="button" class="icon-export" title="a web page that runs by itself" onClick={copyPage}>
           copy as HTML page

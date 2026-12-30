@@ -124,8 +124,8 @@ const Content = () => (
 
       <ExampleList examples={examples} hrefOf={(key) => addressOf(`example/${key}`)} />
 
-      <h1>Public Images</h1>
-      <p class="mm-info">On Imgur, where anyone can see them.</p>
+      <h1>Public Images (Imgur)</h1>
+      {publicImages.value.length === 0 && <p class="mm-info">none yet</p>}
       <div class="image-list">
         {publicImages.value.map((image) => (
           <figure key={image.id}>

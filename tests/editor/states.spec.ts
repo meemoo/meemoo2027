@@ -73,6 +73,11 @@ const states: Record<string, (editor: Editor) => Promise<unknown>> = {
     await open(editor);
     await editor.apps();
   },
+  'source of a style': async (editor) => {
+    await open(editor);
+    await editor.openPanel('source');
+    await editor.page.getByLabel('file', {exact: true}).selectOption('style.css box');
+  },
   'source with a mistake': async (editor) => {
     await open(editor);
     await editor.openPanel('source');

@@ -192,8 +192,10 @@ summary {
   flex-wrap: wrap;
   gap: 8px;
 }
-.image-drop p {
+.image-drop > .icon-picture {
   margin: auto;
+  font-size: 32px;
+  opacity: 0.4;
 }
 /* Only these: an app may have figures too */
 :is(.image-drop, .image-list) figure {
