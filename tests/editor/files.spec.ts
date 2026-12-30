@@ -402,6 +402,52 @@ test.describe('gist', () => {
     }
   });
 
+  test('a gist that comes late does not replace what was opened since [gist] [router]', async ({editor}) => {
+    const {page, shell} = editor;
+    const come: Record<string, () => void> = {};
+    await page.route('https://api.github.com/gists/*', async (route) => {
+      const id = route.request().url().split('/').at(-1)!;
+      await new Promise<void>((resolve) => (come[id] = resolve));
+      await route.fulfill({json: gist(id, 'someone', wired)});
+    });
+    const arrive = async (id: string) => {
+      await expect.poll(() => id in come).toBe(true);
+      const response = shell.waitForResponse(`https://api.github.com/gists/${id}`);
+      come[id]();
+      await (await response).finished();
+      await shell.waitForTimeout(300);
+    };
+    const ask = (hash: string) => shell.evaluate((hash) => void (location.hash = hash), hash);
+    await editor.open('/example/hello');
+    // From the address
+    await ask('#gist/a1');
+    await expect(page).toHaveURL(/\/gist\/a1$/);
+    await ask('#example/mirror');
+    await expect(editor.box('cam')).toBeVisible();
+    await arrive('a1');
+    await expect(page).toHaveURL(/\/example\/mirror$/);
+    await expect(editor.box('cam')).toBeVisible();
+    // From the field, and a second gist that is faster
+    const apps = await editor.apps();
+    await apps.getByRole('textbox', {name: 'gist url'}).fill('a2');
+    await apps.getByRole('button', {name: 'load'}).click();
+    await expect.poll(() => 'a2' in come).toBe(true);
+    await ask('#gist/a3');
+    await arrive('a2');
+    await expect(editor.box('cam')).toBeVisible();
+    // What is no address changes nothing
+    await editor.apps();
+    await apps.getByRole('textbox', {name: 'gist url'}).fill('nonsense');
+    await apps.getByRole('button', {name: 'load'}).click();
+    await expect(page.getByText('not a gist address')).toBeVisible();
+    await arrive('a3');
+    await expect(editor.box('circle')).toBeVisible();
+    await expect(page).toHaveURL(/\/gist\/a3$/);
+    await shell.goBack();
+    await expect(page).toHaveURL(/\/example\/mirror$/);
+    await expect(editor.box('cam')).toBeVisible();
+  });
+
   test('a gist from 2012 that can’t be read here offers the old version too [gist]', async ({editor}) => {
     const {page} = editor;
     await page.route('https://api.github.com/gists/*', (route) =>
@@ -447,7 +493,7 @@ test.describe('gist', () => {
     const apps = await editor.apps();
     await apps.getByRole('button', {name: 'login'}).click();
     await expect(apps.getByRole('button', {name: 'logout'})).toBeVisible();
-    await expect(page).not.toHaveURL(/token/);
+    await expect(page).toHaveURL(/\/new$/);
     await expect(apps.getByText('none yet').last()).toBeVisible();
     await apps.getByRole('button', {name: 'close'}).click();
     await editor.load(wired);

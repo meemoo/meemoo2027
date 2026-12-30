@@ -3,7 +3,7 @@
 import {computed, signal} from '@preact/signals';
 import {safeDecode} from '../util.ts';
 import {addressOf, go, here} from './address.ts';
-import {mayReplace, openApp, origin} from './apps.ts';
+import {mayReplace, openApp, origin, takeTurn} from './apps.ts';
 import {app, say} from './frame.ts';
 
 const api = 'https://api.github.com';
@@ -58,12 +58,21 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   throw new Error(reasons[response.status] ?? `GitHub answered ${response.status}`);
 }
 
-const askedKey = 'meemoo.login';
+const askedKey = 'meemoo.asked';
+/** A login that was asked for here; `secret` comes back with its token. */
+interface Asked {
+  secret: string;
+  address: string;
+}
+const answerTo = ({secret}: Asked) => `#login-${secret}`;
+
 export function login() {
-  sessionStorage.setItem(askedKey, 'yes');
+  const asked: Asked = {secret: crypto.getRandomValues(new Uint32Array(4)).join('-'), address: here()};
+  sessionStorage.setItem(askedKey, JSON.stringify(asked));
   // Back leads here too: with no token from a link
   history.replaceState(null, '', here());
-  location.assign(`${loginPage}?redirect=${encodeURIComponent(here())}`);
+  const back = location.origin + location.pathname + answerTo(asked);
+  location.assign(`${loginPage}?redirect=${encodeURIComponent(back)}`);
 }
 
 export function logout() {
@@ -80,10 +89,18 @@ export function finishLogin(): boolean {
   if (!received) return false;
   params.delete('token');
   const query = params.size ? `?${params}` : '';
-  history.replaceState(null, '', location.origin + location.pathname + query + location.hash);
-  // Not asked for: a link that would log someone into another account
-  if (!sessionStorage.getItem(askedKey)) return false;
+  const hash = location.hash;
+  history.replaceState(
+    null,
+    '',
+    location.origin + location.pathname + query + (hash.startsWith('#login-') ? '' : hash)
+  );
+  // Not the answer to a login from here: a link that would log someone into another account.
+  // That one was asked for is not enough. It may have been left, and a window an app opens knows of it too
+  const asked: Asked | null = JSON.parse(sessionStorage.getItem(askedKey) ?? 'null');
+  if (!asked || hash !== answerTo(asked)) return false;
   sessionStorage.removeItem(askedKey);
+  history.replaceState(null, '', asked.address);
   localStorage.setItem(tokenKey, received);
   token.value = received;
   return true;
@@ -132,25 +149,31 @@ const gistIdOf = (address: string) =>
 
 /** `isHere`: the address bar asked for it. */
 export async function openGist(address: string, isHere = false) {
+  const id = gistIdOf(address);
+  const isGist = /^[0-9a-f]+$/i.test(id);
+  // What is no address leaves the one before it to come
+  const isLast = isGist ? takeTurn() : () => true;
+  const from = here();
   const fail = (reason: string) => {
+    if (!isLast()) return;
     if (!origin.peek() && !app.peek().title) openApp({text: ''});
     say(`Could not open the gist: ${reason}`);
   };
-  const id = gistIdOf(address);
-  if (!/^[0-9a-f]+$/i.test(id)) return fail('that is not a gist address');
+  if (!isGist) return fail('that is not a gist address');
   const wasUnsaved = app.peek().unsaved;
   try {
     const gist = await request<Gist>(`/gists/${id}`);
     // Gists by hand may have any file name
     const file = gist.files[appFile(gist) ?? Object.keys(gist.files)[0]];
     const text = file?.truncated && file.raw_url ? await (await fetch(file.raw_url)).text() : file?.content;
-    // Meanwhile someone went on working
+    // Meanwhile someone opened another app, or went on working
+    if (!isLast()) return;
     if (!wasUnsaved && !mayReplace()) return;
     openApp(
       {text: text ?? '', parent: gist.html_url},
       {kind: 'gist', id, owner: gist.owner?.login, file: appFile(gist)}
     );
-    go(`gist/${id}`, isHere);
+    go(`gist/${id}`, isHere && here() === from);
   } catch (error) {
     fail((error as Error).message);
   }

@@ -257,6 +257,35 @@ test('no link brings a token along for a login that is asked for later [trust] [
   for (const redirect of redirects) expect(new URL(redirect).search).toBe('');
 });
 
+test('a login that was left lets nobody else in: no link, and no window of an app [trust] [gist]', async ({
+  editor,
+}) => {
+  const {page, shell} = editor;
+  await page.route('https://auth.meemoo.org/**', (route) =>
+    route.fulfill({contentType: 'text/html', body: 'who are you?'})
+  );
+  await editor.open();
+  await (await editor.apps()).getByRole('button', {name: 'login'}).click();
+  await expect(shell.locator('body')).toHaveText('who are you?');
+  await shell.goBack();
+  await editor.openText(evil(`window.go = (url) => void window.open(url);`));
+  await expect.poll(() => page.evaluate(() => typeof (window as any).go)).toBe('function');
+  const token = () => shell.evaluate(() => localStorage.getItem('meemoo_gist_token'));
+  for (const hash of ['', '#login-', '#login-1-2-3-4', '#login-undefined']) {
+    const url = new URL(`/new?token=evil${hash}`, shell.url()).href;
+    const [popup] = await Promise.all([
+      shell.waitForEvent('popup'),
+      page.evaluate((url) => void (window as any).go(url), url),
+    ]);
+    await expect(popup.frameLocator(editorFrame).locator('.canvas')).toBeVisible();
+    expect(await token()).toBeNull();
+    await expect(popup).toHaveURL(/\/new$/);
+    await popup.close();
+  }
+  await editor.open('/new?token=evil');
+  expect(await token()).toBeNull();
+});
+
 test('an address that names no app opens an empty one [trust]', async ({editor}) => {
   const page = await editor.page.context().newPage();
   await page.goto('/');

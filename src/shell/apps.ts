@@ -16,7 +16,15 @@ let allowed: Media[] = [];
 /** Asked once for each app that is opened. */
 let refused = false;
 
+let turn = 0;
+/** Before a wait for an app: says afterwards whether it is still the last one asked for. */
+export function takeTurn(): () => boolean {
+  const mine = ++turn;
+  return () => mine === turn;
+}
+
 export function openApp(next: Parameters<typeof start>[0], from: Origin | null = null) {
+  turn++;
   origin.value = from;
   chosenName = null;
   allowed = [];

@@ -1,6 +1,6 @@
 import {examples} from '../examples/index.ts';
 import {isFirst, refuse, requested, settle} from './address.ts';
-import {mayReplace, openApp, openNew, openText} from './apps.ts';
+import {mayReplace, openApp, openNew, openText, takeTurn} from './apps.ts';
 import {say} from './frame.ts';
 import {fromPage} from './fromPage.ts';
 import {openGist} from './github.ts';
@@ -22,11 +22,13 @@ export async function route() {
   if (!request) return;
   if (!isFirst() && !mayReplace()) return refuse();
   settle();
+  const isLast = takeTurn();
   const {kind, name} = request;
   if (kind === 'example') {
     const example = examples.find((item) => item.key === name);
     if (example) {
       const text = await example.read();
+      if (!isLast()) return;
       // One with a look of its own shows that first; its wiring is under it
       return openApp({text, lid: /^<mm-graph[^>]*>\s*<style>/.test(text)});
     }
@@ -38,6 +40,7 @@ export async function route() {
   if (kind === 'gist') return openGist(name, true);
   if (kind === 'page') {
     const text = await fromPage();
+    if (!isLast()) return;
     if (text !== null) return openText(text, true);
     openNew();
     return say('The page with this app is gone, or didn’t answer');
