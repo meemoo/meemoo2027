@@ -7,6 +7,7 @@ import {roomKey, type Media, type Start} from './bridge.ts';
 import {guardMedia} from './media.ts';
 import {ask, onTell} from './shell.ts';
 import {doc, isDirty, markUnsaved} from './state/document.ts';
+import {hasDrafts} from './state/drafts.ts';
 import {panel, say, setLid} from './state/view.ts';
 import {insertAsGroup, openApp} from './storage/apps.ts';
 import {addInView, addressToNode} from './view/addNode.ts';
@@ -46,6 +47,6 @@ export function open({text, parent, unsaved, lid}: Start) {
   });
   effect(() => {
     const {info, nodes} = doc.value;
-    ask('state', {title: info.title, unsaved: isDirty.value && nodes.length > 0});
+    ask('state', {title: info.title, unsaved: (isDirty.value && nodes.length > 0) || hasDrafts.value});
   });
 }

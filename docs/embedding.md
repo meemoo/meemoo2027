@@ -49,6 +49,8 @@ there. If something on the way to it is gone, refuse the change.
   origin as their target: an app can lead its frame elsewhere.
 - **The camera and microphone:** a browser remembers a yes for a whole site, so ask for each app
   yourself. After a yes load the frame again with `allow="camera"` and say so in `start`.
+- **Typed code that is not applied** is only in the frame. Leaving your page or loading the frame
+  again then asks, if its sandbox has `allow-modals`; taking the frame away does not.
 - **It may not load.** No `ready` means that there is no editor.
 - **Hosting it yourself:** it only runs on an origin where apps run, those in `src/origins.ts` (for
   yours: `VITE_SHELL_ORIGIN` and `VITE_RUN_ORIGIN` in `.env.local`), or in a sandbox without

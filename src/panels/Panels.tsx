@@ -1,6 +1,7 @@
 import type {ComponentChildren} from 'preact';
 import {can} from '../host.ts';
 import {tidyView} from '../layout/tidy.ts';
+import {hasDrafts} from '../state/drafts.ts';
 import {inList, lidOn, message, oldAddress, panel, type PanelName} from '../state/view.ts';
 import {showAs} from '../view/camera.ts';
 import {AppPanel} from './AppPanel.tsx';
@@ -34,6 +35,11 @@ export function Panels() {
             {...(name === 'images' && {'data-drop': 'images'})}
           >
             {name}
+            {name === 'source' && hasDrafts.value && (
+              <span class="waits" role="img" aria-label="typed, not applied" title="typed, not applied">
+                •
+              </span>
+            )}
           </button>
         ))}
         {!lidOn.value && (

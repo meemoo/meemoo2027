@@ -146,6 +146,17 @@ it travels with every way an app is saved, copied or shared.
   `https:` imports stay imports, and that page then needs the network.
 - **Editing a built-in node** makes a copy for that one node.
 
+## Typed, not applied
+
+What someone types in the source panel waits in `src/state/drafts.ts`, by file, until it is
+applied or reverted: not in the document, and never run. With it is the text it began from.
+
+- **HTML** goes in as what was changed since then (`rebase` in `src/model/patch.ts`), so what the
+  canvas changed meanwhile stays. If both changed the same thing, it asks first.
+- **A built-in node** has a draft for each node it was opened from, for only that one becomes one's own.
+- **What it is about may be gone**, by undo or by someone else: the draft stays, and says so.
+- **Leaving asks**: a draft counts as `unsaved` for the shell, whose words the question has.
+
 ## Together
 
 `src/collab/` keeps the document equal to a flat shared object, one key per node,

@@ -10,12 +10,14 @@ import {boxed} from '../model/style.ts';
 import {ask} from '../shell.ts';
 import {insert, load, setInfo} from '../state/commands.ts';
 import {doc, markSaved} from '../state/document.ts';
+import {hasDrafts} from '../state/drafts.ts';
 import {oldAddress, panel, say} from '../state/view.ts';
 import {readAs} from '../util.ts';
 
 /** Asks before an app is replaced that others are using. */
 export const mayReplace = () =>
-  !doc.peek().nodes.length || window.confirm('Replace this app for everyone who has it open?');
+  (!doc.peek().nodes.length && !hasDrafts.peek()) ||
+  window.confirm('Replace this app for everyone who has it open?');
 
 /** Opens a saved page or old JSON here; `parent` is the gist or page it is from. */
 export function openApp(text: string, parent?: string) {

@@ -1,20 +1,23 @@
 import {computed} from '@preact/signals';
+import type {ComponentChildren} from 'preact';
 import {useEffect, useState} from 'preact/hooks';
 import {downloadApp, downloadElement, previewApp} from '../export/download.ts';
 import {can} from '../host.ts';
-import type {GroupDoc} from '../model/doc.ts';
+import {isOwnTag} from '../model/allowed.ts';
+import {localId} from '../model/doc.ts';
 import {fork} from '../model/edits.ts';
 import {toHtml} from '../model/html.ts';
 import {openText} from '../model/open.ts';
-import {apply, diff} from '../model/patch.ts';
+import {apply, diff, rebase} from '../model/patch.ts';
 import {fileOf, type Sources} from '../model/sources.ts';
 import {infoOf} from '../runtime/library.ts';
 import {hasFile, readFile} from '../runtime/modules.ts';
 import {clearProblem, isOwn, loadOwn, problems, report, type Problem} from '../runtime/own.ts';
 import {addSource, setStyle} from '../state/commands.ts';
 import {doc, edit, isRefused} from '../state/document.ts';
+import {applied, drafts, dropDraft, fileOfKey, keyOf, type} from '../state/drafts.ts';
 import {builtInBox, groupById, nodeById} from '../state/scene.ts';
-import {lidOn, openCode, openFile, say, select, setLid, styleFile} from '../state/view.ts';
+import {lidOn, openCode, openFile, say, select, selection, setLid, styleFile} from '../state/view.ts';
 import {CodeEditor} from './CodeEditor.tsx';
 
 const appSource = computed(() => toHtml(doc.value));
@@ -24,57 +27,83 @@ const builtInsInUse = computed(() =>
     .sort()
 );
 
+/** A file in the menu. The dot says that something typed waits in it. */
+const Entry = ({file, name}: {file: string; name: string}) => (
+  <option value={file}>{drafts.value[file] ? `${name} •` : name}</option>
+);
+
+/** A waiting file that is not one of the app: a built-in node for one node, or what it was about is gone. */
+function nameOf(key: string): string {
+  const {tag, node} = fileOfKey(key);
+  if (tag === styleFile) return `“${node}”, which is gone (${tag})`;
+  if (!node) return `${tag}.js, which is gone`;
+  const gone = nodeById.value.has(node) ? '' : ', which is gone';
+  return `${infoOf(tag!).title} (${tag}.js) for “${localId(node)}”${gone}`;
+}
+
 /** The files of an app: its HTML, its style, its own nodes, and the built-in ones it uses. */
 export function SourcePanel() {
-  const {tag, node} = openFile.value;
-  const styled = tag === styleFile && node ? groupById.value.get(node) : undefined;
-  // The node may be gone, by undo or by someone else
-  const shown = tag && (isOwn(tag) || hasFile(fileOf(tag))) ? tag : null;
+  const {tag} = openFile.value;
+  const isBuiltIn = Boolean(tag && !isOwn(tag) && hasFile(fileOf(tag)));
+  const {groups, sources} = doc.value;
+  const builtIns = [...new Set([...builtInsInUse.value, ...(isBuiltIn ? [tag!] : [])])];
+  const styles = groups.map(({id, label, kind}) => ({
+    file: keyOf({tag: styleFile, node: id}),
+    name: `${kind ? `<${kind}>` : label || id} (${styleFile})`,
+  }));
+  const files = new Set([
+    '',
+    styleFile,
+    ...styles.map(({file}) => file),
+    ...Object.keys(sources),
+    ...builtIns,
+  ]);
+  const others = Object.keys(drafts.value).filter((key) => !files.has(key));
+  // What it is about may be gone, by undo or by someone else; what was typed is still there
+  let key = keyOf(openFile.value);
+  if (!isBuiltIn && !files.has(key) && !others.includes(key)) key = tag === styleFile ? styleFile : '';
+  const file = fileOfKey(key);
   return (
     <>
       <div class="controls">
         <select
           class="files"
           aria-label="file"
-          value={tag === styleFile ? [tag, styled?.id].filter(Boolean).join(' ') : (shown ?? '')}
-          onChange={(event) => {
-            const [tag, node] = event.currentTarget.value.split(' ');
-            openFile.value = {tag: tag || null, node};
-          }}
+          value={files.has(key) || others.includes(key) ? key : file.tag!}
+          onChange={(event) => (openFile.value = fileOfKey(event.currentTarget.value))}
         >
-          <option value="">the app (HTML)</option>
+          <Entry file="" name="the app (HTML)" />
+          {others.length > 0 && (
+            <optgroup label="typed, not applied">
+              {others.map((other) => (
+                <Entry key={other} file={other} name={nameOf(other)} />
+              ))}
+            </optgroup>
+          )}
           <optgroup label="lids: how it looks">
-            <option value={styleFile}>the app ({styleFile})</option>
-            {doc.value.groups.map(({id, label, kind}) => (
-              <option key={id} value={`${styleFile} ${id}`}>
-                {kind ? `<${kind}>` : label || id} ({styleFile})
-              </option>
+            <Entry file={styleFile} name={`the app (${styleFile})`} />
+            {styles.map((style) => (
+              <Entry key={style.file} {...style} />
             ))}
           </optgroup>
-          {Object.keys(doc.value.sources).length > 0 && (
+          {Object.keys(sources).length > 0 && (
             <optgroup label="your own nodes">
-              {Object.keys(doc.value.sources).map((name) => (
-                <option key={name} value={name}>
-                  {name}.js
-                </option>
+              {Object.keys(sources).map((name) => (
+                <Entry key={name} file={name} name={`${name}.js`} />
               ))}
             </optgroup>
           )}
           <optgroup label="built-in nodes, to read or make your own">
-            {[...new Set([...builtInsInUse.value, ...(shown && !isOwn(shown) ? [shown] : [])])].map(
-              (name) => (
-                <option key={name} value={name}>
-                  {infoOf(name).title} ({name}.js)
-                </option>
-              )
-            )}
+            {builtIns.map((name) => (
+              <Entry key={name} file={name} name={`${infoOf(name).title} (${name}.js)`} />
+            ))}
           </optgroup>
         </select>
       </div>
-      {tag === styleFile ? (
-        <StyleFile key={styled?.id} group={styled} />
-      ) : shown ? (
-        <NodeFile key={shown} tag={shown} />
+      {file.tag === styleFile ? (
+        <StyleFile key={key} file={key} id={file.node} />
+      ) : file.tag ? (
+        <NodeFile key={key} file={key} tag={file.tag} node={file.node} />
       ) : (
         <AppFile />
       )}
@@ -82,17 +111,85 @@ export function SourcePanel() {
   );
 }
 
+/** Apply and revert, under each file. `clash` says what else applying would take back: then it takes a second press. */
+function Buttons({
+  file,
+  clash,
+  name = 'apply changes',
+  isGone = false,
+  onApply,
+  onRevert,
+  children,
+}: {
+  file: string;
+  clash: string;
+  name?: string;
+  isGone?: boolean;
+  onApply(anyway: boolean): void;
+  onRevert?(): void;
+  children?: ComponentChildren;
+}) {
+  const isWaiting = Boolean(drafts.value[file]);
+  return (
+    <>
+      <p class="clash" role="status">
+        {clash}
+      </p>
+      <div class="controls">
+        <button
+          type="button"
+          class="icon-ok"
+          disabled={!isWaiting || isGone}
+          title="Ctrl/⌘ Enter"
+          onClick={() => onApply(Boolean(clash))}
+        >
+          {clash ? 'apply anyway' : name}
+        </button>
+        <button
+          type="button"
+          class="icon-cw"
+          disabled={!isWaiting}
+          onClick={() => {
+            dropDraft(file);
+            onRevert?.();
+          }}
+        >
+          revert
+        </button>
+        {children}
+      </div>
+    </>
+  );
+}
+const clashes = (what: string) =>
+  `${what} since you began to type. Apply anyway, and all of it is as you typed; undo brings the other back.`;
+
 function AppFile() {
-  const [text, setText] = useState<string | null>(null);
+  const text = drafts.value['']?.text;
   const [problem, setProblem] = useState('');
-  const applyText = () => {
-    if (text === null) return;
+  const [clash, setClash] = useState('');
+  const forget = () => {
+    setProblem('');
+    setClash('');
+  };
+  const applyText = (anyway = false) => {
+    const draft = drafts.peek()[''];
+    if (!draft) return;
     try {
-      const next = openText(text);
+      const mine = openText(draft.text);
+      const now = appSource.peek();
+      // What the canvas changed meanwhile stays
+      const both = anyway || now === draft.from ? mine : rebase(openText(draft.from), mine, openText(now));
+      if (!both) {
+        setProblem('');
+        return setClash(clashes('The app changed in the same place'));
+      }
+      // Read once more: a wire typed to a node that is gone by now gets a loose end
+      const next = both === mine ? mine : openText(toHtml(both));
       // As a patch, so that the elements of other nodes stay where they are
       edit((current) => apply(current, diff(current, next)), '', true);
-      setText(null);
-      setProblem('');
+      applied('', draft.text);
+      forget();
       say('Applied');
     } catch (error) {
       setProblem((error as Error).message);
@@ -104,30 +201,21 @@ function AppFile() {
         name="app"
         language="html"
         value={text ?? appSource.value}
-        onChange={(value) => setText(value === appSource.peek() ? null : value)}
+        onChange={(value) => {
+          setClash('');
+          type('', value, appSource.peek());
+        }}
         onApply={applyText}
       />
       {problem && <p class="code-problem">{problem}</p>}
-      <div class="controls">
-        <button
-          type="button"
-          class="icon-ok"
-          disabled={text === null}
-          title="Ctrl/⌘ Enter"
-          onClick={applyText}
-        >
-          apply changes
-        </button>
-        <button type="button" class="icon-cw" disabled={text === null} onClick={() => setText(null)}>
-          revert
-        </button>
+      <Buttons file="" clash={clash} onApply={applyText} onRevert={forget}>
         <RunAsPage />
         {can.download && (
           <button type="button" class="icon-export" onClick={downloadApp}>
             save as HTML
           </button>
         )}
-      </div>
+      </Buttons>
     </>
   );
 }
@@ -139,21 +227,28 @@ const RunAsPage = () =>
     </button>
   ) : null;
 
-/** The CSS of a lid: the app's, or that of a group in it. */
-function StyleFile({group}: {group?: GroupDoc}) {
-  const saved = () => (group ? (groupById.peek().get(group.id)?.style ?? '') : doc.peek().info.style);
+/** The CSS of a lid: the app's, or that of the group `id` in it. */
+function StyleFile({file, id}: {file: string; id?: string}) {
+  const saved = () => (id ? (groupById.peek().get(id)?.style ?? '') : doc.peek().info.style);
+  const group = id ? groupById.value.get(id) : undefined;
+  const isGone = Boolean(id && !group);
   const style = group ? (group.style ?? '') : doc.value.info.style;
-  const [draft, setDraft] = useState<string | null>(null);
-  const applyDraft = () => {
-    if (draft === null) return;
-    setStyle(draft, group?.id);
-    setDraft(null);
+  const draft = drafts.value[file];
+  const [clash, setClash] = useState('');
+  const applyDraft = (anyway = false) => {
+    if (!draft || isGone) return;
+    if (!anyway && saved() !== draft.from) return setClash(clashes('This style changed'));
+    setStyle(draft.text, id);
+    applied(file, draft.text);
+    setClash('');
   };
   const example = doc.value.nodes.find((node) => node.lid && node.group === group?.id);
   return (
     <>
       <p class="mm-info">
-        {group ? (
+        {isGone ? (
+          'The box this was typed for is gone. Undo may bring it back; until then this waits here. '
+        ) : group ? (
           <>
             How the lid of {group.kind ? `every <${group.kind}>` : `“${group.label || 'group'}”`} looks, and
             nothing outside it. The box itself is <code>:scope</code>.
@@ -165,25 +260,16 @@ function StyleFile({group}: {group?: GroupDoc}) {
         <code>{example?.tag ?? 'mm-image-circle'}</code>.
       </p>
       <CodeEditor
-        name={`${styleFile} ${group?.id ?? ''}`}
+        name={file}
         language="css"
-        value={draft ?? style}
-        onChange={(value) => setDraft(value === saved() ? null : value)}
+        value={draft?.text ?? style}
+        onChange={(value) => {
+          setClash('');
+          type(file, value, saved());
+        }}
         onApply={applyDraft}
       />
-      <div class="controls">
-        <button
-          type="button"
-          class="icon-ok"
-          disabled={draft === null}
-          title="Ctrl/⌘ Enter"
-          onClick={applyDraft}
-        >
-          apply changes
-        </button>
-        <button type="button" class="icon-cw" disabled={draft === null} onClick={() => setDraft(null)}>
-          revert
-        </button>
+      <Buttons file={file} clash={clash} isGone={isGone} onApply={applyDraft} onRevert={() => setClash('')}>
         {!lidOn.value && (
           <button type="button" class="icon-window" onClick={() => setLid(true)}>
             show the lid
@@ -201,21 +287,23 @@ function StyleFile({group}: {group?: GroupDoc}) {
         ) : (
           <RunAsPage />
         )}
-      </div>
+      </Buttons>
     </>
   );
 }
 
-function NodeFile({tag}: {tag: string}) {
-  const own = isOwn(tag);
+function NodeFile({file, tag, node}: {file: string; tag: string; node?: string}) {
+  // One that undo took out of the app is still one's own, and applying puts it back
+  const own = isOwnTag(tag);
   const [builtIn, setBuiltIn] = useState('');
-  const [draft, setDraft] = useState<string | null>(null);
+  const draft = drafts.value[file];
   const [failure, setFailure] = useState<Problem>();
+  const [clash, setClash] = useState('');
   useEffect(() => {
     if (!own) readFile(fileOf(tag)).then(setBuiltIn);
   }, [tag, own]);
-  const saved = own ? doc.value.sources[tag] : builtIn;
-  const text = draft ?? saved;
+  const saved = own ? (doc.value.sources[tag] ?? '') : builtIn;
+  const text = draft?.text ?? saved;
 
   /** Tries the code first: a version that doesn't load never gets into the app. */
   const attempt = async (sources: Sources, name: string) => {
@@ -231,27 +319,36 @@ function NodeFile({tag}: {tag: string}) {
     }
   };
 
-  const applyDraft = async () => {
-    if (draft === null) return;
+  const applyDraft = async (anyway = false) => {
+    if (!draft) return;
+    const {text, from} = draft;
     if (own) {
-      const sources = {...doc.peek().sources, [tag]: draft};
+      const before = doc.peek().sources[tag];
+      if (!anyway && before !== undefined && before !== from) return setClash(clashes('This code changed'));
+      const sources = {...doc.peek().sources, [tag]: text};
       if (!(await attempt(sources, tag))) return;
       clearProblem(tag);
-      addSource(tag, draft);
-      setDraft(null);
+      addSource(tag, text);
+      applied(file, text);
+      setClash('');
       return;
     }
     // A built-in node: this one becomes a kind of its own
     if (isRefused()) return;
-    const from = openFile.peek().node;
-    const node = (from && nodeById.peek().get(from)) || doc.peek().nodes.find((item) => item.tag === tag);
-    if (node?.tag !== tag) return say('Add this node to the app first');
-    const made = fork(doc.peek(), node.id, draft);
+    const same = doc.peek().nodes.filter((item) => item.tag === tag);
+    const target =
+      same.find(({id}) => id === node) ??
+      same.find(({id}) => selection.peek().has(id)) ??
+      (!node && same.length === 1 ? same[0] : undefined);
+    if (!target)
+      return say(same.length ? 'Select the node this is for first' : 'Add this node to the app first');
+    const made = fork(doc.peek(), target.id, text);
     if (!(await attempt(made.doc.sources, made.tag))) return;
-    edit((current) => fork(current, node.id, draft).doc, '', true);
-    say(`“${node.id}” is now your own kind of node, ${made.tag}. The others stay as they were.`);
-    select([node.id]);
-    openCode(doc.peek().nodes.find((item) => item.id === node.id)!.tag, node.id);
+    edit((current) => fork(current, target.id, text).doc, '', true);
+    applied(file, text);
+    say(`“${target.id}” is now your own kind of node, ${made.tag}. The others stay as they were.`);
+    select([target.id]);
+    openCode(doc.peek().nodes.find((item) => item.id === target.id)!.tag, target.id);
   };
 
   const problem = failure ?? (own ? problems.value[tag] : undefined);
@@ -259,13 +356,16 @@ function NodeFile({tag}: {tag: string}) {
   const isBox = !own && Boolean(builtInBox(tag));
   return (
     <>
-      {text !== '' && (
+      {(draft || saved !== '') && (
         <CodeEditor
-          name={tag}
+          name={file}
           language="js"
           value={text}
           problem={problem}
-          onChange={(value) => setDraft(value === saved ? null : value)}
+          onChange={(value) => {
+            setClash('');
+            if (!isBox) type(file, value, saved);
+          }}
           onApply={() => isBox || applyDraft()}
         />
       )}
@@ -280,28 +380,16 @@ function NodeFile({tag}: {tag: string}) {
           This one is a box: take its lid off to see it wired, and to make your own of it.
         </p>
       ) : (
-        <div class="controls">
-          <button
-            type="button"
-            class="icon-ok"
-            disabled={draft === null}
-            title="Ctrl/⌘ Enter"
-            onClick={applyDraft}
-          >
-            {own ? 'apply changes' : 'make it my own'}
-          </button>
-          <button
-            type="button"
-            class="icon-cw"
-            disabled={draft === null}
-            onClick={() => {
-              setDraft(null);
-              setFailure(undefined);
-            }}
-          >
-            revert
-          </button>
-        </div>
+        <Buttons
+          file={file}
+          clash={clash}
+          name={own ? 'apply changes' : 'make it my own'}
+          onApply={applyDraft}
+          onRevert={() => {
+            setFailure(undefined);
+            setClash('');
+          }}
+        />
       )}
     </>
   );

@@ -13,12 +13,12 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 18 | 0 | 0 | 0 |
-| [Apps](#apps) | 9 | 2 | 0 | 5 |
+| [Apps](#apps) | 10 | 2 | 0 | 5 |
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 5 | 0 | 0 | 0 |
-| **all** | **155** | **12** | **2** | **7** |
+| **all** | **156** | **12** | **2** | **7** |
 
 ## How the parts relate
 
@@ -307,11 +307,11 @@ Adding, moving, selecting and undoing.
 | ✅ | Remove nodes<br>`node-remove` | Trash button or Delete; their wires go too. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Select<br>`node-select` | Click, shift-click, marquee, select all. | [moving.ts](src/view/moving.ts) [navigation.ts](src/view/navigation.ts) [view.ts](src/state/view.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Pan and zoom<br>`canvas-pan-zoom` *(new)* | Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled. | [navigation.ts](src/view/navigation.ts) [camera.ts](src/view/camera.ts) | [look.spec.ts](tests/editor/look.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [order.spec.ts](tests/editor/order.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [drafts.spec.ts](tests/editor/drafts.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [order.spec.ts](tests/editor/order.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
-| ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [drafts.spec.ts](tests/editor/drafts.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
+| ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [drafts.spec.ts](tests/editor/drafts.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
 
 ## Apps
@@ -323,13 +323,14 @@ Saving, opening and sharing.
 | ✅ | Save in the browser<br>`save-local` | Save, copy, list and delete; apps saved by 2012 are listed. | [apps.ts](src/storage/apps.ts) [savedApps.ts](src/shell/savedApps.ts) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Name, title, description<br>`app-info` | Edited in the app panel. | [appParts.tsx](src/panels/appParts.tsx) [commands.ts](src/state/commands.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
-| ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [drafts.spec.ts](tests/editor/drafts.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Typed code waits<br>`source-drafts` *(new)* | Until it is applied or reverted, in every file, also with the panel closed; a dot shows where. Leaving asks first. Applying HTML keeps what the canvas changed meanwhile, and asks where both changed the same. | [drafts.ts](src/state/drafts.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [patch.ts](src/model/patch.ts) | [drafts.spec.ts](tests/editor/drafts.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Examples as pages<br>`example-pages` *(new)* | meemoo.org/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor. | [examplePages.ts](scripts/examplePages.ts) [pictures.ts](scripts/pictures.ts) | [folder.spec.ts](tests/editor/folder.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Addresses<br>`router` | /example/, /local/, /gist/ and /new, and the same after a # as they were. | [router.ts](src/shell/router.ts) [address.ts](src/shell/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) [folder.spec.ts](tests/editor/folder.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | View source of any page<br>`view-source` *(new)* | /view-source?url=https://… opens the first app in that page, if its server lets other sites read it, as GitHub Pages does. | [fromUrl.ts](src/shell/fromUrl.ts) [address.ts](src/shell/address.ts) | [trust.spec.ts](tests/editor/trust.spec.ts) |
 | 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/shell/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
-| ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/shell/main.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/shell/main.tsx) | [drafts.spec.ts](tests/editor/drafts.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ➖ | Collaborate (TowTruck)<br>`collaborate` | Dropped: Mozilla TowTruck is gone. |  |  |
 | ➖ | Share to Facebook and Twitter<br>`share-social` | Dropped: share-link buttons; copy the address instead. |  |  |
 | ➖ | Install as a web app<br>`webapp-install` | Dropped: iframework.webapp was for the Firefox OS marketplace, and the appcache line was commented out. |  |  |

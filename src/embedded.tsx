@@ -13,6 +13,7 @@ import {openText} from './model/open.ts';
 import {elementOf} from './runtime/elements.ts';
 import {check} from './runtime/check.ts';
 import {doc, edit} from './state/document.ts';
+import {hasDrafts} from './state/drafts.ts';
 import {panel, selection, setLid} from './state/view.ts';
 import {mayReplace, openApp} from './storage/apps.ts';
 
@@ -24,6 +25,8 @@ export function start(state: SharedState, presence?: Presence) {
   render(<App />, root);
   share(state);
   if (presence) sharePresence(presence);
+  // The document is shared and always saved; what waits in the source panel is only here
+  window.addEventListener('beforeunload', (event) => hasDrafts.peek() && event.preventDefault());
   window.addEventListener('hashchange', async () => {
     const example = examples.find(({key}) => location.hash === `#example/${key}`);
     if (example && mayReplace()) openApp(await example.read());

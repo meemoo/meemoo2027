@@ -136,6 +136,25 @@ test('code written by one runs for the other [node-code] [collab]', async ({page
   expect(errors).toEqual([]);
 });
 
+test('typed code that waits makes leaving the page around the editor ask [embed] [source-drafts]', async ({
+  page,
+}) => {
+  const {frames} = await openFor(page, ['ada'], start);
+  const [ada] = frames;
+  await ada.getByRole('button', {name: 'source', exact: true}).click();
+  await ada.getByLabel('file', {exact: true}).selectOption('style.css');
+  await ada.locator('.cm-content').click();
+  await page.keyboard.type('a');
+  await expect(ada.getByRole('img', {name: 'typed, not applied'})).toBeVisible();
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    dialog.accept();
+  });
+  await page.reload();
+  expect(asked).toEqual(['beforeunload']);
+});
+
 test('tidy, themes, examples and a note to someone outside [embed] [embed-note]', async ({page}) => {
   const {frames, errors} = await openFor(page, ['ada', 'bob'], {});
   const [ada, bob] = frames;

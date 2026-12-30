@@ -119,3 +119,27 @@ export function apply(doc: Doc, patch: Patch): Doc {
   }
   return next;
 }
+
+/**
+ * What someone changed from `base` to `mine`, put into `theirs`, that came from the same base. Null
+ * if both changed the same thing. All three are read from HTML: there a wire has no name and the
+ * list no numbers of its own, only places. So wires count as one thing, and so does the order.
+ */
+export function rebase(base: Doc, mine: Doc, theirs: Doc): Doc | null {
+  const isWhole = (change: Change) => change.field === null && change.in !== 'sources';
+  const thing = (change: Change) =>
+    change.in === 'wires'
+      ? 'wires'
+      : isWhole(change) || change.field === 'order'
+        ? 'order'
+        : [change.in, change.id, change.field].join(' ');
+  const [ours, others] = [diff(base, mine), diff(base, theirs)];
+  const clash = ours.some((a) =>
+    others.some(
+      (b) =>
+        thing(a) === thing(b) ||
+        (a.in === b.in && a.id === b.id && a.in !== 'wires' && (isWhole(a) || isWhole(b)))
+    )
+  );
+  return clash ? null : apply(theirs, ours);
+}

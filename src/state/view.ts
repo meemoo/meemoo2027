@@ -130,7 +130,11 @@ export const panel = signal<PanelName | null>(null);
 /** The name of the app's own CSS among its files. No tag has a dot. */
 export const styleFile = 'style.css';
 /** The file in the source panel: the app itself (null), the style of a lid (of the app, or of the group `node`), or the module of a tag, opened from a `node`. */
-export const openFile = signal<{tag: string | null; node?: string}>({tag: null});
+export interface SourceFile {
+  tag: string | null;
+  node?: string;
+}
+export const openFile = signal<SourceFile>({tag: null});
 export function openCode(tag: string, node?: string) {
   openFile.value = {tag, node};
   panel.value = 'source';

@@ -119,7 +119,8 @@ export class Editor {
 
   async openPanel(name: 'app' | 'source' | 'library' | 'images' | 'view') {
     const tab = this.page.locator('.panel-tabs button', {
-      hasText: new RegExp(`^${name}$`),
+      // With a dot, if something waits in it
+      hasText: new RegExp(`^${name}•?$`),
     });
     if ((await tab.getAttribute('aria-expanded')) !== 'true') await tab.click();
     return this.page.locator(`.menu-${name}`);

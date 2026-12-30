@@ -33,6 +33,7 @@ import {merge, pick} from '../model/parts.ts';
 import {placeWire, putWire} from '../model/wires.ts';
 import {lidSize} from '../view/geometry.ts';
 import {doc, edit, isRefused, replaceDoc, shared} from './document.ts';
+import {followName} from './drafts.ts';
 import {elementOf} from '../runtime/elements.ts';
 import {builtInBox, groupById, lookingInto, nodeById} from './scene.ts';
 import {
@@ -46,6 +47,7 @@ import {
   select,
   selection,
   session,
+  styleFile,
   within,
   path,
   say,
@@ -227,7 +229,9 @@ export function rename(id: string, name: string): string | undefined {
     (item) => item.id === next
   );
   if (taken) return `There is already a “${localId(next)}”`;
+  const {tag} = nodeById.peek().get(id)!;
   edit((current) => renameNode(current, id, next));
+  followName(tag, id, next);
   select([next]);
 }
 
@@ -307,6 +311,7 @@ export function nameBox(id: string) {
   const made = makeKind(doc.peek(), id, lidSize(doc.peek(), group));
   if (!made) return;
   edit(() => made.doc);
+  followName(styleFile, id, kindOf(doc.peek(), made.tag)!.id);
   select([made.node]);
   say(`This box is an element now, <${made.tag}>. Add more of it from the library.`);
 }

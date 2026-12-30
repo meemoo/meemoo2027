@@ -123,6 +123,24 @@ label.button input {
   font-size: 12px;
   white-space: pre-wrap;
 }
+.clash {
+  margin: 0;
+  font-size: 12px;
+}
+.clash:empty {
+  display: none;
+}
+/* Over the corner of its tab: it takes no room */
+.panel-tabs button:has(.waits) {
+  position: relative;
+}
+.waits {
+  position: absolute;
+  top: -3px;
+  right: 2px;
+  font-size: 18px;
+  line-height: 1;
+}
 .library-items {
   display: flex;
   flex-wrap: wrap;
