@@ -971,6 +971,15 @@
     },
     {
       "area": "runtime",
+      "id": "page-loader",
+      "title": "One script tag",
+      "about": "In a page of one's own, mm-graph.js loads the elements that are in it, with the nodes and boxes written there.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["elements/mm-graph.js"]
+    },
+    {
+      "area": "runtime",
       "id": "export-reopen",
       "title": "Saved pages open again",
       "about": "By \"open file\" or by dropping the file on the canvas.",
@@ -1413,6 +1422,15 @@
       "since": "2012",
       "code": ["src/examples/index.ts", "src/examples/2012"],
       "legacy": ["src/examples/apps.js"]
+    },
+    {
+      "area": "apps",
+      "id": "example-pages",
+      "title": "Examples as pages",
+      "about": "/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["scripts/examplePages.ts", "scripts/pictures.ts", "netlify.toml"]
     },
     {
       "area": "apps",

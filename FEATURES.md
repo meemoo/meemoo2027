@@ -6,19 +6,19 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
 | [Nodes](#nodes) | 76 | 6 | 0 | 1 |
-| [Runtime and export](#runtime-and-export) | 9 | 0 | 0 | 0 |
+| [Runtime and export](#runtime-and-export) | 10 | 0 | 0 | 0 |
 | [Wires](#wires) | 7 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
 | [Groups](#groups) | 10 | 0 | 0 | 1 |
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 18 | 0 | 0 | 0 |
-| [Apps](#apps) | 7 | 2 | 0 | 5 |
+| [Apps](#apps) | 8 | 2 | 0 | 5 |
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 5 | 0 | 0 | 0 |
-| **all** | **151** | **12** | **2** | **7** |
+| **all** | **153** | **12** | **2** | **7** |
 
 ## How the parts relate
 
@@ -165,7 +165,7 @@ One element per node, grouped as in the library.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | button<br>`ui-button` | a button sends a bang, and you can attach a keyboard key | [mm-ui-button.js](elements/nodes/mm-ui-button.js) [keys.js](elements/lib/keys.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
-| ✅ | View source, anywhere<br>`viewsource` *(new)* | &lt;mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner. | [mm-viewsource.js](elements/nodes/mm-viewsource.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | View source, anywhere<br>`viewsource` *(new)* | &lt;mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner. | [mm-viewsource.js](elements/nodes/mm-viewsource.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | hslider<br>`ui-hslider` | horizontal slider | [mm-ui-hslider.js](elements/nodes/mm-ui-hslider.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | vslider<br>`ui-vslider` | vertical slider | [mm-ui-vslider.js](elements/nodes/mm-ui-vslider.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | number<br>`ui-number` | a number box to save and send int/float | [mm-ui-number.js](elements/nodes/mm-ui-number.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
@@ -221,6 +221,7 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself, and shows what is on the lid. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | An app has its own look<br>`app-style` *(new)* | CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [standalone.ts](src/export/standalone.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
+| ✅ | One script tag<br>`page-loader` *(new)* | In a page of one's own, mm-graph.js loads the elements that are in it, with the nodes and boxes written there. | [mm-graph.js](elements/mm-graph.js) | [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 
@@ -254,7 +255,7 @@ Nesting nodes; the subgraphs of 2012.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | A box is an element<br>`box-kind` *(new)* | Make an element of a group, such as &lt;my-camera>, and use it as often as you like. Its ports are attributes, methods and events. | [kinds.ts](src/model/kinds.ts) [mm-box.js](elements/mm-box.js) [boxes.ts](src/runtime/boxes.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
+| ✅ | A box is an element<br>`box-kind` *(new)* | Make an element of a group, such as &lt;my-camera>, and use it as often as you like. Its ports are attributes, methods and events. | [kinds.ts](src/model/kinds.ts) [mm-box.js](elements/mm-box.js) [boxes.ts](src/runtime/boxes.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Change all of a kind<br>`box-kind-edit` *(new)* | Go into one of them and change its wiring: the others follow, and nothing in them restarts. | [boxes.ts](src/runtime/boxes.ts) [KindInside.tsx](src/view/KindInside.tsx) | [camera.spec.ts](tests/editor/camera.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) |
 | ✅ | Save a box as a module<br>`box-module` *(new)* | my-camera.js makes &lt;my-camera> an element in any page. | [standalone.ts](src/export/standalone.ts) [download.ts](src/export/download.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
 | ✅ | Boxes of the library<br>`box-library` *(new)* | The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed. | [scene.ts](src/state/scene.ts) [commands.ts](src/state/commands.ts) [mm-camera.js](elements/nodes/mm-camera.js) | [animation.spec.ts](tests/editor/animation.spec.ts) [bay.spec.ts](tests/editor/bay.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) |
@@ -308,7 +309,7 @@ Adding, moving, selecting and undoing.
 | ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
 
@@ -323,6 +324,7 @@ Saving, opening and sharing.
 | ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Examples as pages<br>`example-pages` *(new)* | /examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor. | [examplePages.ts](scripts/examplePages.ts) [pictures.ts](scripts/pictures.ts) [netlify.toml](netlify.toml) | [folder.spec.ts](tests/editor/folder.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Addresses<br>`router` | /example/, /local/, /gist/ and /new, and the same after a # as they were. | [router.ts](src/shell/router.ts) [address.ts](src/shell/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) [folder.spec.ts](tests/editor/folder.spec.ts) |
 | 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/shell/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/shell/main.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
@@ -331,7 +333,7 @@ Saving, opening and sharing.
 | ➖ | Install as a web app<br>`webapp-install` | Dropped: iframework.webapp was for the Firefox OS marketplace, and the appcache line was commented out. |  |  |
 | ➖ | Usage analytics<br>`analytics` | Dropped: already a commented-out stub in 2012. |  |  |
 | ➖ | "You need a modern browser"<br>`browser-check` | Dropped: the postMessage clone test with "Try anyway?"; only &lt;noscript> remains. |  |  |
-| 🟡 | Apps run on another origin<br>`trust` *(new)* | Away from the login and saved apps, each in a frame of its own; the camera is allowed per app, while it runs on. | [bridge.ts](src/bridge.ts) [frame.ts](src/shell/frame.ts) [answers.ts](src/shell/answers.ts) [door.ts](src/door.ts) [media.ts](src/media.ts) [origins.ts](src/origins.ts) [allowed.ts](src/model/allowed.ts) | [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
+| 🟡 | Apps run on another origin<br>`trust` *(new)* | Away from the login and saved apps, each in a frame of its own; the camera is allowed per app, while it runs on. | [bridge.ts](src/bridge.ts) [frame.ts](src/shell/frame.ts) [answers.ts](src/shell/answers.ts) [door.ts](src/door.ts) [media.ts](src/media.ts) [origins.ts](src/origins.ts) [allowed.ts](src/model/allowed.ts) | [media.spec.ts](tests/editor/media.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 
 ## Images
 

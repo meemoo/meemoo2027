@@ -1,0 +1,203 @@
+// The examples as pages of their own, and any page that has mm-graph.js as its only script.
+import {readFileSync} from 'node:fs';
+import {expect, test, type Page} from '@playwright/test';
+import {exampleNames, infoOf, pictureSize, readExample, site} from '../../scripts/examplePages.ts';
+
+const baseURL = `http://localhost:${process.env.PORT || 8011}/`;
+/** Where apps run. */
+const runs = baseURL.replace('localhost', '127.0.0.1');
+
+/** What goes wrong in a page, but for what a machine without a graphics card says, and the dev server. */
+function watch(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !/WebGL|No 3D head|WebSocket|\[vite\]/.test(message.text()))
+      errors.push(message.text());
+  });
+  return errors;
+}
+/** All that is in the page runs, and every wire of the app holds. */
+async function expectRunning(page: Page) {
+  await expect(page.locator(':not(:defined)')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('mm-wire')
+        .evaluateAll((wires) => wires.filter((wire: any) => wire.status !== 'connected').length)
+    )
+    .toBe(0);
+}
+
+for (const name of exampleNames) {
+  test(`the page of the example "${name}" runs, and its screw opens it in the editor [example-pages] [viewsource]`, async ({
+    page,
+  }) => {
+    const errors = watch(page);
+    for (const width of [1200, 390]) {
+      await page.setViewportSize({width, height: 844});
+      await page.goto(`${runs}examples/${name}.html`);
+      await expectRunning(page);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      ).toBeLessThanOrEqual(0);
+    }
+    const app = readExample(name);
+    await expect(page.locator('script[src]:not([src*="/nodes/"]):not([src*="@vite"])')).toHaveCount(1);
+    const screw = page.locator('mm-viewsource a');
+    await expect(screw).toHaveCount(1);
+    await screw.click();
+    await expect(page).toHaveURL(`${baseURL}example/${name}`);
+    await expect(page).toHaveTitle(`Meemoo: ${infoOf(app, 'title')}`);
+    // Not while it is still loading: a browser may call that an error
+    const editor = page.frameLocator('iframe[title="Meemoo editor"]');
+    await expect(editor.locator('.canvas mm-wire').first()).toBeAttached();
+    await expect(editor.locator('mm-graph :not(:defined)')).toHaveCount(0);
+    await page.goBack();
+    await expectRunning(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('an example page says what a link to it shows elsewhere [example-pages]', async ({page, request}) => {
+  for (const name of exampleNames) {
+    const text = await (await request.get(`${runs}examples/${name}.html`)).text();
+    const app = readExample(name);
+    await page.setContent(text.replace(/<script[^>]*src[^>]*><\/script>/, ''));
+    const head = await page.evaluate(() => ({
+      canonical: document.querySelector<HTMLLinkElement>('link[rel=canonical]')?.href,
+      ...Object.fromEntries(
+        [...document.querySelectorAll('meta[content]')].map((meta) => [
+          meta.getAttribute('property') ?? meta.getAttribute('name'),
+          meta.getAttribute('content'),
+        ])
+      ),
+    }));
+    const address = `${site}examples/${name}`;
+    expect(head).toMatchObject({
+      canonical: `${address}.html`,
+      'og:url': `${address}.html`,
+      'og:type': 'website',
+      'og:image': `${address}.jpg`,
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'twitter:card': 'summary_large_image',
+    });
+    expect(head).toHaveProperty(['og:title'], await page.locator('mm-graph').getAttribute('data-title'));
+    expect(head).toHaveProperty(
+      ['og:description'],
+      await page.locator('mm-graph').getAttribute('data-description')
+    );
+    // It is the app as it was written: only its screw is told where the editor is
+    expect(text.replace(/ editor="[^"]*"/, '')).toContain(app.trim());
+    const picture = await request.get(`${runs}examples/${name}.jpg`);
+    expect(picture.headers()['content-type']).toBe('image/jpeg');
+    const size = await page.evaluate(
+      async (data) => {
+        const image = new Image();
+        image.src = `data:image/jpeg;base64,${data}`;
+        await image.decode();
+        return {width: image.naturalWidth, height: image.naturalHeight};
+      },
+      (await picture.body()).toString('base64')
+    );
+    expect(size).toEqual(pictureSize);
+  }
+});
+
+test('an example does not run where the login is [example-pages] [trust]', async ({page}) => {
+  // Here a server for tests does what netlify.toml has Netlify do
+  await page.goto(`${baseURL}examples/hello.html`);
+  await expect(page).toHaveURL(`${runs}examples/hello.html`);
+  const text = readFileSync('netlify.toml', 'utf8');
+  const rules = text
+    .split('[[redirects]]')
+    .slice(1)
+    .map((rule) =>
+      Object.fromEntries(
+        [...rule.matchAll(/^(\w+) = "?([^"\n]*)"?$/gm)].map(([, key, value]) => [key, value])
+      )
+    );
+  const origins = readFileSync('src/origins.ts', 'utf8');
+  const pairs = [...origins.matchAll(/^ {2}'(https:.*)': '(https:.*)',$/gm)].map(([, shell, run]) => ({
+    shell,
+    run,
+  }));
+  expect(pairs.length).toBeGreaterThan(0);
+  // The first rule that fits counts, and without `force` a file goes before any rule
+  expect(rules.slice(0, pairs.length)).toEqual(
+    pairs.map(({shell}) => ({
+      from: `${shell}/examples/*`,
+      to: `${site}examples/:splat`,
+      status: '302',
+      force: 'true',
+    }))
+  );
+  // Nor do these pages lead to a place with a login
+  expect(pairs.map(({shell}) => `${shell}/`)).not.toContain(site);
+});
+
+const ownPage = (inside: string) => `<!doctype html><meta charset="utf-8">
+<script type="module" src="${runs}elements/mm-graph.js"></script>
+<mm-graph layout="lid">${inside}</mm-graph>`;
+const show = async (page: Page, inside: string) => {
+  await page.route(`${runs}own.html`, (route) =>
+    route.fulfill({contentType: 'text/html', body: ownPage(inside)})
+  );
+  await page.goto(`${runs}own.html`);
+};
+
+test('one script tag loads nodes, nodes written in the app, and boxes [page-loader] [box-kind] [node-code]', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  // The first imports the second, which comes after it; the box is made of one of them
+  await show(
+    page,
+    `<script type="text/mm-source" data-tag="my-double">
+import {MmHalf} from './my-half.js';
+import {
+  kebab,
+} from '../lib/types.js';
+export class MyDouble extends MmHalf {
+  static info = {title: kebab('myDouble'), description: 'x'};
+  onX(x) { this.emit('y', x * 2); }
+}
+MyDouble.define('my-double');
+</script>
+<script type="text/mm-source" data-tag="my-half">
+import {MmElement} from '../mm-element.js';
+export class MmHalf extends MmElement {
+  static info = {title: 'half', description: 'x'};
+  static inputs = {x: {type: 'float'}};
+  static outputs = {y: {type: 'float', retain: true}};
+  onX(x) { this.emit('y', x / 2); }
+}
+MmHalf.define('my-half');
+</script>
+<template data-box="my-box" data-title="box" data-ports="in:d:x out:d:y"><my-double id="d"></my-double></template>
+<mm-ui-hslider id="s" lid min="0" max="100" value="21"></mm-ui-hslider>
+<my-box id="b"></my-box>
+<mm-ui-number id="n" lid></mm-ui-number>
+<mm-wire from="s" out="value" to="b" in="x"></mm-wire>
+<mm-wire from="b" out="y" to="n" in="value"></mm-wire>`
+  );
+  await expectRunning(page);
+  await expect.poll(() => page.locator('#n').evaluate((node: any) => node.values.value)).toBe(42);
+  expect(errors).toEqual([]);
+});
+
+test('a tag without a file stops nothing else [page-loader]', async ({page}) => {
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await show(
+    page,
+    `<mm-ui-hslider id="s" lid value="0.5"></mm-ui-hslider><mm-no-such id="a"></mm-no-such><other-thing id="b"></other-thing>
+<mm-wire from="s" out="value" to="a" in="x"></mm-wire>`
+  );
+  await expect.poll(() => page.locator('#s').evaluate((node: any) => node.values?.value)).toBe(0.5);
+  await expect(page.locator('mm-wire')).toHaveJSProperty('status', 'pending');
+  // Only our own are in that folder
+  expect(asked).toContain('/elements/nodes/mm-no-such.js');
+  expect(asked.filter((path) => path.includes('other-thing'))).toEqual([]);
+});

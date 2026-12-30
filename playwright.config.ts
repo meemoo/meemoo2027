@@ -34,15 +34,15 @@ export default defineConfig({
         },
       },
     },
-    // Only where browsers are known to differ: moving what runs, and frames that meet
+    // Only where browsers are known to differ: moving what runs, frames that meet, and pages for everyone
     {
       name: 'firefox',
-      testMatch: /editor\/(lid|kinds|media)\.spec\.ts/,
+      testMatch: /(editor\/(lid|kinds|media)|pages\/pages)\.spec\.ts/,
       use: {...devices['Desktop Firefox'], viewport},
     },
     {
       name: 'webkit',
-      testMatch: /editor\/(lid|kinds|media)\.spec\.ts/,
+      testMatch: /(editor\/(lid|kinds|media)|pages\/pages)\.spec\.ts/,
       use: {...devices['Desktop Safari'], viewport},
     },
   ],

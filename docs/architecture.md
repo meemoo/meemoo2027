@@ -147,6 +147,22 @@ small because node files keep to a small module dialect, which
 `npm run check` enforces. No bundler runs in the browser, and view-source still
 shows code someone can learn from.
 
+## Examples as pages
+
+`/examples/quartet.html` is `src/examples/quartet.html` itself, with a head for links to it (its title,
+description and picture) and one script tag, `elements/mm-graph.js`. `scripts/examplePages.ts` makes it,
+for the build and the dev server alike; a build has `elements/` beside it, as it is.
+
+- **One script.** In a page with such a tag, `mm-graph.js` loads what is in the page: built-in nodes
+  from `nodes/`, nodes written in the app (their imports get whole addresses), `data-module`, and
+  last the boxes. It knows by the tag: the editor and saved pages have none, so there it does nothing.
+  What is added to the page later, the page has to load.
+- **The screw** has `editor="…/example/quartet"`: the address of this very app, so it is a plain link.
+- **The picture** is `public/examples/quartet.jpg`. `npm run pictures` runs the page, starts its camera,
+  presses its first button and takes those that are missing or whose example changed; `npm run check` says which are.
+  They are committed, as the server that builds has no browser. A new example is one file and that command.
+- **The examples of 2012** have none: they are JSON, which only the editor reads.
+
 ## Themes
 
 `themes/index.css` orders cascade layers: the elements' own styles, the structure, the
@@ -284,6 +300,10 @@ app.meemoo.org         index.html, src/shell/   login, saved apps, address; neve
   more with that than with a link to an app. So the page starts only on an origin where apps
   run, or on none: both names serve the file, and beside the login it says no. It hears only
   the page around it, and never one that opened it.
+- **The examples as pages** (`/examples/…`) run code of apps too, with nothing around it. Every file is there under
+  every name of the site, so what keeps them from the login is the server: `netlify.toml` redirects them
+  from there, with `force`. The code is that of this repository, never someone's who made a link: the
+  pages read nothing from their address. A server of your own with a login needs the same rule.
 - `src/model/allowed.ts` still filters handlers and forms from markup, for shared
   documents and for whoever reads the HTML.
 

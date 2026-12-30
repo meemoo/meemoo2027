@@ -9,6 +9,20 @@ publish = "dist"
 [build.environment]
 NODE_VERSION = "24"
 
+# The example pages run apps, so never beside a login: `force`, as the files are there under
+# every name of the site. First, and one for each shell in src/origins.ts; tests/pages/ checks that
+[[redirects]]
+from = "https://app.meemoo.org/examples/*"
+to = "https://run.meemoo.org/examples/:splat"
+status = 302
+force = true
+
+[[redirects]]
+from = "https://2027.meemoo.org/examples/*"
+to = "https://run.meemoo.org/examples/:splat"
+status = 302
+force = true
+
 # The addresses of apps: all are the one page, which reads them (src/shell/address.ts)
 [[redirects]]
 from = "/new"
