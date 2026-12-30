@@ -8,16 +8,16 @@ import {
   membersOf,
   type Doc,
   type Info,
+  type NewWire,
   type NodeDoc,
   type Side,
   type WireDoc,
 } from '../model/doc.ts';
-import {isOfBay, nameRow, plugBay, unplugBay, type BayRow} from '../model/bay.ts';
+import {isOfBay, nameRow, placeInBay, plugBay, unplugBay, type BayRow} from '../model/bay.ts';
 import {
   addNode,
   makeGroup,
   moveBy,
-  putWire,
   remove,
   renameNode,
   setAttr,
@@ -30,6 +30,7 @@ import {toHtml} from '../model/html.ts';
 import {isLegacy, openText} from '../model/open.ts';
 import {adopt, kindOf, makeKind, mayHold} from '../model/kinds.ts';
 import {merge, pick} from '../model/parts.ts';
+import {placeWire, putWire} from '../model/wires.ts';
 import {lidSize} from '../view/geometry.ts';
 import {doc, edit, isRefused, replaceDoc, shared} from './document.ts';
 import {elementOf} from '../runtime/elements.ts';
@@ -172,13 +173,20 @@ export function removeItems(ids: Iterable<string>) {
   );
 }
 /** Puts a wire in, or one that is there somewhere else. The patch bay of a box takes them too. */
-export const plug = (wire: WireDoc) =>
+export const plug = (wire: NewWire) =>
   edit((current) => {
     const before = allWires.peek().find((item) => item.id === wire.id);
     return isOfBay(wire) || (before && isOfBay(before))
       ? plugBay(current, within.peek()!, wire, before)
       : putWire(current, wire);
   });
+/** Moves a wire to the place of another one at the same port. */
+export function moveWire(current: Doc, id: string, side: Side, other: string): Doc {
+  const [wire, there] = [id, other].map((one) => allWires.peek().find((item) => item.id === one));
+  return wire && there && isOfBay(wire) && isOfBay(there)
+    ? placeInBay(current, within.peek()!, wire, there)
+    : placeWire(current, id, side, other);
+}
 export const removeSelected = () => removeItems(selection.peek());
 
 export function groupSelected() {

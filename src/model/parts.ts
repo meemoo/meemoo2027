@@ -11,12 +11,13 @@ import {
   type End,
   type GroupDoc,
 } from './doc.ts';
-import {insideScope, putWire, tidyGroups} from './edits.ts';
+import {insideScope, tidyGroups} from './edits.ts';
 import {lastOrder} from './order.ts';
 import {renameIn} from './style.ts';
 import {freeTag, homeOf, insideOf, kindOf, kindsFor} from './kinds.ts';
 import {same} from './patch.ts';
 import {neededSources, ownTag, retag} from './sources.ts';
+import {inOrder, putWire} from './wires.ts';
 
 /** The part of a document that copying takes: chosen nodes, groups, wires between them. */
 export function pick(doc: Doc, ids: Iterable<string>): Doc {
@@ -190,7 +191,7 @@ export function merge(doc: Doc, part: Doc, dx = 0, dy = 0, into?: string): {doc:
       })),
     ],
   };
-  for (const wire of part.wires) {
+  for (const wire of inOrder(part.wires)) {
     next = putWire(next, {
       ...wire,
       id: wireId(next),

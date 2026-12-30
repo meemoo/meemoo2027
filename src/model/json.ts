@@ -5,9 +5,10 @@
 import {safeDecode} from '../util.ts';
 import {allowedAttributes, isTag} from './allowed.ts';
 import {baseName, emptyDoc, nextColor, uniqueId, wireId, type Doc, type End, type NodeDoc} from './doc.ts';
-import {putWire, tidyGroups} from './edits.ts';
+import {tidyGroups} from './edits.ts';
 import {madeFiles, renew, withExports} from './old.ts';
 import {merge} from './parts.ts';
+import {putWire} from './wires.ts';
 
 interface LegacyNode {
   id?: number | string;

@@ -18,6 +18,7 @@ import {fileOf} from '../model/sources.ts';
 import {hasFile} from '../runtime/modules.ts';
 import {isOwn, problems} from '../runtime/own.ts';
 import {isGroup, listOf} from '../model/order.ts';
+import {wiresAt} from '../model/wires.ts';
 import {allWires, bay, elsewhere, hidden, inList, via, within} from '../state/view.ts';
 import {groupById, kindHere, lookingInto, scene} from '../state/scene.ts';
 import {held, lanesOf, layOutList, listRoom} from './list.ts';
@@ -32,6 +33,8 @@ export interface PortView {
   side: Side;
   port: Port;
   label: string;
+  /** The wires there, in order. Each has a place of its own, one below the other. */
+  wires: WireDoc[];
   /** Of the patch bay: what it is there, and whose value it shows. The port at the end is none yet. */
   bay?: {row?: BayRow; value?: {node: string; port: Port}};
 }
@@ -54,11 +57,18 @@ export interface Box {
   foot: Rect;
   inputs: PortView[];
   outputs: PortView[];
-  /** Where a wire attaches, by portKey(). */
+  /** The end of each port, by portKey(): its last wire, or where the first would be. */
   anchors: Map<string, Spot>;
+  /** Where each wire attaches, by slotKey(). */
+  slots: Map<string, Spot>;
 }
 
 const portKey = (side: Side, node: string, port: string) => `${side} ${node} ${port}`;
+
+export const slotKey = (side: Side, wire: string) => `${side} ${wire}`;
+/** How many rows these ports take: one for each wire, and one for a port without. */
+export const rowsOf = (views: PortView[]) =>
+  views.reduce((sum, {wires}) => sum + Math.max(1, wires.length), 0);
 
 /** Room for a label and a value beside it. */
 const minWidth = 170;
@@ -67,8 +77,8 @@ const minWidth = 170;
 const footHeight = 28;
 
 /** Height of the title and the ports. */
-export const aboveContent = (ports: number, {header, pad, row}: Metrics) =>
-  header + ports * row + (ports ? pad / 2 : 0);
+export const aboveContent = (rows: number, {header, pad, row}: Metrics) =>
+  header + rows * row + (rows ? pad / 2 : 0);
 
 /**
  * The content stays where it is told to; everything else is stacked around it.
@@ -81,7 +91,7 @@ export function placeBox(
   leave: 'left' | 'right' = 'right'
 ): Box {
   const {header, pad, row} = metrics;
-  const above = aboveContent(inputs.length + outputs.length, metrics);
+  const above = aboveContent(rowsOf([...inputs, ...outputs]), metrics);
   const below = hasScrew ? footHeight : pad;
   const frame = {
     x: content.x - pad,
@@ -90,18 +100,24 @@ export function placeBox(
     h: above + content.h + below,
   };
   const anchors = new Map<string, Spot>();
-  const place = (views: PortView[], x: number, top: number) =>
-    views.forEach((view, i) =>
-      anchors.set(portKey(view.side, view.node, view.port.name), {x, y: top + i * row + row / 2})
-    );
+  const slots = new Map<string, Spot>();
+  const place = (views: PortView[], x: number, top: number) => {
+    let y = top + row / 2;
+    for (const {side, node, port, wires} of views) {
+      wires.forEach((wire, i) => slots.set(slotKey(side, wire.id), {x, y: y + i * row}));
+      y += rowsOf([{wires} as PortView]) * row;
+      anchors.set(portKey(side, node, port.name), {x, y: y - row});
+    }
+  };
   place(inputs, frame.x, frame.y + header);
-  place(outputs, leave === 'left' ? frame.x : frame.x + frame.w, frame.y + header + inputs.length * row);
+  place(outputs, leave === 'left' ? frame.x : frame.x + frame.w, frame.y + header + rowsOf(inputs) * row);
   return {
     id,
     frame,
     inputs,
     outputs,
     anchors,
+    slots,
     content: {x: pad, y: above, w: frame.w - 2 * pad, h: content.h},
     foot: {x: pad, y: above + content.h, w: frame.w - 2 * pad, h: hasScrew ? footHeight : 0},
   };
@@ -127,6 +143,18 @@ const placeholder = (name: string): Port => ({
   kind: 'field',
 });
 
+/** Whether a wire shows: not one inside a closed group, nor one across the border of the box someone is in. */
+const shownWires = computed(() =>
+  allWires.value.filter(({from, to}) => {
+    if ([from, to].some((end) => isPlugged(end) && elsewhere.value.has(end.node))) return false;
+    const inside = (end: End) => (isPlugged(end) ? hidden.value.get(end.node) : undefined);
+    const group = inside(from) ?? inside(to);
+    // Both ends in the same group, or one there and the other loose
+    return !group || (inside(from) !== inside(to) && isPlugged(from) && isPlugged(to));
+  })
+);
+const shownAt = (side: Side, node: string, port: string) => wiresAt(shownWires.value, side, {node, port});
+
 /** Ports of a node, plus any a wire names that the node has not declared (yet). */
 function portViews(current: Doc, node: string): {inputs: PortView[]; outputs: PortView[]} {
   const {inputs, outputs} = portsSignal(node).value;
@@ -136,11 +164,13 @@ function portViews(current: Doc, node: string): {inputs: PortView[]; outputs: Po
       side,
       port,
       label: port.label ?? port.name,
+      wires: shownAt(side, node, port.name),
     }));
     for (const wire of current.wires) {
       const end = side === 'in' ? wire.to : wire.from;
       if (isPlugged(end) && end.node === node && !views.some((view) => view.port.name === end.port)) {
-        views.push({node, side, port: placeholder(end.port), label: end.port});
+        const wires = shownAt(side, node, end.port);
+        views.push({node, side, port: placeholder(end.port), label: end.port, wires});
       }
     }
     return views;
@@ -155,6 +185,7 @@ function groupPorts(current: Doc, group: GroupDoc): {inputs: PortView[]; outputs
     side,
     port: findPort(node, side, port) ?? placeholder(port),
     label,
+    wires: shownAt(side, node, port),
   }));
   return {
     inputs: views.filter(({side}) => side === 'in'),
@@ -186,10 +217,11 @@ const bayViews = computed(() => {
               : user
                 ? {node: user, port}
                 : undefined;
-        return {node, side, port, label: row.label, bay: {row, value}};
+        const wires = shownAt(side, node, row.id);
+        return {node, side, port, label: row.label, wires, bay: {row, value}};
       });
     if (within.value && !lookingInto.value)
-      views.push({node, side, port: placeholder(newPort), label: 'new port', bay: {}});
+      views.push({node, side, port: placeholder(newPort), label: 'new port', wires: [], bay: {}});
     return views;
   };
   return {in: half('in'), out: half('out')};
@@ -211,7 +243,7 @@ function placeBay(half: Side, {x, y, w}: {x: number; y: number; w: number}, metr
   return placeBox(
     bayId[half],
     {
-      content: {x: x + pad, y: y + aboveContent(views.length, metrics), w: w - 2 * pad, h: 0},
+      content: {x: x + pad, y: y + aboveContent(rowsOf(views), metrics), w: w - 2 * pad, h: 0},
       inputs: half === 'out' ? views : [],
       outputs: half === 'in' ? views : [],
       hasScrew: false,
@@ -359,17 +391,19 @@ export const boxes = computed(() =>
 );
 export const bayBox = (half: Side) => boxes.value.get(bayId[half]);
 
-/** Where an end is drawn, and on which box. */
+/** Where an end is drawn, and on which box; that of a `wire` in its own place at the port. */
 export function anchorOf(
   end: End,
   side: Side,
-  placed: Map<string, Box> = boxes.value
+  placed: Map<string, Box> = boxes.value,
+  wire?: string
 ): (Spot & {box?: string}) | null {
   if (!isPlugged(end)) return end;
   const id = hidden.value.get(end.node) ?? end.node;
   const box = placed.get(id);
   if (!box) return null;
-  const anchor = box.anchors.get(portKey(side, end.node, end.port));
+  const slot = wire === undefined ? undefined : box.slots.get(slotKey(side, wire));
+  const anchor = slot ?? box.anchors.get(portKey(side, end.node, end.port));
   if (anchor) return {...anchor, box: id};
   const {x, y, w, h} = box.frame;
   return {x: side === 'in' ? x : x + w, y: y + h / 2, box: id};
@@ -382,29 +416,18 @@ interface WireView {
   /** In the list: how far left of its ports a wire runs. */
   lane?: number;
 }
-/** Visible wires. One that runs inside a collapsed group is not, nor one across the border of the box someone is in. */
 export const wireViews = computed((): WireView[] => {
   const result: WireView[] = [];
-  const loose = new Map<string, number>();
-  for (const wire of allWires.value) {
-    let from = anchorOf(wire.from, 'out');
-    let to = anchorOf(wire.to, 'in');
+  for (const wire of shownWires.value) {
+    let from = anchorOf(wire.from, 'out', boxes.value, wire.id);
+    let to = anchorOf(wire.to, 'in', boxes.value, wire.id);
     if (!from || !to) continue;
     if (inList.value && !(isPlugged(wire.from) && isPlugged(wire.to))) {
       // Loose ends have a place on the canvas only: here they stay beside their port
-      const end = isPlugged(wire.from) ? wire.from : wire.to;
-      if (!isPlugged(end)) continue;
-      const key = `${end.node} ${end.port}`;
-      const nth = loose.get(key) ?? 0;
-      loose.set(key, nth + 1);
-      if (isPlugged(wire.from)) to = {x: from.x + 130 + nth * 60, y: from.y};
-      else from = {x: to.x - 12 - nth * 14, y: to.y};
+      if (isPlugged(wire.from)) to = {x: from.x + 130, y: from.y};
+      else if (isPlugged(wire.to)) from = {x: to.x - 12, y: to.y};
+      else continue;
     }
-    const inside = (end: End) => (isPlugged(end) ? hidden.value.get(end.node) : undefined);
-    const group = inside(wire.from) ?? inside(wire.to);
-    // Both ends in the same group, or one there and the other loose
-    if (group && (inside(wire.from) === inside(wire.to) || !isPlugged(wire.from) || !isPlugged(wire.to)))
-      continue;
     result.push({wire, from, to});
   }
   if (!inList.value) return result;

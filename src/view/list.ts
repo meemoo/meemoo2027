@@ -5,7 +5,7 @@ import {signal} from '@preact/signals';
 import type {Metrics} from '../../themes/index.ts';
 import type {Doc, Side, Spot} from '../model/doc.ts';
 import {isGroup, listOf, type Item} from '../model/order.ts';
-import {aboveContent, placeBox, type Box, type Contents, type Rect} from './geometry.ts';
+import {aboveContent, placeBox, rowsOf, type Box, type Contents, type Rect} from './geometry.ts';
 
 /** Width of the part of the window the list is in. */
 export const listRoom = signal(innerWidth);
@@ -55,7 +55,7 @@ export function layOutList(
     if (own) {
       const content = {
         x: x + metrics.pad,
-        y: y + aboveContent(own.inputs.length + own.outputs.length, metrics),
+        y: y + aboveContent(rowsOf([...own.inputs, ...own.outputs]), metrics),
         w: w - 2 * metrics.pad,
         h: own.content.h,
       };

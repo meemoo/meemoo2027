@@ -65,7 +65,7 @@
 }
 .list .port {
   flex-direction: row;
-  padding: 0 6px 0 2px;
+  padding-inline: 2px 6px;
 }
 .list .hole {
   left: -14px;

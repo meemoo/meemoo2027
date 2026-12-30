@@ -1,11 +1,11 @@
 import {bayId, bayOf} from '../model/bay.ts';
 import {isPlugged, localId, nextColor, wireId, type PortRef, type Side} from '../model/doc.ts';
+import {wiresAt} from '../model/wires.ts';
 import {fits, portsSignal} from '../runtime/elements.ts';
 import {plug, removeItems} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
-import {elsewhere, popover, within} from '../state/view.ts';
+import {allWires, elsewhere, popover, within} from '../state/view.ts';
 import {PortValue} from './PortValue.tsx';
-import {wiresAt} from './Ports.tsx';
 import {endName} from './Wires.tsx';
 import {takesOneWire, wireColor} from './wiring.ts';
 
@@ -20,7 +20,7 @@ export function PortPopover() {
     type: 'all',
     kind: 'field',
   };
-  const wires = wiresAt(side, node, port.name);
+  const wires = wiresAt(allWires.value, side, {node, port: port.name});
   return (
     <div
       class="popover"
