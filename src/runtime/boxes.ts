@@ -3,6 +3,7 @@
 // nothing else in them restarts.
 import {effect, signal} from '@preact/signals';
 import {MmBox} from '../../elements/mm-box.js';
+import {isBefore} from '../../elements/lib/ports.js';
 import type {Doc, NodeDoc} from '../model/doc.ts';
 import {isPlugged, localId} from '../model/doc.ts';
 import {insideOf, kindOf, portNames, type Definition} from '../model/kinds.ts';
@@ -50,10 +51,10 @@ export const filled = signal(0);
 
 const running = new Set<InstanceType<ReturnType<typeof makeClass>>>();
 
-function put(parent: Element, child: Element) {
-  if (child.parentNode === parent) return;
-  if (parent.moveBefore && parent.isConnected && child.isConnected) parent.moveBefore(child, null);
-  else parent.append(child);
+function put(parent: Element, child: Element, before: Element | null = null) {
+  if (child.parentNode === parent && !before) return;
+  if (parent.moveBefore && parent.isConnected && child.isConnected) parent.moveBefore(child, before);
+  else parent.insertBefore(child, before);
 }
 
 function makeClass(tag: string) {
@@ -148,6 +149,13 @@ function makeClass(tag: string) {
           this.wires.set(id, wire);
           this.graph.append(wire);
         }
+      }
+      // In the page they are in their order, for that is how they run
+      let next: HTMLElement | null = null;
+      for (const id of [...wanted.keys()].reverse()) {
+        const wire = this.wires.get(id)!;
+        if (next && !isBefore(wire, next)) put(this.graph, wire, next);
+        next = wire;
       }
 
       // What is on the lid, and in which order

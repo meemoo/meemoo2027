@@ -19,6 +19,7 @@ import {
   type WireDoc,
 } from './doc.ts';
 import {ownTag} from './sources.ts';
+import {inOrder, lastWire} from './wires.ts';
 
 export const kindOf = (doc: Doc, tag: string): GroupDoc | undefined =>
   doc.groups.find((group) => group.kind === tag);
@@ -39,7 +40,7 @@ export interface Inside {
   groups: GroupDoc[];
   wires: WireDoc[];
 }
-/** What a definition consists of; without one, what is in no definition. */
+/** What a definition consists of, its wires in order; without one, what is in no definition. */
 export function insideOf(doc: Doc, kind?: GroupDoc): Inside {
   const homes = new Map<string, GroupDoc | undefined>();
   const home = (item: {id: string; group?: string}) => {
@@ -52,8 +53,10 @@ export function insideOf(doc: Doc, kind?: GroupDoc): Inside {
   return {
     nodes,
     groups: doc.groups.filter((group) => !group.kind && home(group) === kind),
-    wires: doc.wires.filter(
-      ({from, to}) => isHere(from) || isHere(to) || (!kind && !isPlugged(from) && !isPlugged(to))
+    wires: inOrder(
+      doc.wires.filter(
+        ({from, to}) => isHere(from) || isHere(to) || (!kind && !isPlugged(from) && !isPlugged(to))
+      )
     ),
   };
 }
@@ -346,7 +349,13 @@ export function adopt(
       groups: [...doc.groups, {...group(kind), kind: tag}, ...groups.map(group)],
       wires: [
         ...doc.wires,
-        ...wires.map((wire, i) => ({...wire, id: ids[i], from: end(wire.from), to: end(wire.to)})),
+        ...wires.map((wire, i) => ({
+          ...wire,
+          id: ids[i],
+          from: end(wire.from),
+          to: end(wire.to),
+          order: lastWire(doc) + i,
+        })),
       ],
     },
   };

@@ -1056,6 +1056,15 @@
       "legacy": ["src/port-view.js", "src/edge-view.js"]
     },
     {
+      "area": "wires",
+      "id": "wire-order",
+      "title": "The order of wires",
+      "about": "Which wire of an output hears first, and which into an input has the last word. Kept by saving, undo and sharing.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/model/wires.ts", "elements/mm-graph.js"]
+    },
+    {
       "area": "ports",
       "id": "port-values",
       "title": "Every value in view",

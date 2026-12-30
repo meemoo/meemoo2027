@@ -1,6 +1,7 @@
 // What was an element of its own once and is a box of the library now. Apps that
 // have the old one get the new one when they open.
 import {allIds, isPlugged, nextColor, scopeOf, uniqueId, wireId, type Doc, type End} from './doc.ts';
+import {lastWire} from './wires.ts';
 
 type Attributes = Record<string, string>;
 interface Element {
@@ -49,6 +50,7 @@ export function withExports(doc: Doc, animations: string[]): Doc {
           from: {node: node.id, port: 'animation'},
           to: {node: id, port: 'animation'},
           color: nextColor(doc),
+          order: lastWire(doc),
         },
       ],
     };

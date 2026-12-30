@@ -111,7 +111,7 @@ export function WirePreview() {
   );
 }
 
-/** The working part: real <mm-wire> elements, the same as in a saved page. */
+/** The working part: real <mm-wire> elements, the same as in a saved page, and in the same order. */
 export function LiveWires({wires}: {wires: WireDoc[]}) {
   return (
     <>

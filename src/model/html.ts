@@ -230,6 +230,7 @@ export function fromHtml(html: string): Doc {
           from: plug('from', 'out', 'data-from'),
           to: plug('to', 'in', 'data-to'),
           color: element.getAttribute('color') || nextColor(doc),
+          order: doc.wires.length,
         });
       } else if (name === 'template') {
         const kind = element.getAttribute('data-box') ?? '';

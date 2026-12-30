@@ -7,7 +7,7 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | --- | ---: | ---: | ---: | ---: |
 | [Nodes](#nodes) | 76 | 6 | 0 | 1 |
 | [Runtime and export](#runtime-and-export) | 9 | 0 | 0 | 0 |
-| [Wires](#wires) | 7 | 0 | 0 | 0 |
+| [Wires](#wires) | 8 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
 | [Groups](#groups) | 10 | 0 | 0 | 1 |
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
@@ -18,7 +18,7 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 5 | 0 | 0 | 0 |
-| **all** | **151** | **12** | **2** | **7** |
+| **all** | **152** | **12** | **2** | **7** |
 
 ## How the parts relate
 
@@ -98,7 +98,7 @@ One element per node, grouped as in the library.
 | ✅ | camera source<br>`video-camera` *(new)* | the picture of a camera, and which cameras there are | [mm-video-camera.js](elements/nodes/mm-video-camera.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
 | ✅ | choose image<br>`image-file` *(new)* | an image from this device | [mm-image-file.js](elements/nodes/mm-image-file.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
 | 🟡 | image<br>`image-in` | hold a canvas or get image from url | [mm-image-in.js](elements/nodes/mm-image-in.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
-| ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | mapper<br>`image-mapper` | projection mapping: warp images by their corners | [mm-image-mapper.js](elements/nodes/mm-image-mapper.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | animation<br>`animation` | A box of small nodes: frames, a player, buttons. It takes the place of the animation of 2012, in old apps too, where another box makes the files. | [mm-animation.js](elements/nodes/mm-animation.js) [old.ts](src/model/old.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | frames<br>`animation-frames` *(new)* | keeps a copy of each picture it gets, as the frames of an animation | [mm-animation-frames.js](elements/nodes/mm-animation-frames.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
@@ -230,13 +230,14 @@ Connecting, moving and reading wires.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Drag to connect<br>`wire-connect` | From either end; dropping on a node picks the best port. | [wiring.ts](src/view/wiring.ts) [Ports.tsx](src/view/Ports.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Drag to connect<br>`wire-connect` | From either end; dropping on a node picks the best port. | [wiring.ts](src/view/wiring.ts) [Ports.tsx](src/view/Ports.tsx) | [order.spec.ts](tests/editor/order.spec.ts) [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Only fitting ports accept<br>`wire-types` | Others fade while dragging. | [elements.ts](src/runtime/elements.ts) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Loose ends<br>`wire-loose` *(new)* | A wire dropped on the canvas stays there and can be plugged in later. | [LooseEnds.tsx](src/view/LooseEnds.tsx) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Loose end as probe<br>`wire-probe` *(new)* | A loose end shows the values that arrive. | [LooseEnds.tsx](src/view/LooseEnds.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Add a node from a loose end<br>`wire-quick-add` *(new)* | Click the plug; only nodes that fit are offered. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Wires.tsx](src/view/Wires.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Pull a plug<br>`wire-unplug` | Move the wire elsewhere, or leave it loose (2012 removed it). | [Ports.tsx](src/view/Ports.tsx) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Remove a wire<br>`wire-remove` | Double-click, Delete, or the scissors in the port popover. Clicking a wire selects it and brings it to the front. | [Wires.tsx](src/view/Wires.tsx) [Popover.tsx](src/view/Popover.tsx) [keys.ts](src/keys.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | The order of wires<br>`wire-order` *(new)* | Which wire of an output hears first, and which into an input has the last word. Kept by saving, undo and sharing. | [wires.ts](src/model/wires.ts) [mm-graph.js](elements/mm-graph.js) | [order.spec.ts](tests/editor/order.spec.ts) [kernel.spec.ts](tests/elements/kernel.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 
 ## Ports and values
 
@@ -305,7 +306,7 @@ Adding, moving, selecting and undoing.
 | ✅ | Remove nodes<br>`node-remove` | Trash button or Delete; their wires go too. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Select<br>`node-select` | Click, shift-click, marquee, select all. | [moving.ts](src/view/moving.ts) [navigation.ts](src/view/navigation.ts) [view.ts](src/state/view.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Pan and zoom<br>`canvas-pan-zoom` *(new)* | Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled. | [navigation.ts](src/view/navigation.ts) [camera.ts](src/view/camera.ts) | [look.spec.ts](tests/editor/look.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [order.spec.ts](tests/editor/order.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |

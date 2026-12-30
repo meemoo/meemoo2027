@@ -15,12 +15,13 @@ import {
   type End,
   type GroupDoc,
   type GroupPort,
+  type NewWire,
   type PortRef,
   type Side,
   type WireDoc,
 } from './doc.ts';
-import {putWire} from './edits.ts';
 import {freePortName, namePort, portNamed, portNames, setPorts} from './kinds.ts';
+import {putWire} from './wires.ts';
 
 /** The ids of its halves. No node can have these. */
 export const bayId = {in: ':in', out: ':out'} as const;
@@ -84,13 +85,14 @@ const idOf = (side: Side, row: string, {node, port}: PortRef) => `${bayId[side]}
 /** The wires between the bay and the ports inside. */
 export const bayWires = (rows: BayRow[]): WireDoc[] =>
   rows.flatMap(({side, id, ends, color}, index) =>
-    ends.map((end) => {
+    ends.map((end, order) => {
       const own = {node: bayId[side], port: id};
       return {
         id: idOf(side, id, end),
         color: color ?? wireColors[index % wireColors.length],
         from: side === 'in' ? own : end,
         to: side === 'in' ? end : own,
+        order,
       };
     })
   );
@@ -102,13 +104,13 @@ interface Plug {
   end: PortRef | null;
 }
 /** A wire as one of the bay, if that is what it is. */
-function plugOf({from, to}: WireDoc): Plug | null {
+function plugOf({from, to}: NewWire): Plug | null {
   const inside = (end: End) => (isPlugged(end) && !bayOf(end.node) ? end : null);
   if (isPlugged(from) && from.node === bayId.in) return {side: 'in', row: from.port, end: inside(to)};
   if (isPlugged(to) && to.node === bayId.out) return {side: 'out', row: to.port, end: inside(from)};
   return null;
 }
-export const isOfBay = (wire: WireDoc) => plugOf(wire) !== null;
+export const isOfBay = (wire: NewWire) => plugOf(wire) !== null;
 
 const isIt = ({side, end}: Plug, port: GroupPort) =>
   port.side === side && end !== null && samePort(end, port);
@@ -136,7 +138,7 @@ export function unplugBay(doc: Doc, id: string, wire: WireDoc): Doc {
  * Puts a wire in, or `before` somewhere else, when one or both have an end in the bay of
  * this group. Dropped where nothing is, a wire from the bay is gone.
  */
-export function plugBay(doc: Doc, id: string, wire: WireDoc, before?: WireDoc): Doc {
+export function plugBay(doc: Doc, id: string, wire: NewWire, before?: WireDoc): Doc {
   const group = doc.groups.find((item) => item.id === id);
   if (!group) return doc;
   const [was, plug] = [before && plugOf(before), plugOf(wire)];
