@@ -1,6 +1,5 @@
-import {useRef} from 'preact/hooks';
 import {theme} from '../../themes/index.ts';
-import type {WireDoc} from '../model/doc.ts';
+import {endOf, otherSide, type WireDoc} from '../model/doc.ts';
 import type {BayRow} from '../model/bay.ts';
 import {baseType} from '../runtime/elements.ts';
 import {moveWire, setRowName} from '../state/commands.ts';
@@ -8,6 +7,7 @@ import {edit} from '../state/document.ts';
 import {inList, popover, select} from '../state/view.ts';
 import {lookingInto} from '../state/scene.ts';
 import {classes, stop} from '../util.ts';
+import {NameField} from './NameField.tsx';
 import {PortValue} from './PortValue.tsx';
 import {anchorOf, type Box, type PortView} from './geometry.ts';
 import {press} from './gestures.ts';
@@ -31,7 +31,7 @@ function PortRow({view}: {view: PortView}) {
     // In themes without separate plugs, pulling at a plugged input unplugs it
     const isPulled = side === 'in' && (inList.peek() || theme.peek().metrics.wire !== 'cable');
     if (wire && (isPulled || takesOneWire(node, port.name))) return unplug(event, wire);
-    const other = side === 'in' ? 'out' : 'in';
+    const other = otherSide(side);
     const home = homeOf(wire);
     if (home) select([home.id]);
     press(event, {drag: () => dragWire(event, other, {node, port: port.name}, null, home)});
@@ -43,7 +43,7 @@ function PortRow({view}: {view: PortView}) {
     event.stopPropagation();
     if (event.button) return;
     select([wire.id]);
-    const fixed = side === 'in' ? wire.from : wire.to;
+    const fixed = endOf(wire, otherSide(side));
     press(event, {drag: () => dragWire(event, side, fixed, wire, homeOf(wire))});
   };
   /** Arrow keys take a wire past its neighbor, and stay with it. */
@@ -73,9 +73,7 @@ function PortRow({view}: {view: PortView}) {
         title={`${label} (${port.type})${description}${isOne ? '\ndrag up or down to change the order' : ''}`}
         aria-label={
           `${side === 'in' ? 'input' : 'output'} ${label}` +
-          (isOne
-            ? `, wire ${at + 1} of ${wires.length}: ${endName(side === 'in' ? wire.from : wire.to)}`
-            : '')
+          (isOne ? `, wire ${at + 1} of ${wires.length}: ${endName(endOf(wire, otherSide(side)))}` : '')
         }
         onPointerDown={(event) => newWire(event, wire)}
         onKeyDown={(event) => move(event, at)}
@@ -131,37 +129,18 @@ function PortRow({view}: {view: PortView}) {
 }
 
 /** What a port of the box is called outside. */
-function RowName({row}: {row: BayRow}) {
-  const before = useRef(row.label);
-  const {label} = row;
-  return (
-    <input
-      type="text"
-      class="label plain"
-      aria-label={`name of ${label}`}
-      title={label}
-      spellcheck={false}
-      readOnly={Boolean(lookingInto.value)}
-      value={label}
-      onPointerDown={stop}
-      onFocus={() => (before.current = label)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        const field = event.currentTarget;
-        if (event.key === 'Escape') field.value = before.current;
-        if (event.key === 'Enter' || event.key === 'Escape') field.blur();
-      }}
-      onBlur={(event) => {
-        const field = event.currentTarget;
-        if (field.value === before.current) return;
-        const {value} = field;
-        // What it is called in the end may be another name
-        field.value = before.current;
-        setRowName(row, value);
-      }}
-    />
-  );
-}
+const RowName = ({row}: {row: BayRow}) => (
+  <NameField
+    class="label plain"
+    aria-label={`name of ${row.label}`}
+    title={row.label}
+    spellcheck={false}
+    readOnly={Boolean(lookingInto.value)}
+    value={row.label}
+    save={(text) => setRowName(row, text)}
+    onPointerDown={stop}
+  />
+);
 
 /** Inputs, and under them outputs. */
 export function PortRows({box: {inputs, outputs}}: {box: Box}) {

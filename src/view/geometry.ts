@@ -3,8 +3,10 @@
 import {computed} from '@preact/signals';
 import {theme, type Metrics} from '../../themes/index.ts';
 import {
+  endOf,
   isPlugged,
   membersOf,
+  otherSide,
   type Doc,
   type End,
   type GroupDoc,
@@ -167,7 +169,7 @@ function portViews(current: Doc, node: string): {inputs: PortView[]; outputs: Po
       wires: shownAt(side, node, port.name),
     }));
     for (const wire of current.wires) {
-      const end = side === 'in' ? wire.to : wire.from;
+      const end = endOf(wire, side);
       if (isPlugged(end) && end.node === node && !views.some((view) => view.port.name === end.port)) {
         const wires = shownAt(side, node, end.port);
         views.push({node, side, port: placeholder(end.port), label: end.port, wires});
@@ -201,7 +203,7 @@ const bayViews = computed(() => {
   const isKind = Boolean(groupById.value.get(within.value ?? '')?.kind);
   const user = via.value.at(-1);
   const half = (of: Side): PortView[] => {
-    const [node, side] = [bayId[of], of === 'in' ? 'out' : 'in'] as const;
+    const [node, side] = [bayId[of], otherSide(of)] as const;
     const views = bay.value
       .filter((row) => row.side === of)
       .map((row): PortView => {
@@ -333,7 +335,7 @@ export const groupPad = {side: 16, top: 34, bottom: 32};
 export const canvasFrames = computed(() => {
   const current = scene.value;
   const result = new Map<string, Rect>();
-  const frameOf = (id: string): Rect | undefined => {
+  const frameAround = (id: string): Rect | undefined => {
     if (result.has(id)) return result.get(id);
     const inside = [
       ...current.nodes
@@ -341,7 +343,7 @@ export const canvasFrames = computed(() => {
         .map((node) => canvasBoxes.value.get(node.id)?.frame),
       ...current.groups
         .filter((group) => group.group === id)
-        .map((group) => (group.collapsed ? canvasBoxes.value.get(group.id)?.frame : frameOf(group.id))),
+        .map((group) => (group.collapsed ? canvasBoxes.value.get(group.id)?.frame : frameAround(group.id))),
     ].filter((rect) => rect !== undefined);
     if (!inside.length) return undefined;
     const {x, y, w, h} = union(inside);
@@ -355,7 +357,8 @@ export const canvasFrames = computed(() => {
     return frame;
   };
   for (const group of current.groups) {
-    if (!group.collapsed && !hidden.value.has(group.id) && !elsewhere.value.has(group.id)) frameOf(group.id);
+    if (!group.collapsed && !hidden.value.has(group.id) && !elsewhere.value.has(group.id))
+      frameAround(group.id);
   }
   return result;
 });
@@ -389,6 +392,8 @@ export const boxes = computed(() =>
       ? new Map([...canvasBoxes.value, ...bayBoxes.value.map((box) => [box.id, box] as const)])
       : canvasBoxes.value
 );
+/** Where a node or a group is now, open or closed. */
+export const frameOf = (id: string) => boxes.peek().get(id)?.frame ?? groupFrames.peek().get(id);
 export const bayBox = (half: Side) => boxes.value.get(bayId[half]);
 
 /** Where an end is drawn, and on which box; that of a `wire` in its own place at the port. */

@@ -2,7 +2,7 @@
 // it is made of, and what other sites need to show a link to it. It runs from anywhere, as it is.
 // Someone who writes one only needs the <mm-graph>: `npm run pictures` puts the rest around it.
 //
-//   npm run pages -- ../www      copies them to ../www/examples/, for a server
+//   npm run pages -- ../www      copies those in `published` to ../www/examples/, for a server
 //
 // They run apps, so they are for a server without a login, and are no part of the build of the
 // editor. The dev server shows them at /examples/, with the elements/ that are here.
@@ -13,8 +13,6 @@ import type {Connect, Plugin} from 'vite';
 
 /** Where these pages are, for the rest of the web. */
 export const site = 'https://meemoo.org/';
-/** What their screws open, with the address of the page after it: the editor reads the app from there. */
-const viewSource = 'https://app.meemoo.org/view-source?url=';
 /** The elements of the version in package.json, which is a tag. What is behind such an address never changes. */
 const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 export const elementsUrl = `https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@${version}/elements/mm-graph.js`;
@@ -24,12 +22,14 @@ const root = new URL('../', import.meta.url);
 export const exampleNames = readdirSync(new URL('src/examples/', root))
   .filter((file) => file.endsWith('.html'))
   .map((file) => file.slice(0, -'.html'.length));
+/** Those on meemoo.org, in this order. The others are for the editor and for tests. */
+export const published = ['cam2gif', 'quartet'];
 const fileOf = (name: string) => new URL(`src/examples/${name}.html`, root);
-/** Only the app, without what is around it, and as if its screw knew no editor. */
+/** Only the app, without what is around it. */
 export function readExample(name: string): string {
   const [app] = readFileSync(fileOf(name), 'utf8').match(/^<mm-graph\b[^]*^<\/mm-graph>/m) ?? [];
   if (!app) throw new Error(`src/examples/${name}.html has no <mm-graph> at the start of a line`);
-  return app.replace(/(<mm-viewsource\b[^>]*?) editor="[^"]*"/, '$1') + '\n';
+  return app + '\n';
 }
 /** Taken by scripts/pictures.ts. */
 export const pictureOf = (name: string) => new URL(`src/examples/${name}.jpg`, root);
@@ -43,8 +43,7 @@ function examplePage(name: string): string {
   const app = readExample(name);
   const [title, description, author] = ['title', 'description', 'author'].map((key) => infoOf(app, key));
   const address = `${site}examples/${name}.html`;
-  const screw = `<mm-viewsource editor="${viewSource}${address}"`;
-  const hasScrew = /<mm-viewsource\b/.test(app);
+  const screw = /<mm-viewsource\b/.test(app) ? '' : '<mm-viewsource></mm-viewsource>\n';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -75,7 +74,7 @@ function examplePage(name: string): string {
 </head>
 <body>
 
-${hasScrew ? app.replace(/<mm-viewsource\b/, screw) : `${app.trimEnd()}\n${screw}></mm-viewsource>\n`}
+${app}${screw}
 </body>
 </html>
 `;
@@ -87,7 +86,7 @@ export const complete = (name: string) => writeFileSync(fileOf(name), examplePag
 
 /** The page of the folder itself: a picture of each, that leads to it. */
 function indexPage(): string {
-  const cards = exampleNames.map((name) => {
+  const cards = published.map((name) => {
     const [title, description] = ['title', 'description'].map((key) => infoOf(readExample(name), key));
     return `<li><a href="${name}.html">
   <img src="${name}.jpg" width="${pictureSize.width}" height="${pictureSize.height}" alt="">
@@ -131,7 +130,7 @@ export function writePages(folder: string) {
   const out = join(folder, 'examples');
   mkdirSync(out, {recursive: true});
   writeFileSync(join(out, 'index.html'), indexPage());
-  for (const name of exampleNames) {
+  for (const name of published) {
     cpSync(fileOf(name), join(out, `${name}.html`));
     cpSync(pictureOf(name), join(out, `${name}.jpg`));
   }
@@ -154,13 +153,13 @@ const serve: Connect.NextHandleFunction = ({url = '', headers: {host = ''}}, res
   if (ending === 'js' ? !path.startsWith('elements/') || !existsSync(file) : !exampleNames.includes(name))
     return next();
   // Of its two names the editor has this one: src/origins.ts
-  const editor = `http://${host.replace('127.0.0.1', 'localhost')}/view-source?url=`;
+  const editor = `http://${host.replace('127.0.0.1', 'localhost')}/`;
   response.setHeader('Content-Type', types[ending]);
   response.end(
     ending === 'html'
       ? examplePage(name)
           .replace(elementsUrl, 'elements/mm-graph.js')
-          .replace(`${viewSource}${site}`, `${editor}http://${host}/`)
+          .replace('<mm-viewsource', `$& editor="${editor}"`)
       : readFileSync(file)
   );
 };
@@ -174,5 +173,5 @@ export const examplePages = (): Plugin => ({
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = process.argv[2];
   if (!folder) throw new Error('Where to? npm run pages -- <folder>');
-  console.log(`✓ ${writePages(folder)}: ${exampleNames.length} pages`);
+  console.log(`✓ ${writePages(folder)}: ${published.join(', ')}`);
 }

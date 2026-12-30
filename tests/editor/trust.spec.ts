@@ -402,6 +402,12 @@ test('the app of any page opens by its address, as a stranger’s [trust] [view-
   for (const headers of asked)
     for (const name of ['cookie', 'authorization', 'referer']) expect(headers).not.toHaveProperty(name);
   expect(new URL(shell.url()).searchParams.get('token')).toBeNull();
+  // As a screw writes it
+  await editor.open('/new');
+  await editor.open(`/#view-source?url=${encodeURIComponent(url)}&token=evil`);
+  await expect(page.locator('#e')).toBeAttached();
+  expect(new URL(shell.url()).pathname).toBe('/view-source');
+  expect(new URL(shell.url()).searchParams.get('token')).toBeNull();
   // The address is that of the app: it loads again
   await shell.reload();
   await expect(page.locator('#e')).toBeAttached();

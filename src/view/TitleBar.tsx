@@ -12,6 +12,7 @@ import {inList, openCode, say} from '../state/view.ts';
 import {stop} from '../util.ts';
 import {Grip} from './Grip.tsx';
 import {OnLid} from './Lid.tsx';
+import {NameField} from './NameField.tsx';
 import {hasContent} from './geometry.ts';
 
 /** About this node: what its page says, what its class says if it isn't ours, or what the library says. */
@@ -34,7 +35,17 @@ export function TitleBar({node}: {node: NodeDoc}) {
       {inList.value && <Grip id={node.id} name={localId(node.id)} />}
       <span class={`module-icon module-icon-${iconOf(node.tag)}`} />
       {editing ? (
-        <NameField id={node.id} done={() => setEditing(false)} />
+        <NameField
+          class="node-rename"
+          aria-label="node name"
+          value={localId(node.id)}
+          save={(text) => {
+            const problem = rename(node.id, text);
+            if (problem) say(problem);
+          }}
+          done={() => setEditing(false)}
+          onPointerDown={stop}
+        />
       ) : (
         <span
           class="node-name"
@@ -50,28 +61,6 @@ export function TitleBar({node}: {node: NodeDoc}) {
       {hasContent(node) && <OnLid id={node.id} lid={node.lid} />}
       <Controls node={node} element={element} />
     </header>
-  );
-}
-
-function NameField({id, done}: {id: string; done: () => void}) {
-  return (
-    <input
-      class="node-rename"
-      aria-label="node name"
-      ref={(input) => input?.select()}
-      defaultValue={localId(id)}
-      onPointerDown={stop}
-      onBlur={(event) => {
-        done();
-        const problem = rename(id, event.currentTarget.value);
-        if (problem) say(problem);
-      }}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === 'Escape') event.currentTarget.value = localId(id);
-        if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
-      }}
-    />
   );
 }
 

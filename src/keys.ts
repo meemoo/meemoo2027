@@ -10,7 +10,18 @@ import {
   ungroupSelected,
 } from './state/commands.ts';
 import {redo, undo} from './state/document.ts';
-import {inList, lidOn, path, popover, within, quickAdd, select, selection, setLid} from './state/view.ts';
+import {
+  closeFloating,
+  inList,
+  lidOn,
+  path,
+  popover,
+  within,
+  quickAdd,
+  select,
+  selection,
+  setLid,
+} from './state/view.ts';
 import {saveApp} from './storage/apps.ts';
 import {fit, goInto, reveal, showAs} from './view/camera.ts';
 
@@ -71,8 +82,7 @@ window.addEventListener('keydown', (event) => {
       return run(removeSelected);
     case 'Escape':
       if (popover.peek() || quickAdd.peek() || selection.peek().size) {
-        popover.value = null;
-        quickAdd.value = null;
+        closeFloating();
         return select([]);
       }
       return goOut();

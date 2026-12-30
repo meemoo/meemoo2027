@@ -50,8 +50,7 @@ export const around = computed(
 
 export type {Place};
 export function enter(place: Place | null) {
-  popover.value = null;
-  quickAdd.value = null;
+  closeFloating();
   select([]);
   entered.value = place ?? {group: null, via: []};
 }
@@ -82,8 +81,7 @@ export const allWires = computed(() => [...scene.value.wires, ...bayWires(bay.va
 /** Whether the app shows as its page does, instead of its wiring. */
 export const lidOn = signal(false);
 export function setLid(on: boolean) {
-  popover.value = null;
-  quickAdd.value = null;
+  closeFloating();
   select([]);
   lidOn.value = on;
 }
@@ -123,6 +121,12 @@ export interface OpenPort extends PortRef, Spot {
 export const popover = signal<OpenPort | null>(null);
 /** The search box on the canvas; `wire` is a loose wire to plug in. */
 export const quickAdd = signal<(Spot & {wire?: string}) | null>(null);
+
+/** Closes what floats over the canvas, before what is under it changes. */
+export function closeFloating() {
+  popover.value = null;
+  quickAdd.value = null;
+}
 
 export type PanelName = 'app' | 'source' | 'library' | 'images' | 'view';
 export const panel = signal<PanelName | null>(null);

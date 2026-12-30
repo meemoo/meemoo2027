@@ -9,10 +9,14 @@ const root = new URL(import.meta.env.BASE_URL, location.href);
 export const fileOf = (name: string) => new URL(name, root);
 export const addressOf = (path: string) => root.href + appPrefix + path;
 
-/** Until 2027 all came after a `#`, and such links are all over the web. */
+/** Until 2027 all came after a `#`, and such links are all over the web. A screw makes them still: they work at any editor. */
 function modernize() {
-  const [, old] = location.hash.match(/^#(new|(?:example|local|gist)\/.*)$/) ?? [];
+  const [, old] = location.hash.match(/^#(new|view-source\?.*|(?:example|local|gist)\/.*)$/) ?? [];
   if (!old || appPrefix) return;
+  if (old.startsWith('view-source')) {
+    const url = new URL(old, root).searchParams.get('url') ?? '';
+    return history.replaceState(null, '', addressOf(viewSource(url)));
+  }
   const now = new URL(root);
   // Not as text: a `?token=` in there would become a real one
   now.pathname += old;

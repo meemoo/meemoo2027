@@ -1,6 +1,6 @@
 // The screw that holds the lid of an app: view source, for everyone. In the editor it
 // takes the lid off. In a page of its own it opens the app in the editor, where its
-// wiring shows.
+// wiring shows: by the address of the page, wherever that is.
 //
 // An app may have it anywhere in its markup, and CSS says how it looks. One that has
 // none on its lid gets it by itself, at the corner of the window.
@@ -15,8 +15,7 @@ export class MmViewsource extends MmElement {
     author: 'meemoo',
     description: 'a screw that takes the lid off the app, here and in its saved page',
   };
-  // Where the editor is; a saved page says so. If it doesn't end with a slash,
-  // it is that of this very app, as in …/view-source?url=…: then the screw is only a link to it
+  // Where the editor is: this one, unless a page was saved by another
   static state = {editor: {type: 'string', default: 'https://app.meemoo.org/'}};
   static css = `
     mm-viewsource { display: block; width: max-content; position: fixed; right: 2px; bottom: 2px; z-index: 1000; }
@@ -31,26 +30,31 @@ export class MmViewsource extends MmElement {
 
   setup() {
     this.link = this
-      .render(`<a data-ref="link" target="_blank" title="take the lid off: see how this is wired" aria-label="take the lid off">
+      .render(`<a data-ref="link" title="take the lid off: see how this is wired" aria-label="take the lid off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2e2e6" stroke="#8a8a90"/>
       <path fill="#444" d="M10.4 5.2A1.9 1.9 0 0 1 13.6 5.2A2.9 2.9 0 0 0 17.1 7.2A1.9 1.9 0 0 1 18.7 10.0A2.9 2.9 0 0 0 18.7 14.0A1.9 1.9 0 0 1 17.1 16.8A2.9 2.9 0 0 0 13.6 18.8A1.9 1.9 0 0 1 10.4 18.8A2.9 2.9 0 0 0 6.9 16.8A1.9 1.9 0 0 1 5.3 14.0A2.9 2.9 0 0 0 5.3 10.0A1.9 1.9 0 0 1 6.9 7.2A2.9 2.9 0 0 0 10.4 5.2Z"/></svg></a>`).link;
     this.link.addEventListener('click', (event) => {
       // An editor around it hears this first, and says that it did it
       const asked = new CustomEvent('mm-viewsource', {bubbles: true, cancelable: true});
       const isDone = !this.dispatchEvent(asked);
-      if (isDone || this.isHandedOver) event.preventDefault();
-      if (!isDone && this.isHandedOver) this.open();
+      if (isDone || !this.isOnline) event.preventDefault();
+      if (!isDone && !this.isOnline) this.handOver();
     });
   }
 
   onEditor(editor) {
-    this.isHandedOver = editor.endsWith('/');
-    this.link.href = this.isHandedOver ? editor + '#page' : editor;
-    // The link takes the place of this page: its sound and camera stop, and "back" returns to it
-    this.link.target = this.isHandedOver ? '_blank' : '';
+    // The editor reads this page by its address, if it has one that others can reach. It takes the
+    // place of this page: sound and camera stop, and "back" returns to it
+    const {protocol, origin, pathname, search} = location;
+    this.isOnline = protocol === 'https:' || (protocol === 'http:' && editor.startsWith('http:'));
+    const url = encodeURIComponent(origin + pathname + search)
+      .replace(/%3A/g, ':')
+      .replace(/%2F/g, '/');
+    this.link.href = new URL(this.isOnline ? `#view-source?url=${url}` : '#page', editor);
   }
 
-  open() {
+  // From a disk: the editor opens beside it, and is given the app
+  handOver() {
     const {href} = this.link;
     const opened = window.open(href, '_blank');
     if (!opened) return;

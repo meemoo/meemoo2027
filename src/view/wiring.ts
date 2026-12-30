@@ -6,6 +6,7 @@ import {
   endOf,
   isPlugged,
   nextColor,
+  otherSide,
   wireId,
   type End,
   type PortRef,
@@ -123,7 +124,7 @@ function bestPort(node: string, drag: WireDrag): PortRef | null {
 
 /** Where a loose end goes on the canvas when it was dropped in the list: near its other end. */
 function looseSpot(fixed: End, side: Side): Spot {
-  const {x, y} = anchorOf(fixed, side === 'in' ? 'out' : 'in', canvasBoxes.peek()) ?? {x: 100, y: 100};
+  const {x, y} = anchorOf(fixed, otherSide(side), canvasBoxes.peek()) ?? {x: 100, y: 100};
   return {x: x + (side === 'in' ? 70 : -70), y: y + 60};
 }
 
@@ -138,7 +139,7 @@ export function dragWire(
   wire: WireDoc | null,
   home?: Home
 ): Drag {
-  const other: Side = side === 'in' ? 'out' : 'in';
+  const other = otherSide(side);
   const drag: WireDrag = {
     wire,
     side,

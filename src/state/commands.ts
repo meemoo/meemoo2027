@@ -41,8 +41,7 @@ import {
   enter,
   opened,
   openFile,
-  popover,
-  quickAdd,
+  closeFloating,
   raise,
   select,
   selection,
@@ -62,8 +61,7 @@ export function load(next: Doc, arrange = false) {
       replaceDoc(next);
       enter(null);
       select([]);
-      popover.value = null;
-      quickAdd.value = null;
+      closeFloating();
       openFile.value = {tag: null};
       session.value++;
     }

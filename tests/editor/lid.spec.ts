@@ -1,6 +1,8 @@
 // The lid and the wiring are two looks at the same running elements. Also run
 // in Firefox and WebKit: see playwright.config.ts.
+import {writeFile} from 'node:fs/promises';
 import type {Locator, Page} from '@playwright/test';
+import {drawnCamera} from './drawnCamera.ts';
 import {app, codeText, Editor, expect, node, test, wire} from './editor.ts';
 
 const css = `body { background: rgb(1, 2, 3); }
@@ -16,29 +18,8 @@ const film = app(
   wire('cam', 'image', 'film', 'push')
 );
 
-/** A drawn camera, the same in every browser, that counts how often it is started. */
-const fakeCamera = (page: Page) =>
-  page.addInitScript(() => {
-    const state = ((window as any).camera = {started: 0});
-    const devices = {
-      async getUserMedia() {
-        state.started++;
-        const canvas = document.createElement('canvas');
-        [canvas.width, canvas.height] = [80, 60];
-        const context = canvas.getContext('2d')!;
-        setInterval(() => {
-          context.fillStyle = `hsl(${performance.now() % 360} 90% 50%)`;
-          context.fillRect(0, 0, 80, 60);
-        }, 30);
-        return canvas.captureStream(30);
-      },
-      enumerateDevices: async () => [],
-    };
-    Object.defineProperty(navigator, 'mediaDevices', {value: devices, configurable: true});
-  });
-
 async function openFilm(editor: Editor) {
-  await fakeCamera(editor.page);
+  await drawnCamera(editor.page);
   await editor.load(film);
   const {page} = editor;
   await page.evaluate(async () => {
@@ -286,11 +267,10 @@ test('the screw of a saved page opens it in the editor [viewsource]', async ({ed
   const panel = await editor.openPanel('app');
   const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
   const page = await context.newPage();
-  // Some other site
-  await page.route('https://somewhere.example/', (route) =>
-    route.fulfill({contentType: 'text/html', body: data.toString()})
-  );
-  await page.goto('https://somewhere.example/');
+  // On a disk it has no address for others
+  const file = test.info().outputPath('saved.html');
+  await writeFile(file, data);
+  await page.goto(`file://${file}`);
   const [opened] = await Promise.all([
     context.waitForEvent('page'),
     page.getByRole('link', {name: 'take the lid off'}).click(),
@@ -300,6 +280,22 @@ test('the screw of a saved page opens it in the editor [viewsource]', async ({ed
   await expect.poll(() => other.statuses()).toEqual(['connected']);
   await expect(putOn(other)).toBeVisible();
   expect(await opened.evaluate(() => window.opener)).toBeNull();
+  await opened.close();
+
+  // On any site its own address is enough, and the editor takes its place
+  const url = 'https://elsewhere.example/a b/app.html?v=1&w=2';
+  await context.route('https://elsewhere.example/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      headers: {'Access-Control-Allow-Origin': '*'},
+      body: data.toString(),
+    })
+  );
+  await page.goto(url);
+  await page.getByRole('link', {name: 'take the lid off'}).click();
+  await expect(page).toHaveURL(/\/view-source\?url=/);
+  expect(new URL(page.url()).searchParams.get('url')).toBe(new URL(url).href);
+  await expect(new Editor(page).nodes()).toHaveCount(5);
 });
 
 test('the app says where its screw is, on its lid as in its page, and can not take it away here [lid] [app-style] [viewsource]', async ({
@@ -377,16 +373,17 @@ test('an app has its screw where it wants, and it is the only one, here and in t
 
   const page = await context.newPage();
   await page.route('https://somewhere.example/', (route) =>
-    route.fulfill({contentType: 'text/html', body: data.toString()})
+    route.fulfill({
+      contentType: 'text/html',
+      headers: {'Access-Control-Allow-Origin': '*'},
+      body: data.toString(),
+    })
   );
   await page.goto('https://somewhere.example/');
   await expect(page.locator('mm-viewsource')).toHaveCount(1);
   await expect(page.locator('#screw')).toHaveCSS('margin-left', '100px');
-  const [opened] = await Promise.all([
-    context.waitForEvent('page'),
-    page.getByRole('link', {name: 'take the lid off'}).click(),
-  ]);
-  await expect(new Editor(opened).nodes()).toHaveCount(2);
+  await page.getByRole('link', {name: 'take the lid off'}).click();
+  await expect(new Editor(page).nodes()).toHaveCount(2);
 });
 
 const screwOf = (editor: Editor, label: string) =>
