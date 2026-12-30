@@ -1,6 +1,6 @@
 import {signal} from '@preact/signals';
 import {useEffect} from 'preact/hooks';
-import {isPlugged, type Side, type Spot, type WireDoc} from '../model/doc.ts';
+import {endOf, isPlugged, otherSide, type Side, type Spot, type WireDoc} from '../model/doc.ts';
 import {elementOf} from '../runtime/elements.ts';
 import {select} from '../state/view.ts';
 import {endName} from './Wires.tsx';
@@ -16,7 +16,7 @@ export function LooseEnds() {
     <>
       {wireViews.value.flatMap(({wire, from, to}) =>
         (['out', 'in'] as Side[]).map((side) => {
-          const end = side === 'in' ? wire.to : wire.from;
+          const end = endOf(wire, side);
           if (isPlugged(end) || (drag?.wire?.id === wire.id && drag.side === side)) return null;
           return (
             <LooseEnd key={`${wire.id} ${side}`} wire={wire} side={side} at={side === 'in' ? to : from} />
@@ -28,7 +28,7 @@ export function LooseEnds() {
 }
 
 function LooseEnd({wire, side, at}: {wire: WireDoc; side: Side; at: Spot}) {
-  const other = side === 'in' ? wire.from : wire.to;
+  const other = endOf(wire, otherSide(side));
   return (
     <div
       class={`loose loose-${side}`}

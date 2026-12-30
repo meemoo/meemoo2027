@@ -1,5 +1,14 @@
 import {bayId, bayOf} from '../model/bay.ts';
-import {isPlugged, localId, nextColor, wireId, type PortRef, type Side} from '../model/doc.ts';
+import {
+  endOf,
+  isPlugged,
+  localId,
+  nextColor,
+  otherSide,
+  wireId,
+  type PortRef,
+  type Side,
+} from '../model/doc.ts';
 import {wiresAt} from '../model/wires.ts';
 import {fits, portsSignal} from '../runtime/elements.ts';
 import {plug, removeItems} from '../state/commands.ts';
@@ -49,7 +58,7 @@ export function PortPopover() {
         <>
           <h2>wires</h2>
           {wires.map((wire) => {
-            const end = side === 'in' ? wire.from : wire.to;
+            const end = endOf(wire, otherSide(side));
             const other = isPlugged(end) ? endName(end) : 'loose end';
             return (
               <div class="popover-wire" key={wire.id}>

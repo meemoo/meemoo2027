@@ -1,6 +1,6 @@
 import {useRef} from 'preact/hooks';
 import {theme} from '../../themes/index.ts';
-import type {WireDoc} from '../model/doc.ts';
+import {endOf, otherSide, type WireDoc} from '../model/doc.ts';
 import type {BayRow} from '../model/bay.ts';
 import {baseType} from '../runtime/elements.ts';
 import {moveWire, setRowName} from '../state/commands.ts';
@@ -31,7 +31,7 @@ function PortRow({view}: {view: PortView}) {
     // In themes without separate plugs, pulling at a plugged input unplugs it
     const isPulled = side === 'in' && (inList.peek() || theme.peek().metrics.wire !== 'cable');
     if (wire && (isPulled || takesOneWire(node, port.name))) return unplug(event, wire);
-    const other = side === 'in' ? 'out' : 'in';
+    const other = otherSide(side);
     const home = homeOf(wire);
     if (home) select([home.id]);
     press(event, {drag: () => dragWire(event, other, {node, port: port.name}, null, home)});
@@ -43,7 +43,7 @@ function PortRow({view}: {view: PortView}) {
     event.stopPropagation();
     if (event.button) return;
     select([wire.id]);
-    const fixed = side === 'in' ? wire.from : wire.to;
+    const fixed = endOf(wire, otherSide(side));
     press(event, {drag: () => dragWire(event, side, fixed, wire, homeOf(wire))});
   };
   /** Arrow keys take a wire past its neighbor, and stay with it. */
@@ -73,9 +73,7 @@ function PortRow({view}: {view: PortView}) {
         title={`${label} (${port.type})${description}${isOne ? '\ndrag up or down to change the order' : ''}`}
         aria-label={
           `${side === 'in' ? 'input' : 'output'} ${label}` +
-          (isOne
-            ? `, wire ${at + 1} of ${wires.length}: ${endName(side === 'in' ? wire.from : wire.to)}`
-            : '')
+          (isOne ? `, wire ${at + 1} of ${wires.length}: ${endName(endOf(wire, otherSide(side)))}` : '')
         }
         onPointerDown={(event) => newWire(event, wire)}
         onKeyDown={(event) => move(event, at)}

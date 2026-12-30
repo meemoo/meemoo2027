@@ -3,8 +3,10 @@
 import {computed} from '@preact/signals';
 import {theme, type Metrics} from '../../themes/index.ts';
 import {
+  endOf,
   isPlugged,
   membersOf,
+  otherSide,
   type Doc,
   type End,
   type GroupDoc,
@@ -167,7 +169,7 @@ function portViews(current: Doc, node: string): {inputs: PortView[]; outputs: Po
       wires: shownAt(side, node, port.name),
     }));
     for (const wire of current.wires) {
-      const end = side === 'in' ? wire.to : wire.from;
+      const end = endOf(wire, side);
       if (isPlugged(end) && end.node === node && !views.some((view) => view.port.name === end.port)) {
         const wires = shownAt(side, node, end.port);
         views.push({node, side, port: placeholder(end.port), label: end.port, wires});
@@ -201,7 +203,7 @@ const bayViews = computed(() => {
   const isKind = Boolean(groupById.value.get(within.value ?? '')?.kind);
   const user = via.value.at(-1);
   const half = (of: Side): PortView[] => {
-    const [node, side] = [bayId[of], of === 'in' ? 'out' : 'in'] as const;
+    const [node, side] = [bayId[of], otherSide(of)] as const;
     const views = bay.value
       .filter((row) => row.side === of)
       .map((row): PortView => {

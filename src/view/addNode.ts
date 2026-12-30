@@ -1,5 +1,5 @@
 // Where new nodes come from, where they go, and how large they start.
-import {endOf, isPlugged, type Side, type Spot, type WireDoc} from '../model/doc.ts';
+import {endOf, isPlugged, otherSide, type Side, type Spot, type WireDoc} from '../model/doc.ts';
 import {srcToTag} from '../model/json.ts';
 import {kindOf} from '../model/kinds.ts';
 import {listOf} from '../model/order.ts';
@@ -38,7 +38,7 @@ export function addAt(tag: string, {x, y}: Spot, attrs: Attrs = {}, plug?: Plug)
   if (!inList.peek())
     return addNodeAt(tag, {...sizeFor(tag), attrs, x: Math.round(x), y: Math.round(y)}, plug);
   // A node for a loose wire goes next to the one at its other end
-  const other = plug && endOf(plug.wire, plug.side === 'in' ? 'out' : 'in');
+  const other = plug && endOf(plug.wire, otherSide(plug.side));
   const after = other && isPlugged(other) ? indexAfter(other.node) : undefined;
   if (after !== undefined) return addToList(tag, plug!.side === 'in' ? after : after - 1, attrs, plug);
   const {boxes, frames} = list.peek();

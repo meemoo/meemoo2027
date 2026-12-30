@@ -92,6 +92,8 @@ export interface Doc {
 
 export type Side = 'in' | 'out';
 
+export const otherSide = (side: Side): Side => (side === 'in' ? 'out' : 'in');
+
 export const isPlugged = (end: End): end is PortRef => 'node' in end;
 export const samePort = (end: End, ref: PortRef) =>
   isPlugged(end) && end.node === ref.node && end.port === ref.port;
