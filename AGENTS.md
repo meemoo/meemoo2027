@@ -8,7 +8,8 @@
   files are built, `npm run test:build` too. Test titles end with the
   ids of the features they cover: `test('… [wire-loose]', …)`.
 
-Rules that keep the design intact:
+Rules that keep the design intact. `npm run check` holds what a script can see of 1 to 4 and 6;
+a new exception goes in `scripts/check-borders.ts`, with its reason:
 
 1. `elements/` never imports from `src/`, and has no dependencies. Exported
    pages contain these files as they are.

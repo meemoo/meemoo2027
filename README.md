@@ -31,7 +31,7 @@ Node 22 or newer.
 ```sh
 npm install
 npm run dev       # http://localhost:8010
-npm run check     # formatting, types, node rules, feature catalog
+npm run check     # formatting, types, node rules, borders between folders, feature catalog
 npm test          # Playwright; first time: npx playwright install chromium
 npm run build     # dist/, a static site
 npm run test:build  # the editor's tests against that
