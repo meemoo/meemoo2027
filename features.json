@@ -1426,7 +1426,7 @@
       "area": "apps",
       "id": "source-drafts",
       "title": "Typed code waits",
-      "about": "Until it is applied or reverted, in every file, also with the panel closed; a dot shows where. Leaving asks first. Applying HTML keeps what the canvas changed meanwhile, and asks where both changed the same.",
+      "about": "Until it is applied or reverted, in every file, also with the panel closed; a dot shows where. Leaving asks first. Applying HTML keeps what the canvas changed meanwhile.",
       "status": "done",
       "since": "2.0",
       "code": ["src/state/drafts.ts", "src/panels/SourcePanel.tsx", "src/model/patch.ts"]

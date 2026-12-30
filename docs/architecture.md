@@ -152,9 +152,9 @@ What someone types in the source panel waits in `src/state/drafts.ts`, by file, 
 applied or reverted: not in the document, and never run. With it is the text it began from.
 
 - **HTML** goes in as what was changed since then (`rebase` in `src/model/patch.ts`), so what the
-  canvas changed meanwhile stays. If both changed the same thing, it asks first.
+  canvas changed meanwhile stays. Where both changed the same thing, what was typed counts; undo has the other.
 - **A built-in node** has a draft for each node it was opened from, for only that one becomes one's own.
-- **What it is about may be gone**, by undo or by someone else: the draft stays, and says so.
+- **What it is about may be gone**, by undo or by someone else: the draft stays.
 - **Leaving asks**: a draft counts as `unsaved` for the shell, whose words the question has.
 
 ## Together

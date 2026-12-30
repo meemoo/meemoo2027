@@ -27,3 +27,5 @@ Rules that keep the design intact:
    private. `tests/editor/trust.spec.ts` attacks this; add to it when you add a way out.
    A new page that runs apps starts with `runsApps()` of `src/origins.ts`, as `embed.html`
    does: every file is served beside the login too. `tests/embed/` attacks that one.
+7. No prose in the interface. Make it just work, so that nothing needs explaining: do the likely
+   thing, and let undo take it back. If words are really needed, they go in a tooltip.

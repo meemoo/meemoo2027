@@ -90,19 +90,19 @@ test('what was typed stays when what it is about is gone [source-drafts] [undo]'
   await editor.select('circle');
   await page.keyboard.press('Delete');
   await expect(editor.box('circle')).toHaveCount(0);
-  await expect(file(page).locator('option:checked')).toContainText('for “circle”, which is gone •');
+  await expect(file(page).locator('option:checked')).toHaveText(
+    'circle (mm-image-circle.js) for circle, gone •'
+  );
   await code(page).toContain('// for circle');
   // The other circle is not the one it is for
-  await button(page, 'make it my own').click();
-  await expect(page.getByText('Select the node this is for first')).toBeVisible();
+  await expect(button(page, 'make it my own')).toBeDisabled();
   await editor.select('hslider');
   await page.keyboard.press('Control+z');
-  await expect(file(page).locator('option:checked')).toHaveText(/for “circle” •$/);
+  await expect(file(page).locator('option:checked')).toHaveText(/for circle •$/);
 
   await page.locator('.group-title').click({position: {x: 100, y: 5}});
   await page.keyboard.press('Control+Shift+g');
   await file(page).selectOption('style.css box');
-  await expect(page.locator('.menu-source')).toContainText('The box this was typed for is gone');
   await code(page).toBe('button { color: blue }');
   await expect(button(page, 'apply changes')).toBeDisabled();
   await editor.select('other');
@@ -112,7 +112,7 @@ test('what was typed stays when what it is about is gone [source-drafts] [undo]'
   await code(page).toContain('button { color: blue }');
 });
 
-test('HTML that waited goes in beside what the canvas changed; the same place is asked about [source-drafts] [source]', async ({
+test('HTML that waited goes in beside what the canvas changed, in one undoable step [source-drafts] [source]', async ({
   editor,
 }) => {
   const {page} = editor;
@@ -121,7 +121,7 @@ test('HTML that waited goes in beside what the canvas changed; the same place is
   await writeCode(page, (text) => text.replace('max="100"', 'max="77"'));
   await editor.box('hslider').getByRole('slider').fill('66');
   await editor.box('other').getByRole('button', {name: 'other on the lid'}).click();
-  await editor.addNode('relay', 300, 650);
+  await editor.addNode('relay', 600, 550);
   await expect(editor.box('relay')).toBeVisible();
   await button(page, 'apply changes').click();
   await code(page).toMatch(/id="hslider"[^>]* max="77" value="66"/);
@@ -132,32 +132,38 @@ test('HTML that waited goes in beside what the canvas changed; the same place is
   await editor.value('hslider', 'max').fill('88');
   await page.keyboard.press('Enter');
   await button(page, 'apply changes').click();
-  await expect(page.locator('.clash')).toContainText('changed in the same place since you began to type');
-  await expect(editor.value('hslider', 'max')).toHaveValue('88');
-  await button(page, 'apply anyway').click();
   await expect(editor.value('hslider', 'max')).toHaveValue('50');
-  await expect(page.locator('.clash')).toBeEmpty();
   await editor.select('other');
   await page.keyboard.press('Control+z');
   await expect(editor.value('hslider', 'max')).toHaveValue('88');
 });
 
-test('wires and nodes made on both sides are asked about, not mixed up [source-drafts] [source]', async ({
+test('wires and nodes made on both sides are all there, in order [source-drafts] [source]', async ({
   editor,
 }) => {
   const {page} = editor;
   await editor.load(wired);
   await editor.openPanel('source');
-  await writeCode(page, (text) => text.replace(/ *<mm-wire .*\n/, ''));
-  // A wire elsewhere is one thing with the one that went
+  await writeCode(page, (text) =>
+    text
+      .replace(/ *<mm-wire .*\n/, '')
+      .replace(
+        /(?= *<mm-image-circle id="circle")/,
+        '  <mm-ui-number id="typed" data-at="0,300"></mm-ui-number>\n'
+      )
+      .replace('</mm-graph>', '<mm-wire from="typed" out="value" to="circle" in="y"></mm-wire></mm-graph>')
+  );
   await editor.dragWire(['hslider', 'out', 'value'], ['circle', 'in', 'x']);
   await expect.poll(() => editor.links()).toHaveLength(2);
+  await editor.addNode('relay', 600, 550);
+  await expect(editor.box('relay')).toBeVisible();
   await button(page, 'apply changes').click();
-  await expect(button(page, 'apply anyway')).toBeVisible();
-  expect(await editor.links()).toHaveLength(2);
-  await button(page, 'revert').click();
-  await expect(button(page, 'apply changes')).toBeDisabled();
-  expect(await editor.links()).toHaveLength(2);
+  await expect
+    .poll(async () => (await editor.links()).sort())
+    .toEqual(['hslider.value>circle.x', 'typed.value>circle.y']);
+  const ids = async () =>
+    [...(await codeText(page)).matchAll(/<mm-(?!wire|graph)\S+ id="(\w+)"/g)].map(([, id]) => id);
+  await expect.poll(ids).toEqual(['hslider', 'typed', 'circle', 'other', 'box', 'go', 'relay']);
   // A wire typed to a node that went meanwhile has a loose end
   await writeCode(page, (text) =>
     text.replace('</mm-graph>', '<mm-wire from="hslider" out="value" to="other" in="r"></mm-wire></mm-graph>')
@@ -193,7 +199,7 @@ test('leaving asks while typed code waits, and no more after [source-drafts] [un
   await expect.poll(leaves).toBe(false);
 });
 
-test('a style or code that changed meanwhile is asked about, and code that undo took goes back in [source-drafts] [node-code]', async ({
+test('a style that changed meanwhile is as it was typed, and code that undo took goes back in [source-drafts] [node-code]', async ({
   editor,
 }) => {
   const {page} = editor;
@@ -205,11 +211,7 @@ test('a style or code that changed meanwhile is asked about, and code that undo 
   await editor.select('other');
   await page.keyboard.press('Control+z');
   await button(page, 'apply changes').click();
-  await expect(page.locator('.clash')).toContainText('This style changed since');
-  // The keys don't say yes to that; the button does
-  await page.locator('.cm-content').press('ControlOrMeta+Enter');
-  await expect(button(page, 'apply anyway')).toBeVisible();
-  await button(page, 'apply anyway').press('Enter');
+  await code(page).toBe('body { color: blue }');
   await expect(dot(page)).toHaveCount(0);
 
   await screw(editor, 'circle');
@@ -219,7 +221,7 @@ test('a style or code that changed meanwhile is asked about, and code that undo 
   await writeCode(page, (text) => text + '// second\n');
   await editor.select('other');
   await page.keyboard.press('Control+z');
-  await expect(file(page).locator('option:checked')).toHaveText('my-circle.js, which is gone •');
+  await expect(file(page).locator('option:checked')).toHaveText('my-circle.js, gone •');
   await code(page).toContain('// second');
   await button(page, 'apply changes').click();
   await expect(file(page).locator('option:checked')).toHaveText('my-circle.js');

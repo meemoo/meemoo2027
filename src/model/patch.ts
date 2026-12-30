@@ -121,25 +121,43 @@ export function apply(doc: Doc, patch: Patch): Doc {
 }
 
 /**
- * What someone changed from `base` to `mine`, put into `theirs`, that came from the same base. Null
- * if both changed the same thing. All three are read from HTML: there a wire has no name and the
- * list no numbers of its own, only places. So wires count as one thing, and so does the order.
+ * What someone changed from `base` to `mine`, put into `theirs`, that came from the same base: all
+ * that both did, and `mine` where they did the same thing. All three are read from HTML, where a
+ * wire has no name: here it goes by its ends.
  */
-export function rebase(base: Doc, mine: Doc, theirs: Doc): Doc | null {
-  const isWhole = (change: Change) => change.field === null && change.in !== 'sources';
-  const thing = (change: Change) =>
-    change.in === 'wires'
-      ? 'wires'
-      : isWhole(change) || change.field === 'order'
-        ? 'order'
-        : [change.in, change.id, change.field].join(' ');
-  const [ours, others] = [diff(base, mine), diff(base, theirs)];
-  const clash = ours.some((a) =>
-    others.some(
-      (b) =>
-        thing(a) === thing(b) ||
-        (a.in === b.in && a.id === b.id && a.in !== 'wires' && (isWhole(a) || isWhole(b)))
-    )
-  );
-  return clash ? null : apply(theirs, ours);
+export function rebase(base: Doc, mine: Doc, theirs: Doc): Doc {
+  const [a, b, c] = [base, mine, theirs].map(byEnds);
+  const next = apply(c, diff(a, b));
+  return {
+    ...next,
+    nodes: inOrder(next.nodes, a, b, c),
+    groups: inOrder(next.groups, a, b, c),
+    wires: inOrder(next.wires, a, b, c),
+  };
+}
+
+function byEnds(doc: Doc): Doc {
+  const seen = new Map<string, number>();
+  const wires = doc.wires.map((wire) => {
+    const ends = JSON.stringify([wire.from, wire.to]);
+    const count = seen.get(ends) ?? 0;
+    seen.set(ends, count + 1);
+    return {...wire, id: `${ends} ${count}`};
+  });
+  return {...doc, wires};
+}
+
+/** An order that `mine` changed is the one; what only `theirs` has stays behind what it followed. */
+function inOrder<T extends Item>(items: T[], base: Doc, mine: Doc, theirs: Doc): T[] {
+  const listed = (doc: Doc) =>
+    (items.some((item) => 'from' in item) ? doc.wires : [...doc.nodes, ...doc.groups])
+      .toSorted((a, b) => a.order - b.order)
+      .map(({id}) => id);
+  const [before, ours, others] = [base, mine, theirs].map(listed);
+  const isMine = ours.join('\n') !== before.join('\n');
+  const [order, rest] = isMine ? [[...ours], others] : [[...others], ours];
+  rest.forEach((id, i) => {
+    if (!order.includes(id)) order.splice(order.indexOf(rest[i - 1]) + 1, 0, id);
+  });
+  return items.map((item) => ({...item, order: order.indexOf(item.id)}));
 }
