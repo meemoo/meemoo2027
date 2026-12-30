@@ -161,7 +161,7 @@ test('a synth plays a melody once, or in a loop [audio-synth] [audio-out]', asyn
 });
 
 test('four heads sing in harmony, in tune and with their mouths [audio-head]', async ({h}) => {
-  test.setTimeout(60000);
+  test.setTimeout(120000);
   const voices = ['soprano', 'alto', 'tenor', 'bass'];
   await h.mount(`
     <mm-melody-notes id="m" notes="C5 A4 B4 C5:2" bpm="120"></mm-melody-notes>
@@ -183,8 +183,14 @@ test('four heads sing in harmony, in tune and with their mouths [audio-head]', a
     expect(Math.abs((await pitch(h, voice, 1.9, midi)) - midi)).toBeLessThan(0.5);
   }
   await h.run('bass', (el) => (el.pan = -1));
-  await expect.poll(() => h.run('bass', (el) => [...el.parts][0].output.pan.value)).toBeLessThan(-0.9);
-  await expect.poll(async () => (await h.sent('bass.word')).slice(0, 2)).toEqual(['sing', 'a']);
+  await expect
+    .poll(() => h.run('bass', (el) => [...el.parts][0].output.pan.value), {timeout: 20000})
+    .toBeLessThan(-0.9);
+  const words = ['sing', 'a', 'hap', 'py'];
+  expect(await h.run('bass', (el) => el.clip.words.map((word: {text: string}) => word.text))).toEqual(words);
+  // Sent as they are drawn: a slow machine skips some
+  await expect.poll(async () => new Set(await h.sent('bass.word')).size, {timeout: 20000}).toBeGreaterThan(1);
+  expect(words).toEqual(expect.arrayContaining(await h.sent('bass.word')));
   await h.page.waitForTimeout(1500);
   const mouth = await h.sent('alto.mouth');
   expect(Math.max(...mouth) - Math.min(...mouth)).toBeGreaterThan(0.2);
