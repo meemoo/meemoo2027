@@ -182,8 +182,7 @@ shows code someone can learn from.
 - **The elements** come from jsDelivr, which serves the tags of this repository: `…/meemoo2027@2.0.0/elements/`
   never changes, so neither does what a page does. `@2` is the newest 2.x. The editor itself loads nothing from there.
 - **Here** the dev server shows them at `/examples/`, with the `elements/` you are working on instead.
-- **The screw** has `editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/quartet.html"`: a plain
-  link, to the wiring of the app as it is on that page.
+- **The screw** opens the wiring of the app as it is on that page, by the page's own address: `/view-source?url=…`.
 - **Where they are:** `npm run pages -- ../www` copies them to `../www/examples/`, with an `index.html` that shows
   them all, for `https://meemoo.org/examples/`. They run apps with nothing around them, so they are neither
   where the login is nor where strangers' apps run: a camera that someone allows on a page is allowed for that
@@ -282,8 +281,9 @@ mm-graph {
 - **Names in a box are its own.** In the flat lists they have its tag in front,
   `my-camera/start`; in markup, CSS and the page it is `start` (`localId`).
 - **The screw of an app** is an element, `<mm-viewsource>` (`elements/nodes/mm-viewsource.js`): view
-  source, for everyone. In a saved page it opens the editor and hands it the app as it was written.
-  Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's: text for the frame,
+  source, for everyone. In a page it opens the editor at `/view-source?url=` with the address of that page,
+  wherever it is, if its server lets others read it. A page on a disk opens the editor beside it
+  and hands it the app as it was written. Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's: text for the frame,
   once, and nothing goes back. In the editor `Canvas.tsx` hears its event `mm-viewsource`, prevents
   that, and takes the lid off.
   - An app may have it in its markup like any node, and style it: `src/examples/cam2gif.html`.

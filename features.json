@@ -964,7 +964,7 @@
       "area": "nodes",
       "id": "viewsource",
       "title": "View source, anywhere",
-      "about": "<mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner.",
+      "about": "<mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a page of its own, wherever that is, it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner.",
       "status": "done",
       "since": "2.0",
       "code": ["elements/nodes/mm-viewsource.js", "src/shell/fromPage.ts"]

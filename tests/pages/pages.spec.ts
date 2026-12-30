@@ -147,7 +147,10 @@ test('the pages run on a server that has nothing but them [example-pages] [page-
     );
     const errors = watch(page);
     await page.route('https://meemoo.org/**', (route) =>
-      route.fulfill({path: join(folder, new URL(route.request().url()).pathname)})
+      route.fulfill({
+        path: join(folder, new URL(route.request().url()).pathname),
+        headers: {'Access-Control-Allow-Origin': '*'},
+      })
     );
     // The tag of this version, as it will be
     const released = elementsUrl.replace(/mm-graph\.js$/, '');
@@ -170,7 +173,7 @@ test('the pages run on a server that has nothing but them [example-pages] [page-
     expect(errors).toEqual([]);
     await page.locator('mm-viewsource a').click();
     await expect(page).toHaveURL(
-      'https://app.meemoo.org/view-source?url=https://meemoo.org/examples/lissajous.html'
+      'https://app.meemoo.org/#view-source?url=https://meemoo.org/examples/lissajous.html'
     );
   } finally {
     rmSync(folder, {recursive: true});

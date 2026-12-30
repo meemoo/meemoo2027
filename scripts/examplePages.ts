@@ -13,8 +13,6 @@ import type {Connect, Plugin} from 'vite';
 
 /** Where these pages are, for the rest of the web. */
 export const site = 'https://meemoo.org/';
-/** What their screws open, with the address of the page after it: the editor reads the app from there. */
-const viewSource = 'https://app.meemoo.org/view-source?url=';
 /** The elements of the version in package.json, which is a tag. What is behind such an address never changes. */
 const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 export const elementsUrl = `https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@${version}/elements/mm-graph.js`;
@@ -25,11 +23,11 @@ export const exampleNames = readdirSync(new URL('src/examples/', root))
   .filter((file) => file.endsWith('.html'))
   .map((file) => file.slice(0, -'.html'.length));
 const fileOf = (name: string) => new URL(`src/examples/${name}.html`, root);
-/** Only the app, without what is around it, and as if its screw knew no editor. */
+/** Only the app, without what is around it. */
 export function readExample(name: string): string {
   const [app] = readFileSync(fileOf(name), 'utf8').match(/^<mm-graph\b[^]*^<\/mm-graph>/m) ?? [];
   if (!app) throw new Error(`src/examples/${name}.html has no <mm-graph> at the start of a line`);
-  return app.replace(/(<mm-viewsource\b[^>]*?) editor="[^"]*"/, '$1') + '\n';
+  return app + '\n';
 }
 /** Taken by scripts/pictures.ts. */
 export const pictureOf = (name: string) => new URL(`src/examples/${name}.jpg`, root);
@@ -43,8 +41,7 @@ function examplePage(name: string): string {
   const app = readExample(name);
   const [title, description, author] = ['title', 'description', 'author'].map((key) => infoOf(app, key));
   const address = `${site}examples/${name}.html`;
-  const screw = `<mm-viewsource editor="${viewSource}${address}"`;
-  const hasScrew = /<mm-viewsource\b/.test(app);
+  const screw = /<mm-viewsource\b/.test(app) ? '' : '<mm-viewsource></mm-viewsource>\n';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -75,7 +72,7 @@ function examplePage(name: string): string {
 </head>
 <body>
 
-${hasScrew ? app.replace(/<mm-viewsource\b/, screw) : `${app.trimEnd()}\n${screw}></mm-viewsource>\n`}
+${app}${screw}
 </body>
 </html>
 `;
@@ -154,13 +151,13 @@ const serve: Connect.NextHandleFunction = ({url = '', headers: {host = ''}}, res
   if (ending === 'js' ? !path.startsWith('elements/') || !existsSync(file) : !exampleNames.includes(name))
     return next();
   // Of its two names the editor has this one: src/origins.ts
-  const editor = `http://${host.replace('127.0.0.1', 'localhost')}/view-source?url=`;
+  const editor = `http://${host.replace('127.0.0.1', 'localhost')}/`;
   response.setHeader('Content-Type', types[ending]);
   response.end(
     ending === 'html'
       ? examplePage(name)
           .replace(elementsUrl, 'elements/mm-graph.js')
-          .replace(`${viewSource}${site}`, `${editor}http://${host}/`)
+          .replace('<mm-viewsource', `$& editor="${editor}"`)
       : readFileSync(file)
   );
 };
