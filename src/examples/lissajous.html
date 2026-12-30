@@ -1,3 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lissajous</title>
+<meta name="description" content="One clock, two sines, one curve. Press draw, then change the ratios.">
+<meta name="author" content="meemoo">
+<link rel="canonical" href="https://meemoo.org/examples/lissajous.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Meemoo">
+<meta property="og:url" content="https://meemoo.org/examples/lissajous.html">
+<meta property="og:title" content="Lissajous">
+<meta property="og:description" content="One clock, two sines, one curve. Press draw, then change the ratios.">
+<meta property="og:image" content="https://meemoo.org/examples/lissajous.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lissajous, an app made with Meemoo, in use">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://app.meemoo.org/img/meemoo-icon-48.png">
+<!--
+  Thanks for viewing source! This page is a Meemoo app: its style, nodes and wires are
+  right below, and the one script loads the elements it is made of. Turn the screw in
+  the page to open it in the editor.
+-->
+<script type="module" src="https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@2.0.0/elements/mm-graph.js"></script>
+</head>
+<body>
+
 <mm-graph layout="lid" data-title="Lissajous" data-description="One clock, two sines, one curve. Press draw, then change the ratios." data-author="meemoo" data-url="lissajous">
   <mm-ui-button id="draw" lid label="draw" key="d" data-at="62,590" data-size="180,70"></mm-ui-button>
   <mm-time-tween id="clock" to="6.283185" duration="6" type="Linear" ease="None" loop data-at="352,321" data-size="240,200"></mm-time-tween>
@@ -21,3 +51,7 @@
   <mm-wire from="down" out="equals" to="paper" in="translateY" color="#00C2EE"></mm-wire>
   <mm-wire from="paper" out="image" to="curve" in="image" color="#DCA761"></mm-wire>
 </mm-graph>
+<mm-viewsource editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/lissajous.html"></mm-viewsource>
+
+</body>
+</html>

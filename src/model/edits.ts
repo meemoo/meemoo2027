@@ -8,12 +8,10 @@ import {
   membersOf,
   nodeId,
   startsOnLid,
-  samePort,
   type Doc,
   type End,
   type GroupDoc,
   type NodeDoc,
-  type WireDoc,
 } from './doc.ts';
 import {arrange, isGroup, itemById, lastOrder, listOf} from './order.ts';
 import {homeOf, setPorts} from './kinds.ts';
@@ -55,24 +53,6 @@ export function addNode(doc: Doc, tag: string, change: Partial<NodeDoc> = {}): {
     ...change,
   };
   return {doc: {...doc, nodes: [...doc.nodes, node]}, id};
-}
-
-/** Adds a wire, or moves an existing one. Equal wires are never doubled. */
-export function putWire(doc: Doc, wire: WireDoc): Doc {
-  const others = doc.wires.filter((item) => item.id !== wire.id);
-  const {from, to} = wire;
-  if (
-    isPlugged(from) &&
-    isPlugged(to) &&
-    others.some((item) => samePort(item.from, from) && samePort(item.to, to))
-  ) {
-    return doc.wires.length === others.length ? doc : {...doc, wires: others};
-  }
-  const at = doc.wires.findIndex((item) => item.id === wire.id);
-  return {
-    ...doc,
-    wires: at < 0 ? [...doc.wires, wire] : doc.wires.with(at, wire),
-  };
 }
 
 /** Removes nodes, groups with all they hold, and wires; loses no wire ends. */

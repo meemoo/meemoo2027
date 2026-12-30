@@ -6,7 +6,7 @@ import {isOfBay} from '../model/bay.ts';
 import {isPlugged, membersOf, type Doc} from '../model/doc.ts';
 import {groupById, nodeById} from '../state/scene.ts';
 import {allWires, elsewhere, hidden, within} from '../state/view.ts';
-import {bayBox, canvasBoxes, groupPad, type Box} from '../view/geometry.ts';
+import {bayBox, canvasBoxes, groupPad, slotKey, type Box} from '../view/geometry.ts';
 
 /** By way of a blob: a frame without an origin may not start one from an address. */
 async function startWorker(): Promise<Worker> {
@@ -41,13 +41,13 @@ const options = {
 };
 
 function boxToElk(box: Box): ElkNode {
-  const {frame, anchors} = box;
+  const {frame, slots} = box;
   return {
     id: box.id,
     width: frame.w,
     height: frame.h,
     layoutOptions: {'elk.portConstraints': 'FIXED_POS'},
-    ports: [...anchors].map(([name, spot]) => ({
+    ports: [...slots].map(([name, spot]) => ({
       id: `${box.id}|${name}`,
       x: spot.x - frame.x,
       y: spot.y - frame.y,
@@ -97,8 +97,8 @@ function toElk(current: Doc): ElkNode {
     return [
       {
         id,
-        sources: [`${source}|out ${from.node} ${from.port}`],
-        targets: [`${target}|in ${to.node} ${to.port}`],
+        sources: [`${source}|${slotKey('out', id)}`],
+        targets: [`${target}|${slotKey('in', id)}`],
       },
     ];
   });

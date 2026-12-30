@@ -6,19 +6,19 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
 | [Nodes](#nodes) | 76 | 6 | 0 | 1 |
-| [Runtime and export](#runtime-and-export) | 9 | 0 | 0 | 0 |
-| [Wires](#wires) | 7 | 0 | 0 | 0 |
+| [Runtime and export](#runtime-and-export) | 10 | 0 | 0 | 0 |
+| [Wires](#wires) | 8 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
 | [Groups](#groups) | 10 | 0 | 0 | 1 |
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 18 | 0 | 0 | 0 |
-| [Apps](#apps) | 7 | 2 | 0 | 5 |
+| [Apps](#apps) | 9 | 2 | 0 | 5 |
 | [Images](#images) | 5 | 1 | 0 | 0 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 5 | 0 | 0 | 0 |
-| **all** | **151** | **12** | **2** | **7** |
+| **all** | **155** | **12** | **2** | **7** |
 
 ## How the parts relate
 
@@ -74,7 +74,7 @@ flowchart LR
 - [ ] `accessibility` Check focus order, contrast in each theme and screen reader names
 - [ ] `deployment` Connect the repository to a Netlify site with both names, and run trust.spec.ts against them
 
-Status: ✅ done, 🟡 partial, ⬜ todo, ➖ dropped. *(new)* means since 1.0; the rest was in the 2012 app.
+Status: ✅ done, 🟡 partial, ⬜ todo, ➖ dropped. *(new)* means since 2.0; the rest was in the 2012 app.
 
 ## Nodes
 
@@ -98,7 +98,7 @@ One element per node, grouped as in the library.
 | ✅ | camera source<br>`video-camera` *(new)* | the picture of a camera, and which cameras there are | [mm-video-camera.js](elements/nodes/mm-video-camera.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
 | ✅ | choose image<br>`image-file` *(new)* | an image from this device | [mm-image-file.js](elements/nodes/mm-image-file.js) | [camera.spec.ts](tests/elements/camera.spec.ts) |
 | 🟡 | image<br>`image-in` | hold a canvas or get image from url | [mm-image-in.js](elements/nodes/mm-image-in.js) | [draw.spec.ts](tests/elements/draw.spec.ts) |
-| ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
+| ✅ | layers<br>`image-layers` | make a stack of canvases | [mm-image-layers.js](elements/nodes/mm-image-layers.js) [layers.js](elements/lib/layers.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | mapper<br>`image-mapper` | projection mapping: warp images by their corners | [mm-image-mapper.js](elements/nodes/mm-image-mapper.js) [layers.js](elements/lib/layers.js) | [media.spec.ts](tests/elements/media.spec.ts) |
 | ✅ | animation<br>`animation` | A box of small nodes: frames, a player, buttons. It takes the place of the animation of 2012, in old apps too, where another box makes the files. | [mm-animation.js](elements/nodes/mm-animation.js) [old.ts](src/model/old.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | frames<br>`animation-frames` *(new)* | keeps a copy of each picture it gets, as the frames of an animation | [mm-animation-frames.js](elements/nodes/mm-animation-frames.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
@@ -165,7 +165,7 @@ One element per node, grouped as in the library.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | button<br>`ui-button` | a button sends a bang, and you can attach a keyboard key | [mm-ui-button.js](elements/nodes/mm-ui-button.js) [keys.js](elements/lib/keys.js) | [kernel.spec.ts](tests/elements/kernel.spec.ts) |
-| ✅ | View source, anywhere<br>`viewsource` *(new)* | &lt;mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner. | [mm-viewsource.js](elements/nodes/mm-viewsource.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | View source, anywhere<br>`viewsource` *(new)* | &lt;mm-viewsource> is the screw of an app. In the editor it takes the lid off; in a saved page it opens the app in the editor. An app has it anywhere in its markup, or gets one in the corner. | [mm-viewsource.js](elements/nodes/mm-viewsource.js) [fromPage.ts](src/shell/fromPage.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | hslider<br>`ui-hslider` | horizontal slider | [mm-ui-hslider.js](elements/nodes/mm-ui-hslider.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | vslider<br>`ui-vslider` | vertical slider | [mm-ui-vslider.js](elements/nodes/mm-ui-vslider.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | number<br>`ui-number` | a number box to save and send int/float | [mm-ui-number.js](elements/nodes/mm-ui-number.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
@@ -221,6 +221,7 @@ Elements, the graph runtime, and pages that run without the editor.
 | ✅ | Elements from a module address<br>`element-from-url` *(new)* | Add a custom element by its .js address; the editor asks once per site before running it. | [elements.ts](src/runtime/elements.ts) [addNode.ts](src/view/addNode.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Save as one HTML page<br>`export-html` *(new)* | The page runs by itself, and shows what is on the lid. "Run as page" previews it. | [standalone.ts](src/export/standalone.ts) [link.ts](src/export/link.ts) [embed.ts](src/export/embed.ts) [download.ts](src/export/download.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [code.spec.ts](tests/editor/code.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | An app has its own look<br>`app-style` *(new)* | CSS written in the source panel and saved in the app. The page has no style but that; the editor's theme stays in the editor. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [standalone.ts](src/export/standalone.ts) [html.ts](src/model/html.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
+| ✅ | One script tag<br>`page-loader` *(new)* | In a page of one's own, mm-graph.js loads the elements that are in it, with the nodes and boxes written there. | [mm-graph.js](elements/mm-graph.js) | [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Saved pages open again<br>`export-reopen` *(new)* | By "open file" or by dropping the file on the canvas. | [html.ts](src/model/html.ts) [open.ts](src/model/open.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Apps of 2012 open<br>`import-json` | The JSON format of 2012, from files, gists, paste and browser storage. | [json.ts](src/model/json.ts) [open.ts](src/model/open.ts) | [animation.spec.ts](tests/editor/animation.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 
@@ -230,13 +231,14 @@ Connecting, moving and reading wires.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Drag to connect<br>`wire-connect` | From either end; dropping on a node picks the best port. | [wiring.ts](src/view/wiring.ts) [Ports.tsx](src/view/Ports.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Drag to connect<br>`wire-connect` | From either end; dropping on a node picks the best port. | [wiring.ts](src/view/wiring.ts) [Ports.tsx](src/view/Ports.tsx) | [order.spec.ts](tests/editor/order.spec.ts) [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Only fitting ports accept<br>`wire-types` | Others fade while dragging. | [elements.ts](src/runtime/elements.ts) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Loose ends<br>`wire-loose` *(new)* | A wire dropped on the canvas stays there and can be plugged in later. | [LooseEnds.tsx](src/view/LooseEnds.tsx) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) [kernel.spec.ts](tests/elements/kernel.spec.ts) |
 | ✅ | Loose end as probe<br>`wire-probe` *(new)* | A loose end shows the values that arrive. | [LooseEnds.tsx](src/view/LooseEnds.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Add a node from a loose end<br>`wire-quick-add` *(new)* | Click the plug; only nodes that fit are offered. | [QuickAdd.tsx](src/view/QuickAdd.tsx) [Wires.tsx](src/view/Wires.tsx) | [wires.spec.ts](tests/editor/wires.spec.ts) |
-| ✅ | Pull a plug<br>`wire-unplug` | Move the wire elsewhere, or leave it loose (2012 removed it). | [Ports.tsx](src/view/Ports.tsx) [wiring.ts](src/view/wiring.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | Pull a plug<br>`wire-unplug` | Move the wire elsewhere, or leave it loose (2012 removed it). | [Ports.tsx](src/view/Ports.tsx) [wiring.ts](src/view/wiring.ts) | [order.spec.ts](tests/editor/order.spec.ts) [wires.spec.ts](tests/editor/wires.spec.ts) |
 | ✅ | Remove a wire<br>`wire-remove` | Double-click, Delete, or the scissors in the port popover. Clicking a wire selects it and brings it to the front. | [Wires.tsx](src/view/Wires.tsx) [Popover.tsx](src/view/Popover.tsx) [keys.ts](src/keys.ts) | [wires.spec.ts](tests/editor/wires.spec.ts) |
+| ✅ | The order of wires<br>`wire-order` *(new)* | Which wire of an output hears first, and which into an input has the last word. Each has a place at the port: drag a plug past the others, or use the arrow keys. Kept by saving, undo and sharing. | [wires.ts](src/model/wires.ts) [mm-graph.js](elements/mm-graph.js) [Ports.tsx](src/view/Ports.tsx) [wiring.ts](src/view/wiring.ts) | [order.spec.ts](tests/editor/order.spec.ts) [kernel.spec.ts](tests/elements/kernel.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 
 ## Ports and values
 
@@ -254,8 +256,8 @@ Nesting nodes; the subgraphs of 2012.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | A box is an element<br>`box-kind` *(new)* | Make an element of a group, such as &lt;my-camera>, and use it as often as you like. Its ports are attributes, methods and events. | [kinds.ts](src/model/kinds.ts) [mm-box.js](elements/mm-box.js) [boxes.ts](src/runtime/boxes.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
-| ✅ | Change all of a kind<br>`box-kind-edit` *(new)* | Go into one of them and change its wiring: the others follow, and nothing in them restarts. | [boxes.ts](src/runtime/boxes.ts) [KindInside.tsx](src/view/KindInside.tsx) | [camera.spec.ts](tests/editor/camera.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) |
+| ✅ | A box is an element<br>`box-kind` *(new)* | Make an element of a group, such as &lt;my-camera>, and use it as often as you like. Its ports are attributes, methods and events. | [kinds.ts](src/model/kinds.ts) [mm-box.js](elements/mm-box.js) [boxes.ts](src/runtime/boxes.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
+| ✅ | Change all of a kind<br>`box-kind-edit` *(new)* | Go into one of them and change its wiring: the others follow, and nothing in them restarts. | [boxes.ts](src/runtime/boxes.ts) [KindInside.tsx](src/view/KindInside.tsx) | [camera.spec.ts](tests/editor/camera.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [order.spec.ts](tests/editor/order.spec.ts) |
 | ✅ | Save a box as a module<br>`box-module` *(new)* | my-camera.js makes &lt;my-camera> an element in any page. | [standalone.ts](src/export/standalone.ts) [download.ts](src/export/download.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
 | ✅ | Boxes of the library<br>`box-library` *(new)* | The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed. | [scene.ts](src/state/scene.ts) [commands.ts](src/state/commands.ts) [mm-camera.js](elements/nodes/mm-camera.js) | [animation.spec.ts](tests/editor/animation.spec.ts) [bay.spec.ts](tests/editor/bay.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) |
 | ✅ | The patch bay of a box<br>`box-ports` *(new)* | Inside a box its ports are rows, the ins at the left and the outs at the right, wired like any other. A wire to it makes a port, one port may go to several nodes, and its name is edited there. | [bay.ts](src/model/bay.ts) [PatchBay.tsx](src/view/PatchBay.tsx) [geometry.ts](src/view/geometry.ts) | [bay.spec.ts](tests/editor/bay.spec.ts) |
@@ -285,7 +287,7 @@ The same document as one column, for phones and for reading along.
 | ✅ | Reorder the list<br>`list-reorder` *(new)* | By the grip or arrow keys. The order is that of the markup, and separate from the places on the canvas. | [reorder.ts](src/view/reorder.ts) [Grip.tsx](src/view/Grip.tsx) [order.ts](src/model/order.ts) | [list.spec.ts](tests/editor/list.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Tidy the list<br>`list-tidy` *(new)* | Orders it along the wires, as one undoable step (L). | [order.ts](src/model/order.ts) [tidy.ts](src/layout/tidy.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Add to the list<br>`list-add` *(new)* | After the selected node, where it is dropped, or beside a loose wire's other end; on the canvas it gets a free spot. | [addNode.ts](src/view/addNode.ts) [QuickAdd.tsx](src/view/QuickAdd.tsx) | [list.spec.ts](tests/editor/list.spec.ts) |
-| ✅ | Wires in the list<br>`list-wires` *(new)* | Drawn beside the nodes, short ones inside. | [list.ts](src/view/list.ts) [paths.ts](src/view/paths.ts) | [list.spec.ts](tests/editor/list.spec.ts) |
+| ✅ | Wires in the list<br>`list-wires` *(new)* | Drawn beside the nodes, short ones inside. | [list.ts](src/view/list.ts) [paths.ts](src/view/paths.ts) | [list.spec.ts](tests/editor/list.spec.ts) [order.spec.ts](tests/editor/order.spec.ts) |
 
 ## Canvas and editing
 
@@ -305,10 +307,10 @@ Adding, moving, selecting and undoing.
 | ✅ | Remove nodes<br>`node-remove` | Trash button or Delete; their wires go too. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Select<br>`node-select` | Click, shift-click, marquee, select all. | [moving.ts](src/view/moving.ts) [navigation.ts](src/view/navigation.ts) [view.ts](src/state/view.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Pan and zoom<br>`canvas-pan-zoom` *(new)* | Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled. | [navigation.ts](src/view/navigation.ts) [camera.ts](src/view/camera.ts) | [look.spec.ts](tests/editor/look.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Undo and redo<br>`undo` | Every change of the document. 2012 could only undo a removal. | [document.ts](src/state/document.ts) [patch.ts](src/model/patch.ts) | [code.spec.ts](tests/editor/code.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) [order.spec.ts](tests/editor/order.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
-| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) |
+| ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
 
@@ -323,7 +325,9 @@ Saving, opening and sharing.
 | ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) |
-| ✅ | Addresses<br>`router` | /example/, /local/, /gist/ and /new, and the same after a # as they were. | [router.ts](src/shell/router.ts) [address.ts](src/shell/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) [folder.spec.ts](tests/editor/folder.spec.ts) |
+| ✅ | Examples as pages<br>`example-pages` *(new)* | meemoo.org/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor. | [examplePages.ts](scripts/examplePages.ts) [pictures.ts](scripts/pictures.ts) | [folder.spec.ts](tests/editor/folder.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
+| ✅ | Addresses<br>`router` | /example/, /local/, /gist/ and /new, and the same after a # as they were. | [router.ts](src/shell/router.ts) [address.ts](src/shell/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) [folder.spec.ts](tests/editor/folder.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | View source of any page<br>`view-source` *(new)* | /view-source?url=https://… opens the first app in that page, if its server lets other sites read it, as GitHub Pages does. | [fromUrl.ts](src/shell/fromUrl.ts) [address.ts](src/shell/address.ts) | [trust.spec.ts](tests/editor/trust.spec.ts) |
 | 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/shell/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/shell/main.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ➖ | Collaborate (TowTruck)<br>`collaborate` | Dropped: Mozilla TowTruck is gone. |  |  |

@@ -2,7 +2,7 @@
 
 A node is one file, `elements/nodes/mm-<group>-<name>.js`, that defines one custom
 element. It works in the editor, in an exported page, and in any other page with a
-single script tag. This is a whole one:
+single script tag: its own, or that of `mm-graph.js`, which loads all that is in the page. This is a whole one:
 
 ```js
 import {MmImageElement} from '../lib/image.js';

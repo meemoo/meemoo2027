@@ -34,7 +34,12 @@ export interface WireDoc {
   from: End;
   to: End;
   color: string;
+  /** Place among all wires, and so among those of one port; see wires.ts. */
+  order: number;
 }
+
+/** A wire to put in: it gets its place among the others there. */
+export type NewWire = Omit<WireDoc, 'order'>;
 
 /**
  * A port of a node inside that a group has as its own. In a kind, those with the same name
@@ -90,7 +95,8 @@ export type Side = 'in' | 'out';
 export const isPlugged = (end: End): end is PortRef => 'node' in end;
 export const samePort = (end: End, ref: PortRef) =>
   isPlugged(end) && end.node === ref.node && end.port === ref.port;
-export const endOf = (wire: WireDoc, side: Side) => (side === 'in' ? wire.to : wire.from);
+export const endOf = (wire: Pick<WireDoc, 'from' | 'to'>, side: Side) =>
+  side === 'in' ? wire.to : wire.from;
 
 export const emptyDoc = (): Doc => ({
   info: {

@@ -1,4 +1,4 @@
-import {test, expect} from './harness.ts';
+import {test, expect, type Harness} from './harness.ts';
 
 test('attributes, defaults and equations reach a node [element-ports] [equation]', async ({h}) => {
   await h.mount('<mm-image-circle id="c" x="30" y="=10*2" fill="#ff0000"></mm-image-circle>');
@@ -65,4 +65,80 @@ test('keyboard shortcuts press a button, also after it leaves and returns [ui-bu
   await h.page.keyboard.press('Shift+G');
   await h.page.keyboard.press('g');
   expect(await h.sent('b.bang')).toEqual([true, true]);
+});
+
+/** Notes what arrives anywhere from now on, as "id.input value". */
+const listen = (h: Harness) =>
+  h.page.evaluate(() => {
+    const heard: string[] = ((window as any).heard = []);
+    const note = ({target, detail}: any) => heard.push(`${target.id}.${detail.name} ${detail.value}`);
+    document.addEventListener('mm-receive', note, {capture: true});
+  });
+const heard = (h: Harness): Promise<string[]> =>
+  h.page.evaluate(() => (window as any).heard.splice(0, Infinity));
+
+test('wires from one output hear it in the order of the markup, each to its end [wire-order]', async ({
+  h,
+}) => {
+  await h.mount(`
+    <mm-util-relay id="s"></mm-util-relay><mm-util-relay id="a"></mm-util-relay>
+    <mm-util-relay id="b"></mm-util-relay><mm-util-relay id="c"></mm-util-relay>
+    <mm-wire id="one" from="s" out="data" to="a" in="data"></mm-wire>
+    <mm-wire id="two" from="s" out="data" to="b" in="data"></mm-wire>
+    <mm-wire id="deep" from="a" out="data" to="c" in="data"></mm-wire>`);
+  await listen(h);
+  const send = () => h.run('s', (el) => el.receive('data', 1));
+  await send();
+  // What the first sets off is done before the second hears it
+  expect(await heard(h)).toEqual(['s.data 1', 'a.data 1', 'c.data 1', 'b.data 1']);
+
+  // One that connects again keeps its place
+  await h.run('one', (el) => el.setAttribute('disabled', ''));
+  await h.frames();
+  await h.run('one', (el) => el.removeAttribute('disabled'));
+  await h.frames();
+  await heard(h);
+  await send();
+  expect(await heard(h)).toEqual(['s.data 1', 'a.data 1', 'c.data 1', 'b.data 1']);
+
+  // And one that is moved in the markup has another
+  await h.run('one', (el) => el.parentNode.append(el));
+  await h.frames();
+  await heard(h);
+  await send();
+  expect(await heard(h)).toEqual(['s.data 1', 'b.data 1', 'a.data 1', 'c.data 1']);
+});
+
+test('at the start the last wire into an input has the last word, whatever loads last [wire-order]', async ({
+  h,
+}) => {
+  await h.mount(`
+    <mm-ui-hslider id="s" value="7"></mm-ui-hslider>
+    <mm-image-circle id="c"></mm-image-circle>
+    <mm-wire from="n" out="number" to="c" in="r"></mm-wire>
+    <mm-wire from="s" out="value" to="c" in="r"></mm-wire>`);
+  expect(await h.run('c', (el) => el.r)).toBe(7);
+  // Its module is there only now
+  await h.page.evaluate(async () => {
+    const number = document.createElement('mm-ui-number');
+    number.id = 'n';
+    number.setAttribute('value', '3');
+    document.getElementById('graph')!.append(number);
+    await import(/* @vite-ignore */ '/elements/nodes/mm-ui-number.js' as string);
+  });
+  await h.frames();
+  expect(await h.run('c', (el) => el.r)).toBe(7);
+  await h.run('n', (el) => (el.value = 5));
+  expect(await h.run('c', (el) => el.r)).toBe(5);
+});
+
+test('new layers lie in the order of the wires [wire-order] [image-layers]', async ({h}) => {
+  await h.mount(`
+    <mm-image-circle id="a"></mm-image-circle><mm-image-circle id="b"></mm-image-circle>
+    <mm-image-circle id="c"></mm-image-circle><mm-image-layers id="l"></mm-image-layers>
+    <mm-wire from="c" out="image" to="l" in="image"></mm-wire>
+    <mm-wire from="a" out="image" to="l" in="image"></mm-wire>
+    <mm-wire from="b" out="image" to="l" in="image"></mm-wire>`);
+  expect(await h.run('l', (el) => el.items.map((item: any) => item.name))).toEqual(['c', 'a', 'b']);
+  expect(await h.run('l', (el) => el.layers.map((item: any) => item.name))).toEqual(['c', 'a', 'b']);
 });

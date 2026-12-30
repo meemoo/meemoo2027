@@ -1,11 +1,12 @@
 import {defineConfig} from 'vite';
 import preact from '@preact/preset-vite';
+import {examplePages} from './scripts/examplePages.ts';
 
 export default defineConfig({
   // Relative URLs: works in a folder too. netlify.toml has them start at the root, as
   // addresses like /gist/… need
   base: './',
-  plugins: [preact()],
+  plugins: [preact(), examplePages()],
   // `cors`: a frame without an origin loads its scripts as if from another site
   server: {port: 8010, host: true, allowedHosts: true, cors: true},
   preview: {port: 8010, host: true, allowedHosts: true, cors: true},

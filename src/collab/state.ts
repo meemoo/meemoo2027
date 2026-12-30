@@ -3,7 +3,7 @@
 // the same keys; docs/embedding.md documents them.
 //
 //   "node:circle": {tag, x, y, w, h, lid?, order?, group?, attrs: {r: "60"}}
-//   "wire:wire-1": {from: {node, port} or {x, y}, to: …, color}
+//   "wire:wire-1": {from: {node, port} or {x, y}, to: …, color, order?}
 //   "group:group": {label, collapsed, lid?, style?, w?, h?, kind?, order?, group?, ports: []}
 //   "code:my-circle": "import …"
 //   "info:title": "…"
@@ -57,7 +57,7 @@ const number = (value: unknown, otherwise: number) =>
   typeof value === 'number' && Number.isFinite(value) ? value : otherwise;
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
-/** Without an order, as from an agent, a thing goes to the end of the list. */
+/** Without an order, as from an agent, a thing goes to the end of the list, and a wire behind the others. */
 const unordered = 1e6;
 
 function readEnd(value: any): End {
@@ -106,6 +106,7 @@ export function read(shared: Shared, before: Doc = emptyDoc()): Doc {
           from: readEnd(value.from),
           to: readEnd(value.to),
           color: text(value.color) ?? nextColor(next),
+          order: number(value.order, unordered),
         };
         next.wires.push(wire);
         break;

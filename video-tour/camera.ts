@@ -6,9 +6,10 @@ import {ffmpeg, here} from './stage.ts';
 /** Poses last this long, so every capture gets a new one. */
 export const pose = 500;
 
-export async function prepareCamera() {
+export async function prepareCamera(withClip = true) {
   await mkdir(`${here}out`, {recursive: true});
-  const clip = (await readdir(`${here}footage`)).find((name) => /\.(mp4|mov|webm|m4v)$/i.test(name));
+  const clip =
+    withClip && (await readdir(`${here}footage`)).find((name) => /\.(mp4|mov|webm|m4v)$/i.test(name));
   const mjpeg = [
     '-an',
     '-c:v',

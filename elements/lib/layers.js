@@ -1,5 +1,6 @@
 // Stacks of layers: what mm-image-layers, mm-image-mapper and mm-view-layers
 // share.
+import {isBefore} from './ports.js';
 import {coerce} from './types.js';
 import {MmImageElement, copyImage, createCanvas, drawCover, sizeOf} from './image.js';
 
@@ -164,10 +165,16 @@ export class MmLayerList extends MmImageElement {
     const byName = this.waiting.findIndex((entry) => source.from && entry.name === source.from);
     const [saved] = this.waiting.splice(Math.max(0, byName), 1);
     const top = Math.max(this.items.length + 10, ...this.items.map((other) => other.sort + 1));
+    // Images come in any order; a new layer goes under those of the wires after its own
+    const isAfter = ([other]) =>
+      source.localName === 'mm-wire' && other.localName === 'mm-wire' && isBefore(source, other);
+    const above = [...this.sources].filter(isAfter).map(([, other]) => other.sort);
+    const next = Math.min(...above);
+    const below = Math.max(next - 1, ...this.items.map((other) => other.sort).filter((sort) => sort < next));
     Object.assign(item, {
       name: this.freeName(source),
       visible: true,
-      sort: top,
+      sort: above.length ? (below + next) / 2 : top,
       ...this.placement(item.canvas),
       ...saved,
     });

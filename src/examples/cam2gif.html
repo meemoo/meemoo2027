@@ -1,3 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cam to gif</title>
+<meta name="description" content="A creature looks through your camera, remembers the frames, and prints them as a gif or a spritesheet.">
+<meta name="author" content="forresto">
+<link rel="canonical" href="https://meemoo.org/examples/cam2gif.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Meemoo">
+<meta property="og:url" content="https://meemoo.org/examples/cam2gif.html">
+<meta property="og:title" content="cam to gif">
+<meta property="og:description" content="A creature looks through your camera, remembers the frames, and prints them as a gif or a spritesheet.">
+<meta property="og:image" content="https://meemoo.org/examples/cam2gif.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cam to gif, an app made with Meemoo, in use">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://app.meemoo.org/img/meemoo-icon-48.png">
+<!--
+  Thanks for viewing source! This page is a Meemoo app: its style, nodes and wires are
+  right below, and the one script loads the elements it is made of. Turn the screw in
+  the page to open it in the editor.
+-->
+<script type="module" src="https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@2.0.0/elements/mm-graph.js"></script>
+</head>
+<body>
+
 <mm-graph layout="lid" data-title="cam to gif" data-description="A creature looks through your camera, remembers the frames, and prints them as a gif or a spritesheet." data-author="forresto" data-url="cam2gif">
   <style>
 /* One creature: its left tummy looks, its right one remembers, and its mouth prints.
@@ -456,8 +486,11 @@ figcaption a {
   <mm-camera id="camera" lid resolution="500x500" fps="12" show-onionskin="true" mirror="true" data-at="310,200" data-size="300,460"></mm-camera>
   <mm-animation id="film" lid fps="6" data-at="700,200" data-size="320,480"></mm-animation>
   <mm-animation-export id="export" lid data-at="1110,200" data-size="240,160"></mm-animation-export>
-  <mm-viewsource id="screw" lid data-at="62,480" data-size="60,50"></mm-viewsource>
+  <mm-viewsource editor="https://app.meemoo.org/view-source?url=https://meemoo.org/examples/cam2gif.html" id="screw" lid data-at="62,480" data-size="60,50"></mm-viewsource>
   <mm-wire from="add" out="bang" to="camera" in="send" color="#FF9292"></mm-wire>
   <mm-wire from="camera" out="image" to="film" in="push" color="#00C2EE"></mm-wire>
   <mm-wire from="film" out="animation" to="export" in="animation" color="#DCA761"></mm-wire>
 </mm-graph>
+
+</body>
+</html>
