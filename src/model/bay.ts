@@ -92,7 +92,8 @@ export const bayWires = (rows: BayRow[]): WireDoc[] =>
         color: color ?? wireColors[index % wireColors.length],
         from: side === 'in' ? own : end,
         to: side === 'in' ? end : own,
-        order,
+        // Before the wires inside: what comes from around the box is there first
+        order: order - 1e6,
       };
     })
   );
@@ -198,6 +199,16 @@ export function plugBay(doc: Doc, id: string, wire: NewWire, before?: WireDoc): 
     return doc;
   const rest = without.groups.find((item) => item.id === id)!;
   return setPorts(without, id, [...rest.ports, portNamed(freePortName(rest, port), port)]);
+}
+
+/** Moves a wire of a port of the box to the place of another one there. Only a kind has several. */
+export function placeInBay(doc: Doc, id: string, wire: WireDoc, other: WireDoc): Doc {
+  const group = doc.groups.find((item) => item.id === id);
+  const [a, b] = [plugOf(wire), plugOf(other)];
+  if (!group?.kind || !a || !b || a.side !== b.side || a.row !== b.row) return doc;
+  const from = group.ports.findIndex((port) => isIt(a, port));
+  const to = group.ports.findIndex((port) => isIt(b, port));
+  return setPorts(doc, id, group.ports.toSpliced(from, 1).toSpliced(to, 0, group.ports[from]));
 }
 
 /** Gives a port of the box another name. */

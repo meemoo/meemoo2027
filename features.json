@@ -1059,10 +1059,10 @@
       "area": "wires",
       "id": "wire-order",
       "title": "The order of wires",
-      "about": "Which wire of an output hears first, and which into an input has the last word. Kept by saving, undo and sharing.",
+      "about": "Which wire of an output hears first, and which into an input has the last word. Each has a place at the port: drag a plug past the others, or use the arrow keys. Kept by saving, undo and sharing.",
       "status": "done",
       "since": "1.0",
-      "code": ["src/model/wires.ts", "elements/mm-graph.js"]
+      "code": ["src/model/wires.ts", "elements/mm-graph.js", "src/view/Ports.tsx", "src/view/wiring.ts"]
     },
     {
       "area": "ports",

@@ -72,6 +72,8 @@ document (`src/model/wires.ts`). A port has the part of it that is about its own
 - **Into one input** wires don't wait for each other: what arrives last counts. The order decides
   when an app opens and every output that has a value tells it: the last wire has the last word. New
   layers of `mm-image-layers` lie in it too, the first at the bottom, until someone sorts them there.
+- **It shows as places at the port**: one row for each wire, in order from the top, so a port with several
+  is taller (`slots` in `geometry.ts`). A plug dragged past the others changes the order; further away it comes out.
 - **It doesn't depend on what loads or connects first.** `mm-graph.js` goes by the place in the page, so a wire
   that connects late or again is still in its place.
 - **It changes** when someone moves a wire, and when a wire is plugged in where others are: it goes behind them.

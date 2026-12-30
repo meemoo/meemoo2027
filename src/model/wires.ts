@@ -48,21 +48,22 @@ export function putWire(doc: Doc, wire: NewWire): Doc {
     return isPlugged(end) && !samePort(was, end);
   });
   const end = side && endOf(wire, side);
-  return end && isPlugged(end) ? placeWire(next, wire.id, side, Infinity) : next;
+  if (!end || !isPlugged(end)) return next;
+  return placeWire(next, wire.id, side, wiresAt(next.wires, side, end).at(-1)!.id);
 }
 
 /**
- * Moves a wire to an index among those at one of its ends. It goes no further than it must,
- * past the one that is there now: at its other end it may have a place too.
+ * Moves a wire to the place of another one at the same port. It goes no further than it
+ * must: at its other end it may have a place too.
  */
-export function placeWire(doc: Doc, id: string, side: Side, index: number): Doc {
+export function placeWire(doc: Doc, id: string, side: Side, other: string): Doc {
   const wire = doc.wires.find((item) => item.id === id);
   const end = wire && endOf(wire, side);
-  if (!wire || !isPlugged(end!)) return doc;
+  if (!end || !isPlugged(end)) return doc;
   const here = wiresAt(doc.wires, side, end);
   const from = here.indexOf(wire);
-  const to = Math.max(0, Math.min(here.length - 1, index));
-  if (from === to) return doc;
+  const to = here.findIndex((item) => item.id === other);
+  if (to < 0 || from === to) return doc;
   const all = inOrder(doc.wires).filter((item) => item !== wire);
   const at = all.indexOf(here[to]) + (to > from ? 1 : 0);
   const [before, after] = [all[at - 1]?.order, all[at]?.order];

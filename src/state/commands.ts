@@ -13,7 +13,7 @@ import {
   type Side,
   type WireDoc,
 } from '../model/doc.ts';
-import {isOfBay, nameRow, plugBay, unplugBay, type BayRow} from '../model/bay.ts';
+import {isOfBay, nameRow, placeInBay, plugBay, unplugBay, type BayRow} from '../model/bay.ts';
 import {
   addNode,
   makeGroup,
@@ -180,9 +180,13 @@ export const plug = (wire: NewWire) =>
       ? plugBay(current, within.peek()!, wire, before)
       : putWire(current, wire);
   });
-/** Moves a wire to another place among those at one of its ends. */
-export const placeWireAt = (id: string, side: Side, index: number) =>
-  edit((current) => placeWire(current, id, side, index));
+/** Moves a wire to the place of another one at the same port. */
+export function moveWire(current: Doc, id: string, side: Side, other: string): Doc {
+  const [wire, there] = [id, other].map((one) => allWires.peek().find((item) => item.id === one));
+  return wire && there && isOfBay(wire) && isOfBay(there)
+    ? placeInBay(current, within.peek()!, wire, there)
+    : placeWire(current, id, side, other);
+}
 export const removeSelected = () => removeItems(selection.peek());
 
 export function groupSelected() {

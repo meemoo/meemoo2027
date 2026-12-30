@@ -100,7 +100,7 @@
   }
 
   .port {
-    padding: 0 10px;
+    padding-inline: 10px;
     gap: 6px;
   }
   .hole {
