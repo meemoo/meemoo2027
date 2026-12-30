@@ -12,7 +12,8 @@ export default defineConfig({
   outputDir: `test-results/${port}`,
   fullyParallel: true,
   workers: 4,
-  reporter: [['list']],
+  // On GitHub, what fails is also said on the page of the run
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
   use: {
     baseURL: `http://localhost:${port}/`,
     viewport,
