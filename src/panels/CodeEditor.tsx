@@ -16,6 +16,8 @@ interface Props {
 export function CodeEditor(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  /** While `value` goes in: that is no change of the person at the keyboard. */
+  const isFilling = useRef(false);
   const latest = useRef(props);
   latest.current = props;
   const {name, value, language, problem} = props;
@@ -27,7 +29,7 @@ export function CodeEditor(props: Props) {
       view.current = createEditor(host.current!, {
         text: latest.current.value,
         language,
-        onChange: (text) => latest.current.onChange(text),
+        onChange: (text) => isFilling.current || latest.current.onChange(text),
         onApply: () => latest.current.onApply(),
       });
     });
@@ -38,11 +40,17 @@ export function CodeEditor(props: Props) {
     };
   }, [name, language]);
 
-  // Changed from outside: undo, another person, the canvas
+  // Changed from outside: undo, another person, the canvas. Said back, it would become a draft, and
+  // with several changes in a row the old and the new would replace each other for ever
   useEffect(() => {
     const editor = view.current;
     if (!editor || editor.state.doc.toString() === value) return;
-    editor.dispatch({changes: {from: 0, to: editor.state.doc.length, insert: value}});
+    isFilling.current = true;
+    try {
+      editor.dispatch({changes: {from: 0, to: editor.state.doc.length, insert: value}});
+    } finally {
+      isFilling.current = false;
+    }
   }, [value]);
 
   useEffect(() => {

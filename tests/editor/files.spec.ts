@@ -255,6 +255,38 @@ test("the app's HTML follows the graph, and edits apply back [source]", async ({
   await expect.poll(() => codeText(page)).toMatch(/value="12"/);
 });
 
+test('the source keeps up while nodes glide, and is nobody\u2019s draft [source] [layout-once]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  await editor.load(wired);
+  const panel = await editor.openPanel('source');
+  await expect.poll(() => codeText(page)).toContain('<mm-wire');
+  const before = await codeText(page);
+  const at = await editor.place('circle');
+  await page.keyboard.press('l');
+  // A page that hangs answers nothing at all, so this doesn't wait for it
+  const answer = async () => {
+    await expect.poll(() => editor.place('circle')).not.toEqual(at);
+    await editor.settled('circle');
+    return 'it runs';
+  };
+  const hangs = new Promise((resolve) => setTimeout(resolve, 4000, 'it hangs'));
+  expect(await Promise.race([answer(), hangs])).toBe('it runs');
+  const {x, y} = await editor.place('circle');
+  expect(x !== at.x || y !== at.y).toBe(true);
+  await expect.poll(() => codeText(page)).not.toBe(before);
+  const apply = panel.getByRole('button', {name: 'apply changes'});
+  await expect(apply).toBeDisabled();
+  // What someone typed stays, whatever the canvas does
+  await writeCode(page, (text) => text.replace('data-title="Test"', 'data-title="Typed"'));
+  await editor.select('circle');
+  for (let i = 0; i < 20; i++) await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await editor.place('circle')).y).toBe(y + 20);
+  expect(await codeText(page)).toContain('data-title="Typed"');
+  await expect(apply).toBeEnabled();
+});
+
 test('addresses open examples, saved apps and new ones, and Back works [router]', async ({editor}) => {
   const {page} = editor;
   await page.addInitScript((html) => localStorage.setItem('meemoo.app.dots', html), wired);
