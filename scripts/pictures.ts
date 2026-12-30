@@ -46,15 +46,15 @@ async function play(page: Page) {
   await page.waitForTimeout(4000);
 }
 
-/** Some have work to do first, and say how far they are: until none has for a second. */
+/** Some have work to do first, and say how far they are: until that is over, or has long stood still. */
 const isReady = (page: Page) =>
   page.waitForFunction(
     () => {
-      const state = window as {quietSince?: number};
-      const isBusy = [...document.querySelectorAll('.mm-info')].some((info) => /\d%/.test(info.textContent!));
-      if (isBusy) state.quietSince = undefined;
-      else state.quietSince ??= Date.now();
-      return !isBusy && Date.now() - state.quietSince! > 1000;
+      const state = window as {said?: string; since?: number};
+      const infos = [...document.querySelectorAll('.mm-info')].map((info) => info.textContent!);
+      const said = infos.filter((text) => /\d%/.test(text)).join();
+      if (said !== state.said) Object.assign(state, {said, since: Date.now()});
+      return Date.now() - state.since! > (said ? 8000 : 1000);
     },
     null,
     {timeout: 300_000}
