@@ -114,3 +114,6 @@ export function deliver(element, port, value, wire) {
   element[port.name] = value;
   return undefined;
 }
+
+/** The order of wires is that of the markup. */
+export const isBefore = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
