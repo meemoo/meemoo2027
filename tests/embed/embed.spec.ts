@@ -491,7 +491,13 @@ test('in someone’s page the camera is asked for there, whatever the app does [
   page,
 }) => {
   const film = `navigator.mediaDevices.getUserMedia({video: true}).then(() => (window.filmed = 'yes'), (e) => (window.filmed = e.name));`;
-  const around = `const f = document.createElement('iframe'); document.body.append(f); f.contentWindow.navigator.mediaDevices.getUserMedia({video: true}).then(() => (window.around = 'yes'), (e) => (window.around = e.name));`;
+  // On a busy machine Chrome may not have found its camera yet, and says so before it says no: ask again
+  const around = `const f = document.createElement('iframe'); document.body.append(f);
+    const ask = () => f.contentWindow.navigator.mediaDevices.getUserMedia({video: true}).then(
+      () => (window.around = 'yes'),
+      (e) => ((window.around = e.name), e.name === 'NotFoundError' && setTimeout(ask, 200))
+    );
+    ask();`;
   const {frames} = await openFor(page, ['ada'], evil(film + around));
   await expect.poll(() => frames[0].evaluate(() => (window as any).filmed)).toBe('NotAllowedError');
   await expect.poll(() => frames[0].evaluate(() => (window as any).around)).toBe('NotAllowedError');
