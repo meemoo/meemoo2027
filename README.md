@@ -30,8 +30,8 @@ Node 22 or newer.
 ```sh
 npm install
 npm run dev       # http://localhost:8010
-npm run check     # formatting, types, node rules, feature catalog
-npm test          # Playwright; first time: npx playwright install chromium
+npm run check     # formatting, types, node rules, borders between folders, feature catalog
+npm test          # Playwright; first time: npx playwright install
 npm run build     # dist/, a static site
 npm run pictures  # finishes the examples, after one is new or changed: their page and picture
 npm run pages -- ../www  # the examples as pages, for meemoo.org: writes ../www/examples/

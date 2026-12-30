@@ -10,6 +10,7 @@ import {inList, raise, selection, stack, via} from '../state/view.ts';
 import {classes, stop} from '../util.ts';
 import {Grip} from './Grip.tsx';
 import {OnLid} from './Lid.tsx';
+import {NameField} from './NameField.tsx';
 import {PortRows} from './Ports.tsx';
 import {goInto} from './camera.ts';
 import {boxes, groupFrames, lidSize} from './geometry.ts';
@@ -39,7 +40,7 @@ export function GroupFrames() {
           >
             <header class="group-title" onPointerDown={(event) => pressItem(event, id, true)}>
               {inList.value && <Grip id={id} name={group.label || 'group'} />}
-              <input
+              <NameField
                 class="group-label plain"
                 aria-label="group name"
                 value={group.label}
@@ -48,11 +49,7 @@ export function GroupFrames() {
                 onPointerDown={(event) =>
                   document.activeElement === event.currentTarget && event.stopPropagation()
                 }
-                onKeyDown={(event) => {
-                  event.stopPropagation();
-                  if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
-                }}
-                onChange={(event) => setGroupLabel(id, event.currentTarget.value)}
+                save={(text) => setGroupLabel(id, text)}
               />
               <MakeKind id={id} label={group.label} />
               <GoIn id={id} label={group.label} />

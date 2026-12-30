@@ -1,6 +1,7 @@
 // Named boxes: a group becomes an element, <my-camera>, that is used more than
 // once. Also run in Firefox and WebKit.
 import type {Page} from '@playwright/test';
+import {drawnCamera} from './drawnCamera.ts';
 import {app, codeText, Editor, expect, node, test, wire} from './editor.ts';
 
 const css = '@scope {\n:scope { background: rgb(2, 2, 2); }\nmm-ui-button button { color: rgb(3, 3, 3); }\n}';
@@ -19,23 +20,6 @@ const group = `<mm-graph layout="lid" data-title="Test">
   <mm-wire from="source" out="image" to="film" in="push"></mm-wire>
 </mm-graph>`;
 
-const fakeCamera = (page: Page) =>
-  page.addInitScript(() => {
-    const state = ((window as any).camera = {started: 0});
-    const devices = {
-      async getUserMedia() {
-        state.started++;
-        const canvas = document.createElement('canvas');
-        [canvas.width, canvas.height] = [80, 60];
-        const context = canvas.getContext('2d')!;
-        setInterval(() => context.fillRect(0, 0, 80, 60), 30);
-        return canvas.captureStream(30);
-      },
-      enumerateDevices: async () => [],
-    };
-    Object.defineProperty(navigator, 'mediaDevices', {value: devices, configurable: true});
-  });
-
 const button = (editor: Editor, name: string) => editor.page.getByRole('button', {name, exact: true});
 const steps = (editor: Editor) =>
   editor.page.getByRole('navigation', {name: 'boxes around this one'}).getByRole('button');
@@ -43,7 +27,7 @@ const steps = (editor: Editor) =>
 /** The app above, with the camera made an element, and a second one. */
 async function twoCameras(editor: Editor) {
   const {page} = editor;
-  await fakeCamera(page);
+  await drawnCamera(page);
   await editor.load(group);
   await expect.poll(() => editor.statuses()).toEqual(Array(4).fill('connected'));
   await button(editor, 'make an element of camera').click();
@@ -181,7 +165,7 @@ test('in the file it is an element, and the saved page runs it [box-kind] [expor
   expect(html).toMatch(/<my-camera id="[\w-]+" lid width="24"/);
 
   const alone = await browser.newPage();
-  await fakeCamera(alone);
+  await drawnCamera(alone);
   await alone.setContent(html);
   // An init script needs a page that was gone to
   await alone.route('http://saved.example/', (route) =>
@@ -278,7 +262,7 @@ test('a box is saved as a module, for any page [box-module]', async ({editor, br
   const alone = await browser.newPage();
   const errors: string[] = [];
   alone.on('pageerror', (error) => errors.push(error.message));
-  await fakeCamera(alone);
+  await drawnCamera(alone);
   await alone.route('http://elsewhere.example/**', (route) =>
     route.request().url().endsWith('.js')
       ? route.fulfill({contentType: 'text/javascript', body: file.data.toString()})

@@ -23,7 +23,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "check": "prettier --check . --log-level warn && tsc && node scripts/check-elements.ts && node scripts/features.ts --check && node scripts/pictures.ts --check",
+    "check": "prettier --check . --log-level warn && tsc && node scripts/check-elements.ts && node scripts/check-borders.ts && node scripts/features.ts --check && node scripts/pictures.ts --check",
     "features": "node scripts/features.ts",
     "version": "node scripts/pictures.ts && git add src/examples",
     "pages": "node scripts/pictures.ts --check && node scripts/examplePages.ts",

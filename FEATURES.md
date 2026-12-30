@@ -260,11 +260,11 @@ Nesting nodes; the subgraphs of 2012.
 | ✅ | Change all of a kind<br>`box-kind-edit` *(new)* | Go into one of them and change its wiring: the others follow, and nothing in them restarts. | [boxes.ts](src/runtime/boxes.ts) [KindInside.tsx](src/view/KindInside.tsx) | [camera.spec.ts](tests/editor/camera.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [order.spec.ts](tests/editor/order.spec.ts) |
 | ✅ | Save a box as a module<br>`box-module` *(new)* | my-camera.js makes &lt;my-camera> an element in any page. | [standalone.ts](src/export/standalone.ts) [download.ts](src/export/download.ts) | [kinds.spec.ts](tests/editor/kinds.spec.ts) |
 | ✅ | Boxes of the library<br>`box-library` *(new)* | The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed. | [scene.ts](src/state/scene.ts) [commands.ts](src/state/commands.ts) [mm-camera.js](elements/nodes/mm-camera.js) | [animation.spec.ts](tests/editor/animation.spec.ts) [bay.spec.ts](tests/editor/bay.spec.ts) [camera.spec.ts](tests/editor/camera.spec.ts) |
-| ✅ | The patch bay of a box<br>`box-ports` *(new)* | Inside a box its ports are rows, the ins at the left and the outs at the right, wired like any other. A wire to it makes a port, one port may go to several nodes, and its name is edited there. | [bay.ts](src/model/bay.ts) [PatchBay.tsx](src/view/PatchBay.tsx) [geometry.ts](src/view/geometry.ts) | [bay.spec.ts](tests/editor/bay.spec.ts) |
+| ✅ | The patch bay of a box<br>`box-ports` *(new)* | Inside a box its ports are rows, the ins at the left and the outs at the right, wired like any other. A wire to it makes a port, one port may go to several nodes, and its name is edited there. | [bay.ts](src/model/bay.ts) [PatchBay.tsx](src/view/PatchBay.tsx) [geometry.ts](src/view/geometry.ts) | [bay.spec.ts](tests/editor/bay.spec.ts) [values.spec.ts](tests/editor/values.spec.ts) |
 | ✅ | Group and ungroup<br>`group-make` *(new)* | Nested too. Replaces building subgraphs by hand. | [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) [keys.ts](src/keys.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Collapse a group<br>`group-collapse` | A box with the ports that matter; the nodes keep running. | [Groups.tsx](src/view/Groups.tsx) [geometry.ts](src/view/geometry.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) |
 | ✅ | Publish a port<br>`group-publish` | Give a group a port without a wire from outside, by wiring it to the patch bay inside: the input and output nodes of 2012. | [bay.ts](src/model/bay.ts) [PatchBay.tsx](src/view/PatchBay.tsx) | [bay.spec.ts](tests/editor/bay.spec.ts) |
-| ✅ | Name a group<br>`group-label` | Edited on the frame of the open group. | [Groups.tsx](src/view/Groups.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
+| ✅ | Name a group<br>`group-label` | Edited on the frame of the open group. | [Groups.tsx](src/view/Groups.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) [values.spec.ts](tests/editor/values.spec.ts) |
 | ✅ | Subgraphs of 2012<br>`group-import` | They become collapsed groups. A wire into a subgraph’s "label" input is not carried over. | [json.ts](src/model/json.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 | ➖ | View subgraph / back to parent<br>`subgraph-navigation` | Dropped: groups open in place, so there is one canvas. The subgraph, input and output library nodes are replaced by grouping and published ports. |  |  |
 
@@ -274,7 +274,7 @@ Arranging the graph automatically.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Tidy<br>`layout-once` *(new)* | ELK layout with real port positions, as one undoable step (L). | [tidy.ts](src/layout/tidy.ts) [elk.ts](src/layout/elk.ts) | [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Tidy<br>`layout-once` *(new)* | ELK layout with real port positions, as one undoable step (L). | [tidy.ts](src/layout/tidy.ts) [elk.ts](src/layout/elk.ts) | [files.spec.ts](tests/editor/files.spec.ts) [groups.spec.ts](tests/editor/groups.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Keep tidy<br>`layout-continuous` *(new)* | Lays the canvas out again after every change of structure. | [tidy.ts](src/layout/tidy.ts) [ViewPanel.tsx](src/panels/ViewPanel.tsx) | [groups.spec.ts](tests/editor/groups.spec.ts) |
 
 ## List
@@ -311,7 +311,7 @@ Adding, moving, selecting and undoing.
 | ✅ | Copy, cut, paste, duplicate<br>`clipboard` | As HTML, so parts paste into other apps and text editors. | [commands.ts](src/state/commands.ts) [parts.ts](src/model/parts.ts) [keys.ts](src/keys.ts) | [code.spec.ts](tests/editor/code.spec.ts) [kinds.spec.ts](tests/editor/kinds.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | View a node’s source<br>`node-view-source` | The ⚙ button of a node opens its code beside it. | [TitleBar.tsx](src/view/TitleBar.tsx) [SourcePanel.tsx](src/panels/SourcePanel.tsx) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ✅ | Write nodes in the app<br>`node-code` *(new)* | Edit a built-in node to make your own version, or start a new one. Imports existing elements and https modules; saved in the app. | [sources.ts](src/model/sources.ts) [own.ts](src/runtime/own.ts) [SourcePanel.tsx](src/panels/SourcePanel.tsx) [link.ts](src/export/link.ts) | [code.spec.ts](tests/editor/code.spec.ts) [lid.spec.ts](tests/editor/lid.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) [embed.spec.ts](tests/embed/embed.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
-| ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) |
+| ✅ | Rename node ids<br>`node-rename` *(new)* | Ids are what wires and the exported HTML show. | [TitleBar.tsx](src/view/TitleBar.tsx) [commands.ts](src/state/commands.ts) [edits.ts](src/model/edits.ts) | [nodes.spec.ts](tests/editor/nodes.spec.ts) [values.spec.ts](tests/editor/values.spec.ts) |
 | ✅ | Show/hide node buttons<br>`node-controls-toggle` | The ‹ button in the title bar, as in 2012. | [TitleBar.tsx](src/view/TitleBar.tsx) | untested: every test that removes a node or saves its image goes through it |
 
 ## Apps
@@ -321,7 +321,7 @@ Saving, opening and sharing.
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
 | ✅ | Save in the browser<br>`save-local` | Save, copy, list and delete; apps saved by 2012 are listed. | [apps.ts](src/storage/apps.ts) [savedApps.ts](src/shell/savedApps.ts) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
-| ✅ | Name, title, description<br>`app-info` | Edited in the app panel. | [appParts.tsx](src/panels/appParts.tsx) [commands.ts](src/state/commands.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
+| ✅ | Name, title, description<br>`app-info` | Edited in the app panel. | [appParts.tsx](src/panels/appParts.tsx) [commands.ts](src/state/commands.ts) | [files.spec.ts](tests/editor/files.spec.ts) [values.spec.ts](tests/editor/values.spec.ts) |
 | ✅ | Insert a saved app<br>`insert-app` | As a collapsed group: the "sub" link of 2012. | [AppPanel.tsx](src/panels/AppPanel.tsx) [parts.ts](src/model/parts.ts) | [files.spec.ts](tests/editor/files.spec.ts) |
 | ✅ | Source panel<br>`source` | The app’s HTML and the code of its nodes, in CodeMirror; edits apply back. | [SourcePanel.tsx](src/panels/SourcePanel.tsx) [CodeEditor.tsx](src/panels/CodeEditor.tsx) [codemirror.ts](src/panels/codemirror.ts) | [files.spec.ts](tests/editor/files.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) |
 | ✅ | Example apps<br>`examples` | All six live examples of 2012, and new ones. | [index.ts](src/examples/index.ts) [2012](src/examples/2012) | [animation.spec.ts](tests/editor/animation.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) |
@@ -368,9 +368,9 @@ What must be true before people rely on it.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| 🟡 | Usable on a phone<br>`mobile` *(new)* | The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [list.spec.ts](tests/editor/list.spec.ts) [look.spec.ts](tests/editor/look.spec.ts) |
+| 🟡 | Usable on a phone<br>`mobile` *(new)* | The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [list.spec.ts](tests/editor/list.spec.ts) [look.spec.ts](tests/editor/look.spec.ts) [states.spec.ts](tests/editor/states.spec.ts) |
 | ⬜ | Firefox and Safari<br>`browsers` *(new)* | Tests run in desktop Chromium only. | [playwright.config.ts](playwright.config.ts) |  |
-| ⬜ | Accessibility pass<br>`accessibility` *(new)* | Ports and buttons are labeled, but wiring needs a pointer. | [Ports.tsx](src/view/Ports.tsx) [Wires.tsx](src/view/Wires.tsx) |  |
+| ⬜ | Accessibility pass<br>`accessibility` *(new)* | Ports and buttons are labeled, but wiring needs a pointer. | [Ports.tsx](src/view/Ports.tsx) [Wires.tsx](src/view/Wires.tsx) | [states.spec.ts](tests/editor/states.spec.ts) |
 | 🟡 | Publish the new app<br>`deployment` *(new)* | Netlify builds dist/ and serves it at app.meemoo.org and run.meemoo.org. The app of before is at 2012.meemoo.org. | [netlify.toml](netlify.toml) [index.html](index.html) | [folder.spec.ts](tests/editor/folder.spec.ts) |
 
 ## Together

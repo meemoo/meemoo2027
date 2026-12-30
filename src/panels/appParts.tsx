@@ -4,6 +4,7 @@ import {setInfo} from '../state/commands.ts';
 import {doc} from '../state/document.ts';
 import {openFromDisk} from '../storage/apps.ts';
 import {classes} from '../util.ts';
+import {NameField} from '../view/NameField.tsx';
 
 export const OpenFile = () => (
   <label class="button icon-folder-open" title="open a saved page or old .json">
@@ -34,18 +35,13 @@ export function InfoField({
   transform?: (text: string) => string;
 }) {
   return (
-    <input
-      type="text"
+    <NameField
       class={classes('info-field plain', big && 'big')}
       aria-label={label}
       title={`${label}, click to edit`}
       placeholder={placeholder ?? label}
       value={doc.value.info[name]}
-      onChange={(event) =>
-        setInfo({
-          [name]: (event.currentTarget.value = transform(event.currentTarget.value)),
-        })
-      }
+      save={(text) => setInfo({[name]: transform(text)})}
     />
   );
 }

@@ -1,7 +1,7 @@
 import {signal} from '@preact/signals';
 import {theme, type Metrics} from '../../themes/index.ts';
 import {bayOf} from '../model/bay.ts';
-import {isPlugged, localId, type End, type Spot, type WireDoc} from '../model/doc.ts';
+import {isPlugged, localId, otherSide, type End, type Spot, type WireDoc} from '../model/doc.ts';
 import {removeItems} from '../state/commands.ts';
 import {bay, inList, raise, select, selection} from '../state/view.ts';
 import {classes} from '../util.ts';
@@ -95,7 +95,7 @@ export function WirePreview() {
     ? drag.side === 'in'
       ? view.from
       : view.to
-    : anchorOf(drag.fixed, drag.side === 'in' ? 'out' : 'in');
+    : anchorOf(drag.fixed, otherSide(drag.side));
   if (!fixed) return null;
   const at = drag.target ? (anchorOf(drag.target, drag.side) ?? drag.at) : drag.at;
   const [from, to] = drag.side === 'in' ? [fixed, at] : [at, fixed];
