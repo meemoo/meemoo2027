@@ -155,6 +155,33 @@ test('typed code that waits makes leaving the page around the editor ask [embed]
   expect(asked).toEqual(['beforeunload']);
 });
 
+test('who opens another app leaves what they typed, and the others keep theirs [embed] [collab] [source-drafts]', async ({
+  page,
+}) => {
+  const {frames} = await openFor(page, ['ada', 'bob'], start);
+  const waits = (frame: Frame) => frame.getByRole('img', {name: 'typed, not applied'});
+  for (const frame of frames) {
+    await frame.getByRole('button', {name: 'source', exact: true}).click();
+    await frame.getByLabel('file', {exact: true}).selectOption('style.css');
+    await frame.locator('.cm-content').click();
+    await page.keyboard.type('a');
+    await expect(waits(frame)).toBeVisible();
+  }
+  const [ada, bob] = frames;
+  await ada.getByRole('button', {name: 'app', exact: true}).click();
+  let asked = 0;
+  page.on('dialog', (dialog) => (asked++ ? dialog.accept() : dialog.dismiss()));
+  await ada.getByRole('link', {name: 'lissajous'}).click();
+  await expect.poll(() => asked).toBe(1);
+  await expect(waits(ada)).toBeVisible();
+  await ada.getByRole('link', {name: 'hello'}).click();
+  await expect(bob.locator('mm-ui-hslider#size')).toHaveCount(1);
+  await expect(waits(ada)).toHaveCount(0);
+  await expect(nodeOf(bob, 'dot')).toHaveCount(0);
+  await expect(waits(bob)).toBeVisible();
+  await expect(bob.locator('.cm-content')).toHaveText('a');
+});
+
 test('tidy, themes, examples and a note to someone outside [embed] [embed-note]', async ({page}) => {
   const {frames, errors} = await openFor(page, ['ada', 'bob'], {});
   const [ada, bob] = frames;

@@ -155,6 +155,8 @@ applied or reverted: not in the document, and never run. With it is the text it 
   canvas changed meanwhile stays. Where both changed the same thing, what was typed counts; undo has the other.
 - **A built-in node** has a draft for each node it was opened from, for only that one becomes one's own.
 - **What it is about may be gone**, by undo or by someone else: the draft stays.
+- **Saving** leaves drafts out: the dot at “save local” stays, as there is more.
+- **Opening another app** drops them, for whoever opens it; the others keep theirs.
 - **Leaving asks**: a draft counts as `unsaved` for the shell, whose words the question has.
 
 ## Together

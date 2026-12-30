@@ -33,7 +33,7 @@ import {merge, pick} from '../model/parts.ts';
 import {placeWire, putWire} from '../model/wires.ts';
 import {lidSize} from '../view/geometry.ts';
 import {doc, edit, isRefused, replaceDoc, shared} from './document.ts';
-import {followName} from './drafts.ts';
+import {drafts, followName} from './drafts.ts';
 import {elementOf} from '../runtime/elements.ts';
 import {builtInBox, groupById, lookingInto, nodeById} from './scene.ts';
 import {
@@ -55,6 +55,9 @@ import {
 /** Opens an app. `arrange` lays it out first: nodes of 2012 were smaller. */
 export function load(next: Doc, arrange = false) {
   batch(() => {
+    // Whoever opens another app has agreed to leave this one, and what they typed for it
+    drafts.value = {};
+    openFile.value = {tag: null};
     // With others it is a step like any other, so that anyone can take it back
     if (shared.peek()) edit(() => next, '', true);
     else {
@@ -62,7 +65,6 @@ export function load(next: Doc, arrange = false) {
       enter(null);
       select([]);
       closeFloating();
-      openFile.value = {tag: null};
       session.value++;
     }
     opened.value = {arrange};

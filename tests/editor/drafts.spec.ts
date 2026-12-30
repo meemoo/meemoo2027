@@ -37,6 +37,10 @@ test('typed code waits in each file, a dot says where, and none of it runs [sour
   await begin(page, '', '<!-- mine -->');
   await editor.closePanel();
   await expect(dot(page)).toBeVisible();
+  // Saved without them, there is still more
+  await expect((await editor.openPanel('app')).getByRole('button', {name: 'save local'})).toHaveText(
+    'save local •'
+  );
   await editor.openPanel('view');
   await editor.openPanel('source');
   await expect(file(page).locator('option', {hasText: '•'})).toHaveCount(4);
@@ -128,14 +132,44 @@ test('HTML that waited goes in beside what the canvas changed, in one undoable s
   expect(await codeText(page)).toMatch(/<mm-util-relay/);
   expect(await codeText(page)).toMatch(/id="other" data-at/);
 
-  await writeCode(page, (text) => text.replace('max="77"', 'max="50"'));
+  // Both change a value, a wire, the nodes and their order: what was typed counts, and undo has the rest
+  await writeCode(page, (text) =>
+    text
+      .replace('max="77"', 'max="50"')
+      .replace(/ *<mm-wire .*\n/, '')
+      .replace(/ *<mm-util-relay.*\n/, '')
+      .replace(
+        /(?= *<mm-image-circle id="circle")/,
+        '<mm-ui-number id="typed" data-at="0,300"></mm-ui-number>\n'
+      )
+  );
+  // fill() selects before it focuses: a field that has yet to show the new value would lose that
+  await expect(editor.value('hslider', 'max')).toHaveValue('77');
   await editor.value('hslider', 'max').fill('88');
   await page.keyboard.press('Enter');
+  await editor.dragWire(['hslider', 'out', 'value'], ['circle', 'in', 'x']);
+  await editor.select('other');
+  await page.keyboard.press('Delete');
+  await editor.addNode('count', 600, 650);
+  await expect(editor.box('count')).toBeVisible();
+  const canvas = async () => {
+    await editor.closePanel();
+    const {data} = await editor.download(async () => {
+      await (await editor.openPanel('app')).getByRole('button', {name: 'save as HTML'}).click();
+    });
+    await editor.openPanel('source');
+    return String(data).match(/<mm-graph[\s\S]*<\/mm-graph>/)![0];
+  };
+  const had = await canvas();
+  expect(had).toMatch(/max="88"[\s\S]*in="x"/);
   await button(page, 'apply changes').click();
   await expect(editor.value('hslider', 'max')).toHaveValue('50');
-  await editor.select('other');
+  await expect(editor.box('typed')).toBeVisible();
+  await expect(editor.box('relay')).toHaveCount(0);
+  await editor.select('circle');
   await page.keyboard.press('Control+z');
-  await expect(editor.value('hslider', 'max')).toHaveValue('88');
+  await expect(editor.box('typed')).toHaveCount(0);
+  expect(await canvas()).toBe(had);
 });
 
 test('wires and nodes made on both sides are all there, in order [source-drafts] [source]', async ({
@@ -196,6 +230,14 @@ test('leaving asks while typed code waits, and no more after [source-drafts] [un
   await editor.openPanel('source');
   await code(page).toContain('color: red');
   await button(page, 'revert').click();
+  await expect.poll(leaves).toBe(false);
+  // After a yes, nothing of it is in the next app
+  await begin(page, 'style.css', 'body { color: red }');
+  page.removeAllListeners('dialog');
+  page.on('dialog', (dialog) => dialog.accept());
+  await (await editor.openPanel('app')).getByRole('button', {name: 'new'}).click();
+  await expect(editor.nodes()).toHaveCount(0);
+  await expect(dot(page)).toHaveCount(0);
   await expect.poll(leaves).toBe(false);
 });
 

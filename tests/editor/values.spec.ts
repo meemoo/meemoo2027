@@ -1,6 +1,6 @@
 // Whatever code or a wire can put in an input, a person can edit there without losing any of it.
 import type {Locator} from '@playwright/test';
-import {app, expect, node, test} from './editor.ts';
+import {app, expect, node, pair, test} from './editor.ts';
 
 test('a menu with labels, filled by a wire, survives an edit by hand [port-edit]', async ({editor}) => {
   const {page} = editor;
@@ -90,4 +90,22 @@ test('a name being typed is kept by Enter and by going elsewhere, and given up b
   await page.getByRole('button', {name: 'go into left', exact: true}).click();
   const port = page.locator('.bay-in input.label').first();
   await tries(async () => port, 'r');
+});
+
+test('Tab selects a value, also where it shows another text than it has [port-edit]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(app(...pair));
+  for (const text of ['=x*2', '0.123456']) {
+    const x = editor.value('circle', 'x');
+    await x.fill(text);
+    await page.keyboard.press('Enter');
+    await expect(x).not.toHaveValue(text);
+    await editor.hole('circle', 'in', 'x').focus();
+    await page.keyboard.press('Tab');
+    await expect(x).toHaveValue(text);
+    await page.keyboard.type('5');
+    await expect(x).toHaveValue('5');
+    await page.keyboard.press('Enter');
+    await expect(x).toHaveValue('5');
+  }
 });

@@ -38,9 +38,13 @@ export function TextField({node, port}: ValueProps) {
   /** The text as it was when editing began; a wire may bring other values meanwhile. */
   const began = useRef('');
   const begin = (input: Field) => {
+    // Tab selects all there is. Other text in its place, such as an equation, would undo that
+    const isAll =
+      input.value !== '' && input.selectionStart === 0 && input.selectionEnd === input.value.length;
     input.value = saved ?? editableValue(port.type, live.peek());
     began.current = input.value; // as the field has it: only a person's change is one
     if (broken !== null) input.value = broken;
+    if (isAll) input.select();
     if (long) grow(input);
   };
   const finish = (input: Field) => {

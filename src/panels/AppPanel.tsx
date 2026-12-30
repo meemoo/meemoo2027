@@ -2,6 +2,7 @@ import {downloadApp} from '../export/download.ts';
 import {appPrefix} from '../origins.ts';
 import {ask, shellAddress} from '../shell.ts';
 import {doc, isDirty} from '../state/document.ts';
+import {hasDrafts} from '../state/drafts.ts';
 import {say} from '../state/view.ts';
 import {newApp, publishApp, saveApp, toKey} from '../storage/apps.ts';
 import {InfoField, OpenFile} from './appParts.tsx';
@@ -28,7 +29,7 @@ export function AppPanel() {
           save as HTML
         </button>
         <button type="button" class="icon-install" title="keep in this browser" onClick={() => saveApp()}>
-          save local{isDirty.value ? ' •' : ''}
+          save local{isDirty.value || hasDrafts.value ? ' •' : ''}
         </button>
         <button
           type="button"
