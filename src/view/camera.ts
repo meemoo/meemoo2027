@@ -6,8 +6,7 @@ import {
   hidden,
   inList,
   mode,
-  popover,
-  quickAdd,
+  closeFloating,
   selection,
   setMode,
   viewport,
@@ -90,8 +89,7 @@ let onCanvas: Viewport | null = null;
 export function showAs(next: Mode) {
   if (next === mode.peek()) return;
   batch(() => {
-    popover.value = null;
-    quickAdd.value = null;
+    closeFloating();
     if (next === 'list') onCanvas = viewport.peek();
     setMode(next);
     viewport.value = {x: 0, y: 0, zoom: 1};

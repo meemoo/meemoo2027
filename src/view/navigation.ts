@@ -2,7 +2,7 @@
 import {signal} from '@preact/signals';
 import {useEffect} from 'preact/hooks';
 import type {RefObject} from 'preact';
-import {inList, lidOn, popover, quickAdd, select, viewport, selection} from '../state/view.ts';
+import {inList, lidOn, closeFloating, select, viewport, selection} from '../state/view.ts';
 import {toCanvas, zoomAt} from './camera.ts';
 import {overlaps, type Rect, boxes} from './geometry.ts';
 import {startDrag, tap} from './gestures.ts';
@@ -29,8 +29,7 @@ window.addEventListener('keyup', (event) => {
 
 /** Pressing on the empty canvas. */
 export function pressCanvas(event: PointerEvent) {
-  popover.value = null;
-  quickAdd.value = null;
+  closeFloating();
   (document.activeElement as HTMLElement)?.blur?.();
   if (inList.peek()) return tap(event, () => select([]));
   if (event.pointerType === 'touch') {
