@@ -1,4 +1,4 @@
-// The address of the open app: /example/…, /local/…, /gist/… or /new. The server
+// The address of the open app: /example/…, /local/…, /gist/…, /view-source?url=… or /new. The server
 // answers all of them with index.html (netlify.toml). A build for any folder can't
 // count on that, and has them after a `#`.
 import {appPrefix} from '../origins.ts';
@@ -18,8 +18,21 @@ function modernize() {
   now.pathname += old;
   history.replaceState(null, '', now);
 }
+/** The address of a page, if the app in it is asked for. */
+function pageAsked(): string | null {
+  const {pathname, searchParams} = new URL(appPrefix ? location.hash.slice(1) : location.href, root);
+  return pathname === `${root.pathname}view-source` ? searchParams.get('url') : null;
+}
+/** An address stays readable in another one. */
+const viewSource = (url: string) =>
+  `view-source?url=${encodeURIComponent(url).replace(/%3A/g, ':').replace(/%2F/g, '/')}`;
 /** Without what the login page or a link may add. */
-export const here = () => location.origin + location.pathname + location.hash;
+export function here() {
+  const url = appPrefix ? null : pageAsked();
+  return url === null
+    ? location.origin + location.pathname + location.hash
+    : addressOf(viewSource(url)) + location.hash;
+}
 
 /** What is open; null until the first app, as an address without a name asks for one too. */
 let shown: string | null = null;
@@ -38,6 +51,8 @@ export function requested(): {kind: string; name: string} | null {
   if (here() === shown) return null;
   // A saved page opens "#page": that works at any editor, in a folder too
   if (location.hash === '#page') return {kind: 'page', name: ''};
+  const url = pageAsked();
+  if (url !== null) return {kind: 'view-source', name: url};
   const asked = appPrefix ? location.hash.slice(1) : location.pathname.slice(root.pathname.length);
   const [, kind = '', name = ''] = asked.match(/^(\w+)(?:\/(.*?))?\/?$/) ?? [];
   return {kind, name: safeDecode(name)};

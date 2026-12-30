@@ -17,11 +17,13 @@ import {readAs} from '../util.ts';
 export const mayReplace = () =>
   !doc.peek().nodes.length || window.confirm('Replace this app for everyone who has it open?');
 
-/** Opens a saved page or old JSON here; `parent` is the gist it is from. */
+/** Opens a saved page or old JSON here; `parent` is the gist or page it is from. */
 export function openApp(text: string, parent?: string) {
   // First: it is wanted most when the app doesn't open here
   oldAddress.value =
-    parent && isLegacy(text) ? `https://2012.meemoo.org/#gist/${parent.split('/').at(-1)}` : null;
+    parent?.startsWith('https://gist.github.com/') && isLegacy(text)
+      ? `https://2012.meemoo.org/#gist/${parent.split('/').at(-1)}`
+      : null;
   try {
     const next = openText(text);
     const {parents} = next.info;

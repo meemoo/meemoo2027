@@ -1444,6 +1444,15 @@
     },
     {
       "area": "apps",
+      "id": "view-source",
+      "title": "View source of any page",
+      "about": "/view-source?url=https://… opens the first app in that page, if its server lets other sites read it, as GitHub Pages does.",
+      "status": "done",
+      "since": "1.0",
+      "code": ["src/shell/fromUrl.ts", "src/shell/address.ts"]
+    },
+    {
+      "area": "apps",
       "id": "gist",
       "title": "Public apps on GitHub",
       "about": "Open, publish, update and list gists; GitHub login through auth.meemoo.org.",

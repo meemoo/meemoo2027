@@ -16,12 +16,15 @@ const baseURL = `http://localhost:${process.env.PORT || 8011}/`;
 /** Another origin than the login's, as for the real ones. */
 const runs = baseURL.replace('localhost', '127.0.0.1');
 
-/** What goes wrong in a page, but for what a machine without a graphics card says, and the dev server. */
+/** What goes wrong in a page. Not what a machine without a graphics card says, the dev server, or Firefox of what a click cut off. */
 function watch(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error' && !/WebGL|No 3D head|WebSocket|\[vite\]/.test(message.text()))
+    if (
+      message.type() === 'error' &&
+      !/WebGL|No 3D head|WebSocket|\[vite\]|NS_BINDING_ABORTED/.test(message.text())
+    )
       errors.push(message.text());
   });
   return errors;

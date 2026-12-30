@@ -305,6 +305,10 @@ app.meemoo.org         index.html, src/shell/   login, saved apps, address; neve
   more with that than with a link to an app. So the page starts only on an origin where apps
   run, or on none: both names serve the file, and beside the login it says no. It hears only
   the page around it, and never one that opened it.
+- **An app from any page**, `/view-source?url=…` (`src/shell/fromUrl.ts`): the shell fetches the page without
+  cookies, token or referrer, and passes the text on unread. It is as much a stranger's as an app in a gist,
+  and gets the same frame. The editor says which site it is from. Only its first `<mm-graph>` opens, so
+  what else the page has, and addresses relative to it, are left behind.
 - `src/model/allowed.ts` still filters handlers and forms from markup, for shared
   documents and for whoever reads the HTML.
 

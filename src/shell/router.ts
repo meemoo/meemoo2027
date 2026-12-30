@@ -3,6 +3,7 @@ import {isFirst, refuse, requested, settle} from './address.ts';
 import {mayReplace, openApp, openNew, openText, takeTurn} from './apps.ts';
 import {say} from './frame.ts';
 import {fromPage} from './fromPage.ts';
+import {openUrl} from './fromUrl.ts';
 import {openGist} from './github.ts';
 import {readApp} from './savedApps.ts';
 
@@ -38,6 +39,7 @@ export async function route() {
     if (text !== null) return openApp({text}, {kind: 'local', key: name});
   }
   if (kind === 'gist') return openGist(name, true);
+  if (kind === 'view-source') return openUrl(name);
   if (kind === 'page') {
     const text = await fromPage();
     if (!isLast()) return;
