@@ -15,8 +15,8 @@ import {
 } from '../model/doc.ts';
 import {bayOf, newPort} from '../model/bay.ts';
 import {baseType, findPort, fits, isNumeric, portsSignal} from '../runtime/elements.ts';
-import {plug} from '../state/commands.ts';
-import {doc} from '../state/document.ts';
+import {moveWire, plug} from '../state/commands.ts';
+import {beginGesture, doc} from '../state/document.ts';
 import {inList, quickAdd, select, within} from '../state/view.ts';
 import {groupById} from '../state/scene.ts';
 import {isOverCanvas, scrollAtEdges, toCanvas} from './camera.ts';
@@ -131,7 +131,13 @@ function looseSpot(fixed: End, side: Side): Spot {
  * Takes one end of a wire in hand; the other stays at `fixed`. `side` is the
  * kind of port the moving end looks for. Without a `wire`, a new one is made.
  */
-export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: WireDoc | null): Drag {
+export function dragWire(
+  start: PointerEvent,
+  side: Side,
+  fixed: End,
+  wire: WireDoc | null,
+  home?: Home
+): Drag {
   const other: Side = side === 'in' ? 'out' : 'in';
   const drag: WireDrag = {
     wire,
@@ -142,17 +148,17 @@ export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: Wire
     at: toCanvas(start),
     target: null,
   };
-  wireDrag.value = drag;
+  const sorting = home && sortAt(home);
+  if (!sorting) wireDrag.value = drag;
   return scrollAtEdges({
     move(event) {
-      const current = wireDrag.peek()!;
-      wireDrag.value = {
-        ...current,
-        at: toCanvas(event),
-        target: findTarget(event, current),
-      };
+      const at = toCanvas(event);
+      if (sorting?.move(at)) return void (wireDrag.value = null);
+      const current = {...(wireDrag.peek() ?? drag), at};
+      wireDrag.value = {...current, target: findTarget(event, current)};
     },
     end(event) {
+      if (!wireDrag.peek()) return sorting?.end();
       const {target, at} = wireDrag.peek()!;
       wireDrag.value = null;
       // Dropped back on the toolbar or a panel: leave everything as it was
@@ -169,9 +175,38 @@ export function dragWire(start: PointerEvent, side: Side, fixed: End, wire: Wire
       if (!target) select([id]);
     },
     cancel() {
+      sorting?.cancel();
       wireDrag.value = null;
     },
   });
+}
+
+/** A wire at a port with several, and where each of them is from the top. */
+export interface Home {
+  id: string;
+  side: Side;
+  slots: {id: string; at: Spot}[];
+}
+
+/** While the pointer is at the port, its wire goes past the others. Further away it is pulled out. */
+function sortAt({id, side, slots}: Home) {
+  const step = beginGesture();
+  const reach = {x: 24, y: 14};
+  const back = () => step.show((before) => before);
+  return {
+    move({x, y}: Spot): boolean {
+      const [first, last] = [slots[0].at, slots.at(-1)!.at];
+      if (Math.abs(x - first.x) > reach.x || y < first.y - reach.y || y > last.y + reach.y) {
+        back();
+        return false;
+      }
+      const near = slots.reduce((a, b) => (Math.abs(b.at.y - y) < Math.abs(a.at.y - y) ? b : a));
+      step.show((before) => moveWire(before, id, side, near.id));
+      return true;
+    },
+    end: step.commit,
+    cancel: step.cancel,
+  };
 }
 
 /** Asks for a node to plug the loose end into. */

@@ -511,3 +511,43 @@ test('apps run at no other address, nor for anyone but the page around it [embed
   await page.goto(there);
   await expect(page.locator('body')).toHaveText('This page belongs in a frame of another one.');
 });
+
+test('the order of wires is what it was, and is the same for everyone [wire-order] [collab]', async ({
+  page,
+}) => {
+  // Eleven sliders into one input: at the start the last wire has the last word
+  const all = Array.from({length: 11}, (_, i) => i + 1);
+  const slider = (n: number) => ({
+    tag: 'mm-ui-hslider',
+    x: 0,
+    y: n * 90,
+    w: 200,
+    h: 30,
+    attrs: {value: `${n}`},
+  });
+  const wire = (n: number) => ({from: {node: `s${n}`, port: 'value'}, to: {node: 'dot', port: 'r'}});
+  const {frames, shared} = await openFor(page, ['ada', 'bob'], {
+    'node:dot': start['node:dot'],
+    ...Object.fromEntries(all.map((n) => [`node:s${n}`, slider(n)])),
+    ...Object.fromEntries(all.map((n) => [`wire:wire-${n}`, wire(n)])),
+  });
+  const [ada, bob] = frames;
+  const order = (frame: Frame) =>
+    frame.locator('mm-wire').evaluateAll((wires) => wires.map((item) => item.getAttribute('from')));
+  // Without an order they go by name, and "wire-10" comes after "wire-2"
+  await expect.poll(() => order(ada)).toEqual(all.map((n) => `s${n}`));
+  await expect(input(ada, 'dot', 'r')).toHaveValue('11');
+
+  // A script says where one goes
+  await page.evaluate(() => (window as any).changeState([{path: ['wire:wire-3', 'order'], value: -1}]));
+  for (const frame of [ada, bob])
+    await expect.poll(() => order(frame).then((ids) => ids.slice(0, 3))).toEqual(['s3', 's1', 's2']);
+
+  // Removed and brought back it is in its place, not at the end
+  await nodeOf(ada, 's1').locator('.node-name').click();
+  await page.keyboard.press('Delete');
+  await expect.poll(async () => (await shared())['wire:wire-1']).toBeUndefined();
+  await page.keyboard.press('ControlOrMeta+z');
+  for (const frame of [ada, bob])
+    await expect.poll(() => order(frame).then((ids) => ids.slice(0, 3))).toEqual(['s3', 's1', 's2']);
+});

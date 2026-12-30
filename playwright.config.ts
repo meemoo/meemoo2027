@@ -11,8 +11,10 @@ export default defineConfig({
   testDir: 'tests',
   outputDir: `test-results/${port}`,
   fullyParallel: true,
-  workers: 4,
-  reporter: [['list']],
+  // A runner of GitHub has 4 cores, and draws 3D with them too
+  workers: process.env.GITHUB_ACTIONS ? 2 : 4,
+  // On GitHub, what fails is also said on the page of the run
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
   use: {
     baseURL: `http://localhost:${port}/`,
     viewport,

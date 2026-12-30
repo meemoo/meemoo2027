@@ -10,6 +10,10 @@
 // A wire finds its ends by id inside its own graph. With an end missing it
 // waits ("pending"); it connects by itself once that element is ready.
 //
+// The order of wires is that of the markup, whenever each of them connected. From one
+// output the first wire hears a value first, and all that this sets off is done before
+// the second hears it. Into one input the last wire has the last word at the start.
+//
 // Elements flow like any markup. <mm-graph layout="lid"> is the lid of an app: it
 // and the groups in it show, one below the other, only what has a `lid`
 // attribute. The rest runs out of sight. A page's own CSS can arrange it all.
@@ -18,7 +22,8 @@
 // src="elements/mm-graph.js", in a folder with all of elements/. What the page has
 // loads by itself; see the end of this file.
 import {addStyles} from './mm-element.js';
-import {portsOf, outputValue, deliver} from './lib/ports.js';
+import {portsOf, outputValue, deliver, isBefore} from './lib/ports.js';
+import {baseType} from './lib/types.js';
 
 const css = `
 mm-graph { display: block; position: relative; }
@@ -67,6 +72,19 @@ export class MmGroup extends HTMLElement {
   }
 }
 
+// The connected wires at each output and input: element → "out value" → wires
+const connected = new WeakMap();
+function wiresAt(element, port, whenNew) {
+  if (!connected.has(element)) connected.set(element, new Map());
+  const ports = connected.get(element);
+  if (!ports.has(port)) {
+    ports.set(port, new Set());
+    whenNew?.(ports.get(port));
+  }
+  return ports.get(port);
+}
+const inOrder = (wires) => [...wires].sort((a, b) => (isBefore(a, b) ? -1 : 1));
+
 const ends = ['from', 'out', 'to', 'in'];
 
 export class MmWire extends HTMLElement {
@@ -79,6 +97,7 @@ export class MmWire extends HTMLElement {
     this.error = null;
     this.source = null;
     this.target = null;
+    this._output = null;
     this._input = null;
     this._abort = null;
     this._delivering = false;
@@ -133,13 +152,15 @@ export class MmWire extends HTMLElement {
   _disconnect() {
     this._abort?.abort();
     this._abort = null;
-    const {target, _input: input} = this;
-    this.source = this.target = this._input = null;
-    if (!target || !input) return;
-    inputCount(target, input, -1);
+    const {source, target, _output: output, _input: input} = this;
+    this.source = this.target = this._output = this._input = null;
+    if (!output || !input) return;
+    wiresAt(source, `out ${output}`).delete(this);
+    const others = wiresAt(target, `in ${input}`);
+    others.delete(this);
     target.wireRemoved?.(input, this);
     // Tell the node only when nothing feeds this input any more
-    if (!inputCount(target, input, 0)) target.unplugged?.(input);
+    if (!others.size) target.unplugged?.(input);
   }
 
   async connect() {
@@ -204,38 +225,39 @@ export class MmWire extends HTMLElement {
         this._disconnect();
         this._setStatus('error', 'delivery-failed', error);
       };
-      source.addEventListener(
-        out,
-        (event) => {
-          // Clicks and inputs inside a node bubble up through it: not ours
-          if (
-            output.native ||
-            (event.target === source && 'detail' in event && event instanceof CustomEvent)
-          ) {
-            send(outputValue(source, output, event));
-          }
-        },
-        {signal}
+      this._hear = (event) => {
+        // Clicks and inputs inside a node bubble up through it: not ours
+        if (output.native || (event.target === source && 'detail' in event && event instanceof CustomEvent)) {
+          send(outputValue(source, output, event));
+        }
+      };
+      this._greet = () => {
+        const greeting = output.kind === 'state' ? source[output.property] : source.retained?.(out);
+        if (greeting !== undefined) send(greeting);
+        return greeting !== undefined;
+      };
+      // One listener for all wires of an output, or they would hear it as they connected
+      const listeners = wiresAt(source, `out ${out}`, (wires) =>
+        source.addEventListener(out, (event) => {
+          for (const wire of inOrder(wires)) if (wires.has(wire)) wire._hear(event);
+        })
       );
+      listeners.add(this);
+      const others = wiresAt(target, `in ${into}`);
+      others.add(this);
+      this._output = out;
       this._input = into;
-      inputCount(target, into, 1);
       this._setStatus('connected');
-      const greeting = output.kind === 'state' ? source[output.property] : source.retained?.(out);
-      if (greeting !== undefined) send(greeting);
+      // Connected late, as its node was still loading, it goes before those after it all the
+      // same: they speak again. Not images, for some nodes count those.
+      if (this._greet() && baseType(output.type) !== 'image')
+        for (const wire of inOrder(others)) if (others.has(wire) && isBefore(this, wire)) wire._greet();
     } catch (error) {
       if (signal.aborted) return;
       this._abort.abort();
       this._setStatus('error', 'invalid-connection', error);
     }
   }
-}
-
-const counts = new WeakMap();
-function inputCount(element, input, change) {
-  if (!counts.has(element)) counts.set(element, {});
-  const inputs = counts.get(element);
-  inputs[input] = (inputs[input] || 0) + change;
-  return inputs[input];
 }
 
 for (const name of ends) {

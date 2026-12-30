@@ -163,8 +163,9 @@ export class Editor {
       `.port:is([data-node="${id}"], [data-node$="/${id}"])[data-side="${side}"][data-port="${name}"]`
     );
   }
+  /** That of its first wire, if it has several. */
   hole(id: string, side: Side, name: string): Locator {
-    return this.port(id, side, name).locator('.hole');
+    return this.port(id, side, name).locator('.hole').first();
   }
   /** The value field of an input. */
   value(id: string, name: string): Locator {

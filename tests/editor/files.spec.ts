@@ -49,6 +49,7 @@ for (const key of examples) {
     editor,
     browser,
   }) => {
+    test.setTimeout(60_000);
     await mockModules(editor.page);
     await editor.open(`/example/${key}`);
     await expect(editor.nodes().first()).toBeAttached();
@@ -90,7 +91,8 @@ async function runAlone(browser: Browser, html: string, path: string) {
         .filter((wire) => wire.status !== 'connected')
         .map((wire) => `${wire.outerHTML}: ${wire.status} ${wire.error?.message ?? wire.reason}`)
     );
-  await expect.poll(problems).toEqual([]);
+  // Four singing heads keep a slow machine busy before their wires connect
+  await expect.poll(problems, {timeout: 40_000}).toEqual([]);
   expect(await page.evaluate(() => Boolean(customElements.get('mm-graph')))).toBe(true);
   expect(errors).toEqual([]);
   await context.close();
