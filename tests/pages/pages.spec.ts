@@ -47,6 +47,8 @@ for (const name of exampleNames) {
   test(`the page of the example "${name}" runs, and its screw opens it in the editor [example-pages] [viewsource]`, async ({
     page,
   }) => {
+    // The quartet is large, and loads four times
+    test.setTimeout(120_000);
     const errors = watch(page);
     for (const width of [1200, 390]) {
       await page.setViewportSize({width, height: 844});
