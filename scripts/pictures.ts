@@ -150,9 +150,10 @@ async function take(names: string[]) {
         await (inUse[name] ?? play)(page);
         if (await fits()) break;
       }
-      // No finger rests on what was pressed
-      await page.mouse.move(0, 0);
+      // Pointing at the screw, which says whose this is
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.locator('mm-viewsource a').hover();
+      await page.waitForTimeout(500);
       const jpg = await page.screenshot({type: 'jpeg', quality: 85});
       writeFileSync(pictureOf(name), withMark(jpg, markOf(name)));
       console.log(`✓ src/examples/${name}.jpg, ${Math.round(jpg.length / 1000)} kB`);
