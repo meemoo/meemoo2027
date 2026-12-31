@@ -9,6 +9,31 @@ import {MmElement} from '../mm-element.js';
 // The app as it was written, before its elements fill themselves
 const written = globalThis.document?.querySelector('mm-graph')?.outerHTML;
 
+// The one place where Meemoo signs an app. In a shadow, so that it looks the same in every one
+const tip = `<style>
+    .tip { all: initial; color: #231f20; font: 12px/1.5 Verdana, 'DejaVu Sans', sans-serif; white-space: nowrap; cursor: pointer; }
+    .tip[popover] { position: fixed; animation: show 0.2s 0.2s backwards; }
+    .tip[popover]:not(:popover-open) { display: none; }
+    .logo, .words { box-sizing: border-box; background: #fff; border: 2px solid; }
+    .words { padding: 8px 14px; border-radius: 9px; }
+    /* Its open side covers the edge of the plate: one outline goes round both */
+    .logo { position: relative; width: max-content; margin: 0 auto -2px; padding: 8px 14px 4px; border-bottom: 0; border-radius: 12px 12px 0 0; }
+    svg { display: block; width: 110px; }
+    @keyframes show { from { opacity: 0; translate: var(--from, 8px); } }
+    @media (prefers-reduced-motion: reduce) { .tip { --from: 0px !important; } }
+  </style>
+  <div class="tip" popover="manual" aria-hidden="true">
+    <div class="logo"><svg viewBox="41 45 518 67" fill="none" stroke-width="17.2" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#8dc63f" d="M49.6 102.6V77.8a24.25 24.25 0 0 1 48.5 0v24.8"/>
+      <path stroke="#00aeef" d="M98.1 102.6V77.8a24.25 24.25 0 0 1 48.5 0v24.8M170 77.8h47.9a24.25 24.25 0 1 0-24.25 24.1H209M240 77.8h47.9a24.25 24.25 0 1 0-24.25 24.1H279"/>
+      <path stroke="#9368ad" d="M310.4 102.6V77.8a24.25 24.25 0 0 1 48.5 0v24.8"/>
+      <path stroke="#ef4036" d="M358.9 102.6V77.8a24.25 24.25 0 0 1 48.5 0v24.8M431.05 78.25a24.2 24.2 0 0 1 48.4 0a24.2 24.2 0 0 1-48.4 0zM501.3 78.25a24.2 24.2 0 0 1 48.4 0a24.2 24.2 0 0 1-48.4 0z"/>
+      <path stroke="none" fill="#00873b" d="M98.1 55.6a32.85 32.85 0 0 1 8.6 22.2v24.8a8.6 8.6 0 0 1-17.2 0V77.8a32.85 32.85 0 0 1 8.6-22.2z"/>
+      <path stroke="none" fill="#8a1a25" d="M358.9 55.6a32.85 32.85 0 0 1 8.6 22.2v24.8a8.6 8.6 0 0 1-17.2 0V77.8a32.85 32.85 0 0 1 8.6-22.2z"/>
+    </svg></div>
+    <div class="words">Open to see how it works 🪛</div>
+  </div>`;
+
 export class MmViewsource extends MmElement {
   static info = {
     title: 'view source',
@@ -29,17 +54,43 @@ export class MmViewsource extends MmElement {
   `;
 
   setup() {
-    this.link = this
-      .render(`<a data-ref="link" title="take the lid off: see how this is wired" aria-label="take the lid off">
+    const {link, sign} = this
+      .render(`<a data-ref="link" aria-label="take the lid off" aria-description="Meemoo: open to see how it works">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2e2e6" stroke="#8a8a90"/>
-      <path fill="#444" d="M10.4 5.2A1.9 1.9 0 0 1 13.6 5.2A2.9 2.9 0 0 0 17.1 7.2A1.9 1.9 0 0 1 18.7 10.0A2.9 2.9 0 0 0 18.7 14.0A1.9 1.9 0 0 1 17.1 16.8A2.9 2.9 0 0 0 13.6 18.8A1.9 1.9 0 0 1 10.4 18.8A2.9 2.9 0 0 0 6.9 16.8A1.9 1.9 0 0 1 5.3 14.0A2.9 2.9 0 0 0 5.3 10.0A1.9 1.9 0 0 1 6.9 7.2A2.9 2.9 0 0 0 10.4 5.2Z"/></svg></a>`).link;
-    this.link.addEventListener('click', (event) => {
+      <path fill="#444" d="M10.2 6.0A1.8 1.8 0 1 1 13.8 6.0A1.6 1.6 0 0 0 16.3 7.4A1.8 1.8 0 1 1 18.1 10.5A1.6 1.6 0 0 0 18.1 13.5A1.8 1.8 0 1 1 16.3 16.6A1.6 1.6 0 0 0 13.8 18.0A1.8 1.8 0 1 1 10.2 18.0A1.6 1.6 0 0 0 7.7 16.6A1.8 1.8 0 1 1 5.9 13.5A1.6 1.6 0 0 0 5.9 10.5A1.8 1.8 0 1 1 7.7 7.4A1.6 1.6 0 0 0 10.2 6.0Z"/></svg><span data-ref="sign"></span></a>`);
+    this.link = link;
+    const shadow = sign.attachShadow({mode: 'open'});
+    shadow.innerHTML = tip;
+    this.tip = shadow.querySelector('.tip');
+    // A finger opens the app right away
+    link.addEventListener('pointerenter', ({pointerType}) => pointerType !== 'touch' && this.showTip());
+    link.addEventListener('pointerleave', () => this.tip.hidePopover());
+    link.addEventListener('focus', () => link.matches(':focus-visible') && this.showTip());
+    link.addEventListener('blur', () => this.tip.hidePopover());
+    link.addEventListener('keydown', ({key}) => key === 'Escape' && this.tip.hidePopover());
+    link.addEventListener('click', (event) => {
+      this.tip.hidePopover();
       // An editor around it hears this first, and says that it did it
       const asked = new CustomEvent('mm-viewsource', {bubbles: true, cancelable: true});
       const isDone = !this.dispatchEvent(asked);
       if (isDone || !this.isOnline) event.preventDefault();
       if (!isDone && !this.isOnline) this.handOver();
     });
+  }
+
+  // Beside the screw, its words level with it: on the left, or the right where there is no room
+  showTip() {
+    const {tip} = this;
+    tip.showPopover();
+    const screw = this.link.getBoundingClientRect();
+    const {offsetWidth: width, offsetHeight: height} = tip;
+    const {clientWidth, clientHeight} = document.documentElement;
+    const within = (at, size, room) => Math.max(4, Math.min(at, room - size - 4));
+    const isLeft = screw.x >= width + 4 || screw.right + width + 4 > clientWidth;
+    const words = tip.querySelector('.words').offsetHeight;
+    tip.style.left = `${within(isLeft ? screw.x - width : screw.right, width, clientWidth)}px`;
+    tip.style.top = `${within(screw.y + (screw.height + words) / 2 - height, height, clientHeight)}px`;
+    tip.style.setProperty('--from', isLeft ? '8px' : '-8px');
   }
 
   onEditor(editor) {
