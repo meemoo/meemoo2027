@@ -298,6 +298,32 @@ test('the screw of a saved page opens it in the editor [viewsource]', async ({ed
   await expect(new Editor(page).nodes()).toHaveCount(5);
 });
 
+test('pointing at the screw shows whose it is, the same in every app and inside the window [viewsource]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  const loud = '<style>mm-graph * { color: red; font-size: 40px; } #screw svg { width: 90px; }</style>';
+  await editor.load(
+    app(node('mm-viewsource', 'screw', 0, 0, 'lid', 60, 50)).replace(
+      '<mm-graph',
+      `${loud}<mm-graph layout="lid"`
+    )
+  );
+  const tip = page.locator('mm-viewsource [popover]');
+  await expect(tip).toBeHidden();
+  await takeOff(editor).hover();
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText('Open to see how it works 🪛');
+  await expect(tip).toHaveCSS('font-size', '12px');
+  await expect(tip.locator('svg')).toHaveCSS('width', '110px');
+  await expect(tip).toBeInViewport({ratio: 1});
+  await page.mouse.move(700, 600);
+  await expect(tip).toBeHidden();
+  await takeOff(editor).hover();
+  await takeOff(editor).click();
+  await expect(tip).toBeHidden();
+});
+
 test('the app says where its screw is, on its lid as in its page, and can not take it away here [lid] [app-style] [viewsource]', async ({
   editor,
 }) => {

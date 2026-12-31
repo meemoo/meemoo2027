@@ -703,7 +703,7 @@ test('an app brings its own look, and nothing of the theme [app-style] [export-h
     return look;
   };
   const bare = await save();
-  expect(bare).not.toMatch(/data-theme|blender|Verdana/);
+  expect(bare).not.toMatch(/data-theme|blender|Noto Sans/);
   expect(await looks(bare)).toEqual({page: 'rgba(0, 0, 0, 0)', font: '16px', circle: 'static'});
 
   const css = 'body { background: rgb(1, 2, 3); }\n#circle { position: relative; }\n/* </style> */';

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <title>meemoo</title>
+  <!-- The first letter of the logo, drawn on the 16 px grid: stems of 4, gaps of 2 -->
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <path stroke="#8dc63f" d="M2 12V7a3 3 0 0 1 6 0v5"/>
+    <path stroke="#00aeef" d="M8 12V7a3 3 0 0 1 6 0v5"/>
+  </g>
+  <path fill="#00873b" d="M8 3a5 5 0 0 1 2 4v5a2 2 0 0 1-4 0V7a5 5 0 0 1 2-4z"/>
+</svg>

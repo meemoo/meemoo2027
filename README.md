@@ -56,7 +56,7 @@ still runs at https://2012.meemoo.org/. The rewrite was made with AI, in Decembe
 
 By [Forrest Oliphant](https://forresto.com/), with help from Media Lab Helsinki,
 NLnet Foundation, The Shuttleworth Foundation and Mozilla/Eyebeam Open(Art).
-Library icons by soulfulsock. Wiring contract from
+Logo and library icons by Matthias Brown (soulfulsock). Wiring contract from
 [meemoo-elements](https://github.com/meemoo/meemoo-elements).
 
 You may use Meemoo under the MIT License (recommended, `LICENSE-MIT.txt`) or the

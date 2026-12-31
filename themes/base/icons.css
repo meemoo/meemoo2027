@@ -1,4 +1,4 @@
-/* Library icons by soulfulsock; interface icons from http://fontello.com,
+/* Library icons by Matthias Brown (soulfulsock); interface icons from http://fontello.com,
    see /icons/LICENSE.txt */
 .module-icon {
   background-image: url('/img/library-icons-by-soulfulsock.png');
@@ -179,7 +179,7 @@
   background-position: 0 -1500px;
 }
 
-/* sound: a drawing each, in the colors of soulfulsock's */
+/* sound: a drawing each, in the colors of Matthias Brown's */
 .module-icon-audio-mic {
   background: url('/img/library/audio-mic.svg') 0 0 / 50px;
 }
