@@ -31,8 +31,6 @@ export function Panels() {
             class={`${icon} ${open === name ? 'active' : ''}`}
             aria-expanded={open === name}
             onClick={() => (panel.value = open === name ? null : name)}
-            // Dragging a picture over the tab opens the shelf to drop it on
-            {...(name === 'images' && {'data-drop': 'images'})}
           >
             {name}
             {name === 'source' && hasDrafts.value && (

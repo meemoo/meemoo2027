@@ -26,10 +26,7 @@ export function ImagesPanel() {
           }}
         />
       </label>
-      <div class="image-drop" data-drop="images">
-        {shelf.value.length === 0 && (
-          <span class="icon-picture" role="img" aria-label="place for images of nodes" />
-        )}
+      <div class="image-list">
         {shelf.value.map((image) => (
           <Kept key={image.id} image={image} />
         ))}

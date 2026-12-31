@@ -287,10 +287,6 @@
     background: #1d1d1d;
     outline: 0;
   }
-  .image-drop {
-    border: 1px dashed #666;
-    border-radius: 4px;
-  }
   .library-item .module-icon {
     border-radius: 4px;
   }

@@ -14,11 +14,11 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 18 | 0 | 0 | 0 |
 | [Apps](#apps) | 10 | 2 | 0 | 5 |
-| [Images](#images) | 5 | 1 | 0 | 0 |
+| [Images](#images) | 4 | 1 | 0 | 1 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 5 | 0 | 0 | 0 |
-| **all** | **156** | **12** | **2** | **7** |
+| **all** | **155** | **12** | **2** | **8** |
 
 ## How the parts relate
 
@@ -344,8 +344,8 @@ Getting pictures in, around and out.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| ✅ | Image shelf<br>`images-shelf` | Keep pictures for this visit; drag them to the canvas or a node. | [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) [images.ts](src/storage/images.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
-| ✅ | Drag a picture out of a node<br>`images-drag` | Onto the canvas, an image input or the shelf. | [dragImage.ts](src/view/dragImage.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ✅ | Image shelf<br>`images-shelf` | Keep pictures for this visit; drag them to the canvas or a node. | [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) [images.ts](src/storage/images.ts) [dragImage.ts](src/view/dragImage.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
+| ➖ | Drag a picture out of a node<br>`images-drag` | Dropped: it was hidden, and made nodes by surprise. The title bar of a node saves its image. |  |  |
 | 🟡 | Public images on Imgur<br>`images-imgur` | Upload goes by way of the shelf. | [imgur.ts](src/shell/imgur.ts) [ImagesPanel.tsx](src/panels/ImagesPanel.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |
 | ✅ | Drop files<br>`drop-files` | Images, videos, text files and saved apps. | [dropFiles.ts](src/view/dropFiles.ts) | [look.spec.ts](tests/editor/look.spec.ts) |
 | ✅ | Save a node’s image<br>`image-save` | PNG download from the title bar. | [image.js](elements/lib/image.js) [NodeBox.tsx](src/view/NodeBox.tsx) | [look.spec.ts](tests/editor/look.spec.ts) |

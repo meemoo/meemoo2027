@@ -260,9 +260,6 @@
     border: 1px dotted #000;
     outline: 0;
   }
-  .image-drop {
-    border: 1px dotted #808080;
-  }
   .popover,
   .quick-add {
     background: #ffffe1;

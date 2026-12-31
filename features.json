@@ -1548,17 +1548,17 @@
       "about": "Keep pictures for this visit; drag them to the canvas or a node.",
       "status": "done",
       "since": "2012",
-      "code": ["src/panels/ImagesPanel.tsx", "src/storage/images.ts"],
+      "code": ["src/panels/ImagesPanel.tsx", "src/storage/images.ts", "src/view/dragImage.ts"],
       "legacy": ["src/plugins/images.js"]
     },
     {
       "area": "images",
       "id": "images-drag",
       "title": "Drag a picture out of a node",
-      "about": "Onto the canvas, an image input or the shelf.",
-      "status": "done",
+      "about": "Dropped: it was hidden, and made nodes by surprise. The title bar of a node saves its image.",
+      "status": "dropped",
       "since": "2012",
-      "code": ["src/view/dragImage.ts"],
+      "code": [],
       "legacy": ["src/nodes/image.js", "src/iframework-utils.js"]
     },
     {

@@ -382,7 +382,7 @@ test.describe('gist', () => {
     await expect(editor.nodes()).toHaveCount(2);
     const panel = await editor.openPanel('app');
     await expect(page).toHaveURL(/\/gist\/abc123$/);
-    await expect(panel.getByRole('link', {name: 'link to this app'})).toHaveAttribute(
+    await expect(panel.getByRole('link', {name: 'latest public version'})).toHaveAttribute(
       'href',
       /\/gist\/abc123$/
     );
@@ -642,6 +642,27 @@ test('unsaved work is not replaced without asking [unsaved-warning]', async ({ed
   await panel.getByRole('button', {name: 'new'}).click();
   await expect(editor.nodes()).toHaveCount(0);
   await expect(page.locator('.menu-library')).toBeVisible();
+});
+
+test('a copy says what it came from, and keeps who made that [save-local] [app-info]', async ({editor}) => {
+  const {page} = editor;
+  const parents = 'https://gist.github.com/forresto/1 https://meemoo.org/examples/quartet.html';
+  await editor.load(
+    app(...pair).replace('data-title="Test"', `data-url="mine" data-author="ada" data-parents="${parents}"`)
+  );
+  page.on('dialog', (dialog) => dialog.accept(dialog.type() === 'prompt' ? 'yours' : undefined));
+  const panel = await editor.openPanel('app');
+  await panel.getByRole('button', {name: 'copy', exact: true}).click();
+  await expect(page).toHaveURL(/\/local\/yours$/);
+  const saved = await editor.shell.evaluate(() => localStorage.getItem('meemoo.app.yours'));
+  expect(saved).toContain(`data-parents="${parents}"`);
+  expect(saved).toContain('data-author="ada"');
+  // A page is no gist
+  await expect(panel.getByRole('link', {name: 'latest public version'})).toHaveAttribute(
+    'href',
+    'https://meemoo.org/examples/quartet.html'
+  );
+  await expect(panel.getByRole('link', {name: 'the gist'})).toHaveCount(0);
 });
 
 test('a copy that is not saved leaves the name alone [save-local]', async ({editor}) => {

@@ -28,7 +28,6 @@ import {PortPopover} from './Popover.tsx';
 import {QuickAdd} from './QuickAdd.tsx';
 import {LiveWires, WirePreview, Wires} from './Wires.tsx';
 import {canvasRef, fit, reveal, toCanvas} from './camera.ts';
-import {startImageDrag} from './dragImage.ts';
 import {dropFiles} from './dropFiles.ts';
 import {list} from './geometry.ts';
 import {gesture} from './gestures.ts';
@@ -120,7 +119,6 @@ export function Canvas() {
       onPointerDownCapture={(event) => {
         if (lid) return;
         trackTouch(event);
-        startImageDrag(event);
       }}
       onPointerMoveCapture={trackTouch}
       onPointerUpCapture={trackTouch}

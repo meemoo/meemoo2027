@@ -44,27 +44,22 @@ test('pictures are kept for the visit, and dragged to the canvas or a node [imag
     mimeType: 'image/png',
     buffer: await redPng(page),
   });
-  const kept = panel.locator('.image-drop figure img');
+  const kept = panel.locator('.image-list figure img');
   await expect(kept).toHaveJSProperty('naturalWidth', 40);
   await editor.drag(kept, editor.title('tile'));
   await expect(editor.port('tile', 'in', 'image').locator('.value-image')).toContainText('40×30');
   await editor.drag(kept, {x: 300, y: 700});
   await expect(editor.box('in').locator('canvas.mm-canvas')).toHaveJSProperty('width', 40);
   await panel.getByRole('button', {name: 'remove image'}).click();
-  await expect(panel.locator('.image-drop figure')).toHaveCount(0);
+  await expect(panel.locator('.image-list figure')).toHaveCount(0);
 });
 
-test("a node's picture is dragged out to copy it [images-drag]", async ({editor}) => {
-  const {page} = editor;
+test('dragging the picture of a node makes nothing [images-shelf]', async ({editor}) => {
   await editor.load(app(node('mm-image-circle', 'circle', 0, 0)));
   const picture = editor.box('circle').locator('canvas.mm-canvas');
   await expect(picture).toHaveJSProperty('width', 100);
-  const panel = await editor.openPanel('images');
-  await editor.drag(picture, panel.locator('.image-drop'));
-  await expect(panel.locator('.image-drop figure canvas')).toHaveJSProperty('width', 100);
   await editor.drag(picture, {x: 700, y: 650});
-  await expect(editor.box('in').locator('canvas.mm-canvas')).toHaveJSProperty('width', 100);
-  await expect(page.locator('.image-ghost')).toHaveCount(0);
+  await expect(editor.nodes()).toHaveCount(1);
 });
 
 test('pictures are made public on Imgur, listed and deleted [images-imgur]', async ({editor}) => {
@@ -96,7 +91,7 @@ test('pictures are made public on Imgur, listed and deleted [images-imgur]', asy
   await panel
     .locator('input[type=file]')
     .setInputFiles({name: 'red.png', mimeType: 'image/png', buffer: png});
-  await expect(panel.locator('.image-drop img')).toHaveJSProperty('naturalWidth', 40);
+  await expect(panel.locator('.image-list img')).toHaveJSProperty('naturalWidth', 40);
   page.on('dialog', (dialog) => dialog.accept());
   await panel.getByRole('button', {name: 'public', exact: true}).click();
   await expect.poll(() => requests.length).toBe(1);

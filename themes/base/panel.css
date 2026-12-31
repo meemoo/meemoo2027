@@ -182,33 +182,24 @@ summary {
 .shortcuts dd {
   margin: 0;
 }
-.image-drop {
-  min-height: 90px;
-  margin: 8px 0;
-}
-.image-drop,
 .image-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.image-drop > .icon-picture {
-  margin: auto;
-  font-size: 32px;
-  opacity: 0.4;
+  margin: 8px 0;
 }
 /* Only these: an app may have figures too */
-:is(.image-drop, .image-list) figure {
+.image-list figure {
   margin: 0;
 }
-:is(.image-drop, .image-list) figure :is(canvas, img) {
+.image-list figure :is(canvas, img) {
   display: block;
   max-width: 90px;
   max-height: 90px;
   cursor: grab;
   touch-action: none;
 }
-:is(.image-drop, .image-list) figcaption {
+.image-list figcaption {
   display: flex;
   justify-content: center;
 }

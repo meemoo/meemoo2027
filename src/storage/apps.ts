@@ -72,7 +72,7 @@ export async function saveApp(copy = false) {
   const name = await ask('name', {name: url, title, copy});
   if (!name) return;
   const before = doc.peek();
-  const change = {url: name, ...(copy && {parents: []})};
+  const change = {url: name};
   const html = await pageOf({...before, info: {...before.info, ...change}});
   if (await ask('save', {name, html})) saved(before, change);
 }

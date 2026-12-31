@@ -45,9 +45,8 @@ export function AppPanel() {
       </div>
       {parent && /^https:/.test(parent) && (
         <p class="permalink">
-          public version:{' '}
           <a href={shareLink(parent)} target="_blank" rel="noreferrer">
-            link to this app
+            latest public version
           </a>{' '}
           <button
             type="button"
@@ -56,14 +55,16 @@ export function AppPanel() {
             aria-label="copy the link"
             onClick={() => copyLink(parent)}
           />
-          <a
-            class="icon-github"
-            href={parent}
-            target="_blank"
-            rel="noreferrer"
-            title="the gist"
-            aria-label="the gist"
-          />
+          {isGist(parent) && (
+            <a
+              class="icon-github"
+              href={parent}
+              target="_blank"
+              rel="noreferrer"
+              title="the gist"
+              aria-label="the gist"
+            />
+          )}
         </p>
       )}
       <h1>Open Another</h1>
@@ -77,12 +78,15 @@ export function AppPanel() {
   );
 }
 
-const shareLink = (gist: string) => `${shellAddress}${appPrefix}gist/${gist.split('/').at(-1)}`;
-async function copyLink(gist: string) {
+const isGist = (parent: string) => parent.startsWith('https://gist.github.com/');
+/** A page is its own address; a gist is read here. */
+const shareLink = (parent: string) =>
+  isGist(parent) ? `${shellAddress}${appPrefix}gist/${parent.split('/').at(-1)}` : parent;
+async function copyLink(parent: string) {
   try {
-    await navigator.clipboard.writeText(shareLink(gist));
+    await navigator.clipboard.writeText(shareLink(parent));
     say('Link copied');
   } catch {
-    say(shareLink(gist));
+    say(shareLink(parent));
   }
 }
