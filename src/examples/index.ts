@@ -21,7 +21,7 @@ const about: Record<string, string> = {
   hello: 'a slider, a circle, a wire',
   lissajous: 'two sines draw a curve that never quite repeats',
   mirror: 'camera, mirrored tiles and Atkinson dither, with its effects in a group',
-  spirograph: 'squares inside squares, all the way in, and two sliders to reshape them',
+  'recursive-spiral': 'squares inside squares, all the way in: they turn, breathe and change colors',
   cam2gif: 'a creature looks, remembers, and prints: webcam to animated gif',
   'rainbow-roller': 'doodle a stamp, and your strokes with it become wallpaper',
   quartet: 'four heads sing one melody in harmony',

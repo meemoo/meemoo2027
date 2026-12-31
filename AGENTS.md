@@ -30,3 +30,6 @@ a new exception goes in `scripts/check-borders.ts`, with its reason:
    does: every file is served beside the login too. `tests/embed/` attacks that one.
 7. No prose in the interface. Make it just work, so that nothing needs explaining: do the likely
    thing, and let undo take it back. If words are really needed, they go in a tooltip.
+8. Hold onto attribution. An app's source always says who made it (`data-author`) and what it came
+   from (`data-parents`, oldest first, the closest one last): a family tree of forks is to grow
+   from that. It stays in the source; the lid needn't show it.

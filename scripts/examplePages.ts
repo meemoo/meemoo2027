@@ -42,6 +42,7 @@ export const infoOf = (app: string, key: string) =>
 function examplePage(name: string): string {
   const app = readExample(name);
   const [title, description, author] = ['title', 'description', 'author'].map((key) => infoOf(app, key));
+  if (!author) throw new Error(`src/examples/${name}.html doesn't say who made it: data-author`);
   const address = `${site}examples/${name}.html`;
   const screw = /<mm-viewsource\b/.test(app) ? '' : '<mm-viewsource></mm-viewsource>\n';
   return `<!doctype html>
@@ -51,7 +52,8 @@ function examplePage(name: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="description" content="${description}">
-${author && `<meta name="author" content="${author}">\n`}<link rel="canonical" href="${address}">
+<meta name="author" content="${author}">
+<link rel="canonical" href="${address}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Meemoo">
 <meta property="og:url" content="${address}">
