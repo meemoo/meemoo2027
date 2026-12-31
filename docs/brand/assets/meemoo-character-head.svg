@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="mm-head" viewBox="0 0 64 64" role="img" aria-labelledby="mm-head-title mm-head-desc">
+  <title id="mm-head-title">Meemoo</title>
+  <desc id="mm-head-desc">The happy, dough-like head of the Meemoo creature, with a blue headband and red ear cups. Simplified for small sizes, after a pencil sketch by Jyri Pieniniemi.</desc>
+
+  <style>
+    /* Palette: a class names a color; shapes, lines and gradient stops take it on. */
+    .mmh-dough-light { color: #f7d8ae }
+    .mmh-dough       { color: #e8b480 }
+    .mmh-dough-shade { color: #cb8f5b }
+    .mmh-green-light { color: #e3f2c9 }
+    .mmh-green       { color: #8dc63f }
+    .mmh-blue        { color: #00aeef }
+    .mmh-red-light   { color: #fbb4ad }
+    .mmh-red         { color: #ef4036 }
+    .mmh-red-shade   { color: #c02a2f }
+    .mmh-ink         { color: #231f20 }
+    .mmh-white       { color: #fff }
+    .mmh-pencil      { color: #8a563a }
+
+    [class^="mmh-"]  { fill: currentColor; stop-color: currentColor }
+    .mmh-line        { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round }
+    .mmh-outline     { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round }
+  </style>
+
+  <defs>
+    <radialGradient id="mm-head-light" cx=".55" cy=".6" r=".6">
+      <stop class="mmh-dough-light" offset=".3"/>
+      <stop class="mmh-dough" offset="1"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Drawn upright, then tilted as a whole -->
+  <g id="mm-head-character" transform="rotate(14 32 34)">
+    <g id="mm-head-headphones">
+      <g id="mm-head-band">
+        <path class="mmh-pencil mmh-line" stroke-width="6.6" d="M9 34 C9 15 18 5.5 32.5 5.5 C47 5.5 56 15 56 34"/>
+        <path class="mmh-blue mmh-line" stroke-width="4.2" d="M9 34 C9 15 18 5.5 32.5 5.5 C47 5.5 56 15 56 34"/>
+      </g>
+      <g id="mm-head-cup-far">
+        <path class="mmh-red-shade" d="M52 25 C63 25 63 47 52 47 Z"/>
+        <path class="mmh-pencil mmh-outline" d="M52 25 C63 25 63 47 52 47 Z"/>
+      </g>
+    </g>
+
+    <g id="mm-head-head">
+      <clipPath id="mm-head-skull-clip"><path id="mm-head-skull" d="M35 14 C47 14 55 24 56 38 C57 52 48 60 33 60 C17 60 8 53 9 38 C10 23 22 14 35 14 Z"/></clipPath>
+      <use fill="url(#mm-head-light)" href="#mm-head-skull"/>
+      <g clip-path="url(#mm-head-skull-clip)">
+        <path class="mmh-dough-shade" d="M12 30 C14 46 23 55 36 55 C46 55 53 50 58 40 L58 62 L8 62 L5 30 Z"/>
+        <use class="mmh-pencil mmh-outline" href="#mm-head-skull" transform="translate(.4 -.4)"/>
+      </g>
+      <use class="mmh-pencil mmh-outline" href="#mm-head-skull"/>
+
+      <g id="mm-head-face">
+        <g id="mm-head-eye-left">
+          <ellipse class="mmh-ink" cx="33" cy="30" rx="4.6" ry="5"/>
+          <circle class="mmh-white" cx="34.8" cy="29" r="1.8"/>
+        </g>
+        <g id="mm-head-eye-right">
+          <ellipse class="mmh-ink" cx="45.5" cy="30" rx="4.2" ry="4.6"/>
+          <circle class="mmh-white" cx="47.2" cy="29" r="1.6"/>
+        </g>
+        <g id="mm-head-mouth">
+          <path class="mmh-ink mmh-line" stroke-width="2" d="M42 44.5 C45.5 44.5 48.5 42.5 50 39.5"/>
+          <clipPath id="mm-head-mouth-clip"><path id="mm-head-mouth-shape" d="M22 41.5 C22 37.5 28 37 32 39.5 C36 42 39 43.5 43.5 43.6 C41 48.5 34 52 28.5 50.5 C24.5 49.5 22 45.5 22 41.5 Z"/></clipPath>
+          <use class="mmh-ink" href="#mm-head-mouth-shape"/>
+          <g clip-path="url(#mm-head-mouth-clip)">
+            <ellipse id="mm-head-tongue" class="mmh-red" cx="31" cy="50.5" rx="6.5" ry="4.5"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Near ear cup: a cupcake on its side -->
+      <g id="mm-head-cup-near">
+        <g id="mm-head-cup-near-liner">
+          <clipPath id="mm-head-cup-near-liner-clip"><path id="mm-head-cup-near-paper" d="M10 23 C21 24.5 21 48.5 10 50 Z"/></clipPath>
+          <use class="mmh-green-light" href="#mm-head-cup-near-paper"/>
+          <path class="mmh-green mmh-line" clip-path="url(#mm-head-cup-near-liner-clip)" stroke-width="2.4" d="M10 28.8 L20 27.3 M10 33.9 L20 33.5 M10 39.1 L20 39.5 M10 44.2 L20 45.7"/>
+          <use class="mmh-pencil mmh-outline" href="#mm-head-cup-near-paper"/>
+        </g>
+        <clipPath id="mm-head-cup-near-clip"><path id="mm-head-cup-near-shell" d="M11 23 C13 31 13 42 11 50 C0 50 0 23 11 23 Z"/></clipPath>
+        <use class="mmh-red" href="#mm-head-cup-near-shell"/>
+        <g clip-path="url(#mm-head-cup-near-clip)">
+          <path class="mmh-red-shade" d="M0 40 C5 45 9 44 14 42 L14 52 L0 52 Z"/>
+          <ellipse class="mmh-red-light" cx="7" cy="31" rx="1.8" ry="3.3"/>
+        </g>
+        <use class="mmh-pencil mmh-outline" href="#mm-head-cup-near-shell"/>
+      </g>
+    </g>
+  </g>
+</svg>

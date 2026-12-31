@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meemoo brand</title>
+<meta name="description" content="Logo, colors, type, icons, illustration and favicon of Meemoo, in its classic theme">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+@font-face { font-family: meemoo-icons; src: url(assets/fonts/meemoo-icons.woff) format('woff'); }
+
+:root {
+  /* brand, from the logo */
+  --green: #8dc63f;
+  --blue: #00aeef;
+  --purple: #9368ad;
+  --red: #ef4036;
+  --green-blue: #00873b;
+  --purple-red: #8a1a25;
+  --ink: #231f20;
+  /* classic theme */
+  --paper: #eee url(assets/meemoo-bg-graph.png);
+  --box: rgba(255, 255, 255, .85);
+  --line: #aaa;
+  --row: 18px;
+  --margin: 60px; /* room beside a node, for plugs and cables */
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+body { margin: 0; background: var(--paper); color: #000; font: 14px/1.6 Verdana, 'DejaVu Sans', sans-serif; overflow-x: clip; }
+a { color: #62504c; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+:focus-visible { outline: 2px solid #333; outline-offset: 2px; }
+
+/* top, as on the home page */
+.top { text-align: center; padding: 36px 16px 64px; }
+.top h1 { margin: 0; }
+.top h1 img { margin: auto; width: 600px; }
+.top nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 1.4em; font-size: 17px; }
+.titles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; }
+.titles img { height: 46px; width: auto; mix-blend-mode: multiply; }
+
+/* a section is a node */
+main { position: relative; width: min(870px, 100%); margin: auto; padding: 0 var(--margin) 80px; }
+.node { position: relative; border: 1px solid var(--line); border-radius: 0 3px 0 3px; background: var(--box); }
+section.node { margin-bottom: 110px; }
+.node-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 10px; height: 44px; font: 22px 'Noto Sans', 'DejaVu Sans', Verdana, sans-serif; color: #666; }
+.node-title img { width: 32px; height: 32px; }
+.content { margin: 10px; padding: 24px; border: 1px solid var(--line); background: #fff; }
+.port { position: relative; display: flex; align-items: center; gap: 4px; height: var(--row); padding: 0 6px 0 2px; border-top: 1px solid #ddd; font: 10px 'Noto Sans', 'DejaVu Sans', Verdana, sans-serif; color: #666; }
+.port::before { content: '\e740' / ''; font: 14px/17px meemoo-icons; opacity: .7; width: 16px; text-align: center; }
+.port.out { flex-direction: row-reverse; padding: 0 2px 0 6px; }
+.port.out::before { content: '\e741' / ''; }
+.port b { font-weight: normal; flex: 0 0 42%; }
+.port span { flex: 1; border-left: 1px dotted #ccc; padding-left: 4px; line-height: 17px; }
+.plug { position: absolute; left: -20px; top: 2px; width: 19px; height: 13px; background: url(assets/plugs.png); }
+.out .plug { left: auto; right: -20px; background-position: 0 -13px; }
+
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; pointer-events: none; z-index: -1; }
+.wires path { fill: none; stroke-width: 9; stroke-linecap: square; }
+.wires .shadow { stroke: #aaa; transform: translateY(1px); }
+main, .bench { isolation: isolate; }
+
+/* inside */
+h3 { margin: 36px 0 10px; font: 14px 'Noto Sans', 'DejaVu Sans', Verdana, sans-serif; color: #666; }
+h3:first-child, .content > p:first-child { margin-top: 0; }
+p { margin: 0 0 14px; max-width: 62ch; }
+code { font: 12px Monaco, 'DejaVu Sans Mono', monospace; }
+figure { margin: 0; }
+figcaption, .small { font-size: 11px; line-height: 1.5; color: #666; }
+figcaption { margin-top: 6px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
+.files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.button, button.ui { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; color: #555; background: #e6e6e6; border: 1px solid #d3d3d3; border-radius: 3px; font: 14px/1.4 Verdana, 'DejaVu Sans', sans-serif; text-decoration: none; cursor: pointer; }
+:is(.button, button.ui):is(:hover, :focus-visible, .hover) { color: #212121; background: #dadada; border-color: #999; }
+:is(.button, button.ui):is(:active, .active) { color: #212121; background: #fff; border-color: #aaa; }
+button.ui:disabled { opacity: .35; cursor: default; }
+[data-icon]::before { content: attr(data-icon) / ''; font: 120%/1 meemoo-icons; opacity: .7; }
+.stage { display: grid; place-items: center; padding: 20px; border: 1px solid #ddd; min-height: 130px; }
+.paper { background: var(--paper); }
+.dark { background: #202124; }
+
+/* logo */
+.build svg { width: 100%; border: 1px solid #ddd; }
+
+/* colors */
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.swatch { display: flex; flex-direction: column; justify-content: flex-end; min-height: 110px; padding: 8px 10px; border: 0; border-radius: 0 3px 0 3px; background: var(--c); color: var(--on, #fff); text-align: left; font: 12px/1.5 Verdana, 'DejaVu Sans', sans-serif; cursor: copy; }
+.swatch code { font-size: 13px; }
+.mix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.mix .swatch { min-height: 70px; }
+.neutrals { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.chip { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: 11px/1.4 Verdana, 'DejaVu Sans', sans-serif; text-align: left; cursor: copy; }
+.chip i { flex: none; width: 34px; height: 34px; border: 1px solid #0002; background: var(--c); }
+.cables { display: grid; gap: 7px; }
+.cable { display: flex; align-items: center; border: 0; padding: 0; background: none; cursor: copy; color: inherit; }
+.cable i { flex: 1; height: 9px; background: var(--c); box-shadow: 0 1px #aaa; }
+.cable::before, .cable::after { content: ''; width: 19px; height: 13px; background: url(assets/plugs.png) 0 -13px; }
+.cable::after { background-position: 0 0; }
+.cable code { order: 1; width: 74px; text-align: right; }
+
+/* type */
+.spec { display: grid; grid-template-columns: 150px 1fr; gap: 18px 20px; align-items: baseline; margin: 0; }
+.spec dt { font-size: 11px; color: #666; line-height: 1.5; }
+.spec dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.home-h { color: #9a7e77; text-shadow: 0 1px 0 #62504c; font-size: 30px; line-height: 1.1; }
+
+/* nodes */
+.bench { position: relative; height: 290px; border: 1px solid #ddd; background: var(--paper); overflow: hidden; }
+.bench .node { position: absolute; }
+.bench .node-title { height: 29px; padding: 0 5px; gap: 6px; font-size: 14px; color: #808080; }
+.bench .node-title img { width: 25px; height: 25px; }
+.bench .selected { border-color: #333; outline: 3px solid #999; }
+.bench .selected .node-title { color: #333; }
+.bench .content { margin: 9px; padding: 8px; font-size: 12px; }
+.bench input { width: 100%; margin: 0; display: block; accent-color: #007fff; }
+.states { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.states figure { text-align: center; }
+
+/* icons */
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 6px; }
+.icons a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: inherit; text-decoration: none; font-size: 11px; line-height: 13px; text-align: center; }
+.icons img { width: 50px; height: 50px; box-sizing: content-box; border: 1px solid #0003; background: #fff; }
+.icons a:hover img { border-color: #333; }
+.icons h4 { grid-column: 1 / -1; margin: 8px 0 0; font: 11px Verdana, 'DejaVu Sans', sans-serif; color: #666; border-bottom: 1px dotted #ccc; }
+.zoom img { width: 150px; height: 150px; }
+
+/* drawings */
+.onion { position: relative; max-width: 640px; margin: auto; background: #fff; }
+.onion img { width: 100%; }
+.onion img + img { position: absolute; inset: 0; height: 100%; }
+.onion-control { display: flex; align-items: center; gap: 10px; max-width: 640px; margin: 10px auto 0; font-size: 12px; }
+.onion-control input { flex: 1; min-width: 0; accent-color: #007fff; }
+
+/* view source */
+.lids { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.lid { position: relative; height: 150px; display: grid; place-items: center; border: 1px solid #ddd; }
+.lid i { width: 60px; height: 60px; border-radius: 50%; background: #29c6ad; }
+.lid mm-viewsource { position: absolute; right: 2px; bottom: 2px; z-index: auto; }
+.loud-lid { border: 4px solid #4d2f5d; border-radius: 26px; background: #9fe9d1; }
+.loud-lid i { background: #ffe45c; border: 4px solid #4d2f5d; border-radius: 16px; }
+.dark-lid { background: #14141c; border-color: #14141c; }
+.dark-lid i { background: none; border: 2px solid #e797d7; box-shadow: 0 0 18px #e797d7; }
+.head { min-height: 0; width: 90px; height: 90px; }
+.head img { width: 24px; }
+.rules { margin: 0; padding-left: 18px; max-width: 62ch; }
+.rules li { margin-bottom: 6px; }
+
+/* favicon */
+.tabs { display: flex; gap: 2px; padding: 8px 8px 0; background: #dee1e6; border-radius: 3px 3px 0 0; overflow: hidden; }
+.tab { flex: 0 1 180px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px 8px 0 0; font: 12px system-ui, sans-serif; color: #3c4043; white-space: nowrap; overflow: hidden; }
+.tab img { width: 16px; height: 16px; flex: none; }
+.tab.on { background: #fff; }
+.tabs.night { background: #202124; }
+.night .tab { color: #bdc1c6; }
+.night .tab.on { background: #35363a; color: #e8eaed; }
+.sizes { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 18px; }
+.grid16 { position: relative; width: 256px; max-width: 100%; aspect-ratio: 1; margin: auto; border: 1px solid #ddd; }
+.grid16 img { width: 100%; }
+.grid16::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0002 1px, transparent 1px) 0 0 / 6.25% 6.25%, linear-gradient(90deg, #0002 1px, transparent 1px) 0 0 / 6.25% 6.25%; }
+
+footer { text-align: center; padding: 0 16px 50px; font-size: 12px; }
+#said { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; padding: 4px 12px; background: rgba(255, 255, 255, .95); border: 1px solid var(--line); border-radius: 3px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#said.on { opacity: 1; }
+
+@media (max-width: 640px) {
+  :root { --margin: 24px; }
+  .content { margin: 6px; padding: 14px; }
+  .swatches { grid-template-columns: 1fr 1fr; }
+  .spec { grid-template-columns: 1fr; gap: 4px; }
+  .spec dd { margin-bottom: 18px; }
+  .titles img { height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1><img src="assets/logo.svg" width="600" height="144" alt="meemoo"></h1>
+  <nav aria-label="Sections">
+    <a href="#logo">Logo</a> <a href="#color">Color</a> <a href="#type">Type</a> <a href="#nodes">Nodes</a>
+    <a href="#icons">Icons</a> <a href="#drawings">Drawings</a> <a href="#view-source">View source</a> <a href="#favicon">Favicon</a>
+  </nav>
+</header>
+
+<main>
+<svg class="wires" id="wires" aria-hidden="true"></svg>
+
+<section class="node" id="logo">
+  <h2 class="node-title"><img src="assets/favicon.svg" alt="">logo</h2>
+  <div class="content">
+    <p>By Matthias Brown. One stroke bends into every letter. Where the two halves of an m cross, their colors multiply, like light through two gels.</p>
+    <figure class="build">
+      <svg viewBox="0 0 600 144" role="img" aria-label="The logo with its center lines and clear space">
+        <rect width="600" height="144" fill="#fff"/>
+        <path d="M0 0h600v144H0zM41 45v66.300h517.500V45z" fill="#00aeef" fill-opacity=".08" fill-rule="evenodd"/>
+        <image href="assets/logo.svg" width="600" height="144"/>
+        <g fill="none" stroke="#fff" stroke-width="1.200">
+          <path d="M49.600 102.600V77.800a24.250 24.250 0 0 1 48.500 0v24.800M98.100 77.800a24.250 24.250 0 0 1 48.500 0v24.800M170 77.800h47.900a24.250 24.250 0 1 0-24.250 24.100H209M240 77.800h47.900a24.250 24.250 0 1 0-24.250 24.100H279M310.400 102.600V77.800a24.250 24.250 0 0 1 48.500 0v24.800M358.900 77.800a24.250 24.250 0 0 1 48.500 0v24.800"/>
+          <circle cx="455.250" cy="78.250" r="24.200"/><circle cx="525.500" cy="78.250" r="24.200"/>
+        </g>
+        <path d="M41 45h517.500v66.300H41z" fill="none" stroke="#00aeef" stroke-width=".7" stroke-dasharray="3 3"/>
+      </svg>
+      <figcaption>Stroke 17.2, arches of radius 24.25. Keep the blue margin clear, about two strokes on every side.</figcaption>
+    </figure>
+
+    <h3>where it goes</h3>
+    <div class="row">
+      <figure><div class="stage"><img src="assets/logo.svg" width="240" alt="Logo on white"></div><figcaption>On white</figcaption></figure>
+      <figure><div class="stage paper"><img src="assets/logo.svg" width="240" alt="Logo on graph paper"></div><figcaption>On the graph paper of the canvas</figcaption></figure>
+      <figure><div class="stage dark"><div style="background:#fff"><img src="assets/logo.svg" width="200" alt="Logo on a white tile, on dark"></div></div><figcaption>On dark or a photo, with its own white: the overlaps would get lost</figcaption></figure>
+    </div>
+    <p class="small" style="margin-top:14px">Never under 100 px wide. Below that, the <a href="#favicon">m</a> stands in.</p>
+
+    <h3>the original</h3>
+    <div class="stage"><img src="assets/logo.png" width="600" height="144" alt="The original logo as a PNG"></div>
+    <p class="small" style="margin-top:8px">It looks paler than its colors because the file carries an old color profile that browsers apply. The SVG shows them as they are.</p>
+    <div class="files">
+      <a class="button" href="assets/logo.svg" download data-icon="&#xe778;">logo.svg</a>
+      <a class="button" href="assets/logo.png" download data-icon="&#xe778;">logo.png</a>
+    </div>
+  </div>
+  <div class="port out">colors<i class="plug"></i></div>
+</section>
+
+<section class="node" id="color">
+  <h2 class="node-title"><img src="assets/icons/raster/util-color-hsla.png" alt="">color</h2>
+  <div class="port">colors<i class="plug"></i></div>
+  <div class="content">
+    <p>Four flat colors, equal in rank. They are for shapes; words stay dark. Press one to copy it.</p>
+    <div class="swatches">
+      <button class="swatch" style="--c:var(--blue);--on:var(--ink)"><span>blue, <em>use</em></span><code>#00aeef</code></button>
+      <button class="swatch" style="--c:var(--red);--on:var(--ink)"><span>red, <em>hack</em></span><code>#ef4036</code></button>
+      <button class="swatch" style="--c:var(--green);--on:var(--ink)"><span>green, <em>build</em></span><code>#8dc63f</code></button>
+      <button class="swatch" style="--c:var(--purple)"><span>purple, <em>share</em></span><code>#9368ad</code></button>
+    </div>
+    <div class="mix">
+      <button class="swatch" style="--c:var(--green-blue)">green × blue<code>#00873b</code></button>
+      <button class="swatch" style="--c:var(--purple-red)">purple × red<code>#8a1a25</code></button>
+    </div>
+    <p class="small" style="margin-top:8px">The two dark ones are exactly what <code>mix-blend-mode: multiply</code> gives. Use them only where two colors overlap.</p>
+
+    <h3>cables</h3>
+    <p>Softer than the brand, so that a canvas full of them stays calm. New cables take the color used least.</p>
+    <div class="cables" id="cables"></div>
+
+    <h3>classic theme</h3>
+    <div class="neutrals" id="neutrals"></div>
+
+    <h3>home page</h3>
+    <div class="neutrals" id="browns"></div>
+    <p class="small" style="margin-top:10px">The light brown is for large headings. For links in text take the dark one: 7.6 : 1 on white, against 3.7 : 1.</p>
+  </div>
+  <div class="port out">ink<i class="plug"></i></div>
+</section>
+
+<section class="node" id="type">
+  <h2 class="node-title"><img src="assets/icons/raster/image-text.png" alt="">type</h2>
+  <div class="port">ink<i class="plug"></i></div>
+  <div class="content">
+    <h3>lettering</h3>
+    <div class="titles" style="justify-content:flex-start">
+      <img src="assets/title-use.png" alt="use"><img src="assets/title-hack.png" alt="hack"><img src="assets/title-build.png" alt="build"><img src="assets/title-share.png" alt="share">
+    </div>
+    <p class="small" style="margin-top:12px">By Matthias Brown, drawn like the logo: lowercase, one round stroke, one color a word. For these four words, not for setting text.</p>
+    <h3>text</h3>
+    <dl class="spec">
+      <dt>Home page heading<br>Verdana 30 px, light brown</dt><dd class="home-h">hackable web apps</dd>
+      <dt>Text<br>Verdana 17 / 30 px</dt><dd style="font-size:17px;line-height:30px">If you can’t open it, you don’t own it.</dd>
+      <dt>Node title<br>Noto Sans 14 px, #808080</dt><dd style="font:14px 'Noto Sans','DejaVu Sans',Verdana,sans-serif;color:#808080">animated gif</dd>
+      <dt>Port<br>Noto Sans 10 px, #666</dt><dd style="font:10px 'Noto Sans','DejaVu Sans',Verdana,sans-serif;color:#666">quality</dd>
+      <dt>Button<br>Verdana 14 px, #555</dt><dd style="color:#555">make it my own</dd>
+      <dt>Code<br>the system’s monospace</dt><dd><code>&lt;mm-ui-hslider max="140"&gt;</code></dd>
+    </dl>
+    <p class="small" style="margin-top:24px">Names are lowercase and short: <em>paint</em>, <em>echo</em>, <em>tidy</em>. The interface has no prose. If something needs words, they go in a tooltip.</p>
+  </div>
+  <div class="port out">label<i class="plug"></i></div>
+</section>
+
+<section class="node" id="nodes">
+  <h2 class="node-title"><img src="assets/icons/raster/subgraph-subgraph.png" alt="">nodes</h2>
+  <div class="port">label<i class="plug"></i></div>
+  <div class="content">
+    <p>Translucent boxes on graph paper, thin grey lines, and only the cables fat and bright. The chrome is grey so that what people make has all the color.</p>
+    <div class="bench" id="bench">
+      <svg class="wires" aria-hidden="true"></svg>
+      <div class="node" id="n1">
+        <div class="node-title"><img src="assets/icons/raster/ui-hslider.png" alt="">size</div>
+        <div class="port"><b>min</b><span>0</span></div>
+        <div class="port"><b>max</b><span>100</span></div>
+        <div class="port out">value<i class="plug"></i></div>
+        <div class="content"><input type="range" id="size" value="60" aria-label="size"><output id="sizeout">60</output></div>
+      </div>
+      <div class="node selected" id="n2">
+        <div class="node-title"><img src="assets/icons/raster/image-circle.png" alt="">circle</div>
+        <div class="port"><b>radius</b><span id="radius">60</span><i class="plug"></i></div>
+        <div class="port"><b>color</b><span>#9368ad</span></div>
+        <div class="content" style="display:grid;place-items:center;height:118px;overflow:hidden"><i id="dot" style="display:block;border-radius:50%;background:var(--purple)"></i></div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:8px">Box: white at 85 %, 1 px <code>#aaa</code>, corners <code>0 3px 0 3px</code>. Title bar 30 px, port rows 18 px, padding 10 px. Cable 9 px with a 1 px shadow; it leaves its plug straight for 35 px. Selected: border <code>#333</code> and a 3 px ring of <code>#999</code>.</p>
+
+    <h3>buttons</h3>
+    <div class="states">
+      <figure><button class="ui" data-icon="+">library</button><figcaption>rest</figcaption></figure>
+      <figure><button class="ui hover" data-icon="+">library</button><figcaption>hover</figcaption></figure>
+      <figure><button class="ui active" data-icon="+">library</button><figcaption>active</figcaption></figure>
+      <figure><button class="ui" data-icon="+" disabled>library</button><figcaption>disabled</figcaption></figure>
+    </div>
+  </div>
+  <div class="port out">icon<i class="plug"></i></div>
+</section>
+
+<section class="node" id="icons">
+  <h2 class="node-title"><img src="assets/icons/raster/image-in.png" alt="">icons</h2>
+  <div class="port">icon<i class="plug"></i></div>
+  <div class="content">
+    <p>One per node, 50 × 50. Flat shapes and plain lines in one brand color, white cut out of them, ink where a second tone is needed. No shadows, no gradients. Several colors only when color is the subject.</p>
+    <h3>vector <span class="small" id="nv"></span></h3>
+    <div class="icons" id="vector"></div>
+    <h3>raster <span class="small" id="nr"></span></h3>
+    <p class="small">By Matthias Brown, 2012, from one sheet.</p>
+    <div class="icons" id="raster"></div>
+    <h3>side by side, at 3×</h3>
+    <div class="row zoom">
+      <figure><img src="assets/icons/raster/camera.png" alt="Camera icon, raster"><figcaption>camera, raster: soft on today’s screens</figcaption></figure>
+      <figure><img src="assets/icons/vector/video-camera.svg" alt="Camera source icon, vector"><figcaption>camera source, vector: draw new ones like this</figcaption></figure>
+    </div>
+    <div class="files"><a class="button" href="assets/icons/library-icons-by-soulfulsock.png" download data-icon="&#xe778;">the 2012 sheet</a></div>
+  </div>
+  <div class="port out">shapes<i class="plug"></i></div>
+</section>
+
+<section class="node" id="drawings">
+  <h2 class="node-title"><img src="assets/icons/raster/image-paint.png" alt="">drawings</h2>
+  <div class="port">shapes<i class="plug"></i></div>
+  <div class="content">
+    <h3>the meemoo, mixing cupcakes</h3>
+    <div class="onion">
+      <img src="assets/meemoo-sketch-by-jyri-pieniniemi.jpg" id="sketch" width="500" height="411" alt="Pencil sketch: a brown creature in headphones plugs cables into cupcakes">
+      <img src="assets/meemoo-character.svg" id="drawn" alt="The same scene as a vector drawing">
+    </div>
+    <label class="onion-control">sketch <input type="range" id="onion" min="0" max="100" value="100" aria-label="From sketch to vector"> vector</label>
+    <div class="row" style="margin-top:24px">
+      <figure><div class="stage"><img src="assets/meemoo-character-solo.svg" style="height:200px" alt="The meemoo alone"></div><figcaption>Alone, where there is little room</figcaption></figure>
+      <figure><div class="stage paper"><img src="assets/meemoo-character-head.svg" style="height:200px" alt="The head of the meemoo"></div><figcaption>The head, for avatars</figcaption></figure>
+    </div>
+    <div class="files">
+      <a class="button" href="assets/meemoo-character.svg" download data-icon="&#xe778;">scene.svg</a>
+      <a class="button" href="assets/meemoo-character-solo.svg" download data-icon="&#xe778;">solo.svg</a>
+      <a class="button" href="assets/meemoo-character-head.svg" download data-icon="&#xe778;">head.svg</a>
+      <a class="button" href="assets/meemoo-sketch-by-jyri-pieniniemi.jpg" download data-icon="&#xe778;">sketch.jpg</a>
+    </div>
+
+    <h3>under the lid</h3>
+    <a href="assets/meemoo-illo-by-jyri-pieniniemi.png"><img src="assets/meemoo-illo-by-jyri-pieniniemi.png" width="1896" height="2245" style="width:min(520px,100%);height:auto;margin:auto" alt="An electronic device taken apart: a lid with a knob, a slider and a screen, above colorful boxes joined by cables" loading="lazy"></a>
+    <p style="margin-top:14px">Every app opens. A lid with knobs on top, colored boxes inside, cables between them: this drawing is the product. Grey metal for what holds, brand colors for what does something, one light and one dark side for each.</p>
+    <p class="small">Sketch and illustration by Jyri Pieniniemi; the vector meemoo is redrawn from his sketch.</p>
+  </div>
+  <div class="port out">lid<i class="plug"></i></div>
+</section>
+
+<section class="node" id="view-source">
+  <h2 class="node-title"><img src="assets/icons/vector/viewsource.svg" alt="">view source</h2>
+  <div class="port">lid<i class="plug"></i></div>
+  <div class="content">
+    <p>An app that someone publishes looks however they like. One thing on it is ours: view source, the screw that holds its lid. It says that this app opens, and that it is made with Meemoo.</p>
+    <div class="lids">
+      <figure><div class="lid plain-lid"><i></i><mm-viewsource></mm-viewsource></div><figcaption>No style at all</figcaption></figure>
+      <figure><div class="lid loud-lid"><i></i><mm-viewsource></mm-viewsource></div><figcaption>Loud</figcaption></figure>
+      <figure><div class="lid dark-lid"><i></i><mm-viewsource></mm-viewsource></div><figcaption>Dark</figcaption></figure>
+    </div>
+    <p class="small" style="margin-top:8px">Point at one. These are the real <code>&lt;mm-viewsource&gt;</code>. In a published app a press opens it in the editor; here it goes to a pair of <a href="#bench">open nodes</a>.</p>
+
+    <h3>the screw head</h3>
+    <div class="row">
+      <figure><div class="stage"><img src="assets/view-source.svg" style="width:150px;rotate:-20deg" alt="The head of a Torx screw"></div><figcaption>A Torx, six round lobes. Metal <code>#e2e2e6</code>, rim <code>#8a8a90</code>, hole <code>#444</code>. Grey, like all that holds a Meemoo together.</figcaption></figure>
+      <div class="states">
+        <figure><div class="stage head"><img src="assets/view-source.svg" style="rotate:-20deg;opacity:.8" alt=""></div><figcaption>rest<br>−20°, 80 %</figcaption></figure>
+        <figure><div class="stage head"><img src="assets/view-source.svg" style="rotate:25deg" alt=""></div><figcaption>pointed at<br>+25°, 100 %</figcaption></figure>
+      </div>
+    </div>
+    <p style="margin-top:14px">24 px across, and 44 px to press. It sits a little askew, as if turned by hand, and gives an eighth of a turn when pointed at.</p>
+
+    <h3>the tooltip</h3>
+    <div class="stage paper" style="display:flex;justify-content:center;align-items:end;align-content:center"><div class="tip" id="tip"></div><img src="assets/view-source.svg" width="24" height="24" style="rotate:25deg;margin:0 10px 9px" alt=""></div>
+    <p class="small" style="margin-top:8px">The logo at 110 px, and one line of Verdana 12 px in ink. The logo stands up like a tab from the plate with the words, and one 2 px line in ink goes round both. White inside, so it holds on any lid. It slides out beside the screw, its words level with the head: to the left, or to the right where there is no room. An app’s CSS can’t reach it.</p>
+
+    <h3>rules</h3>
+    <ul class="rules">
+      <li>One view source to an app. It goes anywhere on the lid; without a place of its own, in the bottom right corner.</li>
+      <li>An app may move it and make it bigger. The tooltip stays as it is.</li>
+      <li>The logo waits in the tooltip. Besides it, only the icon in the browser’s tab says Meemoo.</li>
+      <li>The screw head means “view source”. Don’t use it as decoration, or as a button for settings.</li>
+    </ul>
+    <div class="files"><a class="button" href="assets/view-source.svg" download data-icon="&#xe778;">view-source.svg</a></div>
+  </div>
+  <div class="port out">m<i class="plug"></i></div>
+</section>
+
+<section class="node" id="favicon">
+  <h2 class="node-title"><img src="assets/favicon.svg" alt="">favicon</h2>
+  <div class="port">m<i class="plug"></i></div>
+  <div class="content">
+    <p>The first letter of the logo: two arches, two colors, and the overlap that makes it Meemoo. Its stems are 4 px and its gaps 2, so it stays sharp at 16 px.</p>
+    <div class="row">
+      <figure><div class="grid16"><img src="assets/favicon.svg" alt="The m on a grid of 16 by 16"></div><figcaption>16 × 16 grid. The logo’s own m is thinner; this one is cut for small sizes.</figcaption></figure>
+      <div>
+        <div class="tabs"><div class="tab on"><img src="assets/favicon.svg" alt="">Meemoo</div><div class="tab"><img src="assets/meemoo-icon-48.png" alt="">before</div></div>
+        <div class="stage" style="min-height:90px"><div class="sizes"><img src="assets/favicon.svg" width="16" height="16" alt="16 px"><img src="assets/favicon.svg" width="32" height="32" alt="32 px"><img src="assets/favicon.svg" width="48" height="48" alt="48 px"><img src="assets/apple-touch-icon.png" width="60" height="60" style="border-radius:13px;box-shadow:0 0 0 1px #ddd" alt="On a phone's home screen"></div></div>
+        <div class="tabs night" style="margin-top:14px"><div class="tab on"><img src="assets/favicon.svg" alt="">Meemoo</div><div class="tab"><img src="assets/meemoo-icon-48.png" alt="">before</div></div>
+        <div class="stage" style="min-height:90px;background:#35363a;border:0"><div class="sizes"><img src="assets/favicon.svg" width="16" height="16" alt="16 px"><img src="assets/favicon.svg" width="32" height="32" alt="32 px"><img src="assets/favicon.svg" width="48" height="48" alt="48 px"><img src="assets/apple-touch-icon.png" width="60" height="60" style="border-radius:13px" alt="On a phone's home screen"></div></div>
+      </div>
+    </div>
+    <h3>what else it could be</h3>
+    <div class="row" id="others">
+      <figure><div class="stage"><div class="sizes"><img src="assets/meemoo-icon-48.png" width="16" height="16" alt=""><img src="assets/meemoo-icon-48.png" width="32" height="32" alt=""><img src="assets/meemoo-icon-48.png" width="48" height="48" alt=""></div></div><figcaption>Today: a crop of the sketch. A smudge at 16 px.</figcaption></figure>
+      <figure><div class="stage"><div class="sizes"><img src="assets/meemoo-character-head.svg" width="16" height="16" alt=""><img src="assets/meemoo-character-head.svg" width="32" height="32" alt=""><img src="assets/meemoo-character-head.svg" width="48" height="48" alt=""></div></div><figcaption>The head, redrawn. Better kept for avatars, where it has room.</figcaption></figure>
+      <figure><div class="stage"><div class="sizes"><img src="assets/icons/raster/m-four.png" width="16" height="16" alt=""><img src="assets/icons/raster/m-four.png" width="32" height="32" alt=""><img src="assets/icons/raster/m-four.png" width="48" height="48" alt=""></div></div><figcaption>The tile of 2012. All four colors, but too many for 16 px.</figcaption></figure>
+    </div>
+    <div class="files">
+      <a class="button" href="assets/favicon.svg" download data-icon="&#xe778;">favicon.svg</a>
+      <a class="button" href="assets/favicon.ico" download data-icon="&#xe778;">favicon.ico</a>
+      <a class="button" href="assets/apple-touch-icon.png" download data-icon="&#xe778;">apple-touch-icon.png</a>
+      <a class="button" href="assets/icon-512.png" download data-icon="&#xe778;">icon-512.png</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>Logo, lettering and icons of 2012 by Matthias Brown (soulfulsock). Drawings by Jyri Pieniniemi. <a href="https://meemoo.org/">meemoo.org</a></footer>
+<div id="said" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const wireColors = ['#FF9292', '#00C2EE', '#DCA761', '#8BB0FF', '#96BD6D', '#E797D7', '#29C6AD'];
+
+// --- colors
+$('cables').innerHTML = wireColors.map((c) => `<button class="cable" style="--c:${c}"><i></i><code>${c.toLowerCase()}</code></button>`).join('');
+const chips = (list) => list.map(([c, name]) => `<button class="chip"><i style="--c:${c}"></i><span>${name}<br><code>${c}</code></span></button>`).join('');
+$('neutrals').innerHTML = chips([
+  ['#eeeeee', 'paper'], ['#aaaaaa', 'box line'], ['#dddddd', 'row line'], ['#808080', 'node title'], ['#666666', 'port label'],
+  ['#555555', 'button text'], ['#e6e6e6', 'button'], ['#d3d3d3', 'button line'], ['#999999', 'selected ring'],
+  ['#ffffd3', 'field, hovered'], ['#ffe87c', 'cable, selected'], ['#007fff', 'open drawer'],
+]);
+$('browns').innerHTML = chips([['#9a7e77', 'heading'], ['#62504c', 'its shadow, links']]);
+let quiet;
+document.addEventListener('click', async (event) => {
+  const code = event.target.closest('.swatch, .chip, .cable')?.querySelector('code');
+  if (!code) return;
+  const text = code.textContent;
+  try { await navigator.clipboard.writeText(text); $('said').textContent = `copied ${text}`; }
+  catch { getSelection().selectAllChildren(code); $('said').textContent = text; }
+  $('said').classList.add('on');
+  clearTimeout(quiet);
+  quiet = setTimeout(() => $('said').classList.remove('on'), 1200);
+});
+
+// --- icons: file names, by the groups of the library
+const vector = {
+  sound: 'audio-mic audio-out audio-head audio-synth audio-osc audio-gain audio-filter audio-echo audio-reverb melody-notes melody-harmony',
+  image: 'video-camera image-file image-blend animation-frames animation-player animation-export animation-gif animation-sheet',
+  other: 'ui-select file-download viewsource',
+};
+const raster = {
+  image: 'camera image-paint image-transform image-fit image-crop image-rectangle image-circle image-triangle image-text video-player image-in image-layers image-mapper animation',
+  effects: 'image-chromakey image-lumakey image-grid image-interlace image-slitscan image-tile image-particles image-trails image-monochrome image-ascii',
+  util: 'util-stats image-palette util-color-hsla util-math util-logic file-webm',
+  groups: 'subgraph-subgraph subgraph-input subgraph-output',
+  flow: 'util-gate time-throttle time-delay util-count',
+  time: 'time-tween time-countdown time-metronome',
+  ui: 'ui-button ui-hslider ui-vslider ui-number ui-text ui-textarea ui-checkbox ui-xy ui-mouse ui-motion ui-leap ui-facetracker ui-makeymakey',
+  m: 'm-blue m-red m-purple m-grey m-four',
+};
+const label = (file) => file.replace(/^(image|util|ui|time|audio|melody|subgraph|file|m)-/, '').replace('-', ' ');
+function icons(groups, folder, ext) {
+  $(folder).innerHTML = Object.entries(groups).map(([group, files]) =>
+    `<h4>${group}</h4>` + files.split(' ').map((file) =>
+      `<a href="assets/icons/${folder}/${file}.${ext}" title="${file}.${ext}"><img src="assets/icons/${folder}/${file}.${ext}" width="50" height="50" alt="">${label(file)}</a>`).join('')).join('');
+  return $(folder).querySelectorAll('a').length;
+}
+$('nv').textContent = icons(vector, 'vector', 'svg');
+$('nr').textContent = icons(raster, 'raster', 'png');
+
+// --- sketch to vector
+$('onion').oninput = () => {
+  $('drawn').style.opacity = $('onion').value / 100;
+  $('sketch').style.opacity = 1 - $('onion').value / 100;
+};
+$('onion').oninput();
+
+// --- the two nodes
+$('size').oninput = () => {
+  const { value } = $('size');
+  $('sizeout').value = $('radius').textContent = value;
+  $('dot').style.width = $('dot').style.height = `${value}px`;
+};
+$('size').oninput();
+
+// --- cables, by the app's own curve: straight out of the plug, then an S
+function cable(svg, from, to, color, stub) {
+  const box = svg.getBoundingClientRect();
+  const at = (plug, right) => {
+    const r = plug.getBoundingClientRect();
+    return [(right ? r.right : r.left) - box.left, r.top + r.height / 2 - box.top];
+  };
+  const [x1, y1] = at(from, true), [x2, y2] = at(to, false);
+  const bend = stub * 60 / 35;
+  const d = `M${x1} ${y1}L${x1 + stub} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2 - stub} ${y2}L${x2} ${y2}`;
+  return `<path class="shadow" d="${d}"/><path d="${d}" stroke="${color}"/>`;
+}
+/** Between sections: round the corner and through the gap, where there is room beside them. */
+function sweep(from, to, color) {
+  const box = $('wires').getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const x1 = a.right - box.left, y1 = a.top + 6.5 - box.top, x2 = b.left - box.left, y2 = b.top + 6.5 - box.top;
+  const middle = (from.closest('section').getBoundingClientRect().bottom + to.closest('section').getBoundingClientRect().top) / 2 - box.top;
+  const d = `M${x1} ${y1}C${x1 + 44} ${y1} ${x1 + 44} ${middle} ${x1 - 50} ${middle}L${x2 + 50} ${middle}C${x2 - 44} ${middle} ${x2 - 44} ${y2} ${x2} ${y2}`;
+  return `<path class="shadow" d="${d}"/><path d="${d}" stroke="${color}"/>`;
+}
+function wire() {
+  const narrow = innerWidth <= 640;
+  const sections = [...document.querySelectorAll('section.node')];
+  const plug = (el, side) => el.querySelector(`:scope > .port${side} > .plug`);
+  $('wires').innerHTML = sections.slice(1).map((section, i) => {
+    const from = plug(sections[i], '.out'), to = plug(section, ':not(.out)');
+    return narrow ? cable($('wires'), from, to, wireColors[i], 0) : sweep(from, to, wireColors[i]);
+  }).join('');
+
+  const bench = $('bench'), small = bench.clientWidth < 520;
+  bench.style.height = small ? '440px' : '';
+  $('n1').style.cssText = small ? 'left:20px;top:20px;width:190px' : 'left:40px;top:60px;width:210px';
+  $('n2').style.cssText = small ? 'right:20px;top:220px;width:190px' : 'right:40px;top:36px;width:210px';
+  const svg = bench.querySelector('.wires');
+  svg.innerHTML = cable(svg, $('n1').querySelector('.plug'), $('n2').querySelector('.plug'), wireColors[0], small ? 16 : 35);
+}
+new ResizeObserver(wire).observe(document.querySelector('main'));
+wire();
+</script>
+<script type="module">
+import './assets/elements/nodes/mm-viewsource.js';
+await customElements.whenDefined('mm-viewsource');
+const {tip} = document.querySelector('mm-viewsource');
+const shadow = document.getElementById('tip').attachShadow({mode: 'open'});
+shadow.innerHTML = tip.getRootNode().innerHTML;
+shadow.querySelector('.tip').removeAttribute('popover');
+document.addEventListener('mm-viewsource', (event) => {
+  event.preventDefault();
+  document.getElementById('bench').scrollIntoView({block: 'center'});
+});
+</script>
+</body>
+</html>

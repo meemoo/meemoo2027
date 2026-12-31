@@ -45,6 +45,7 @@ npm run test:build  # the editor's tests against that
 - [docs/elements.md](docs/elements.md): how to write a node
 - [docs/embedding.md](docs/embedding.md): the editor in a page of yours, to edit together
 - [docs/presentation/](docs/presentation/index.html): the rewrite as slides
+- [docs/brand/](docs/brand/index.html): the logo, the icons, the type and the colors
 
 ## History
 
