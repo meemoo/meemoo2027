@@ -55,7 +55,7 @@ export function Canvas() {
   useEffect(() => {
     if (lid || seen.current === opened.value) return;
     seen.current = opened.value;
-    fit(true);
+    fit();
   }, [lid, opened.value]);
 
   // And again once its nodes know their ports, unless someone started working meanwhile
@@ -70,7 +70,7 @@ export function Canvas() {
         markSaved();
       }
       // The list is at its top already, or someone has scrolled it
-      if (!inList.peek()) fit(true);
+      if (!inList.peek()) fit();
     }, 350);
     const leave = () => clearTimeout(timer);
     canvas.addEventListener('pointerdown', leave, {once: true, capture: true});

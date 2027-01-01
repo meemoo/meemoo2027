@@ -53,11 +53,8 @@ export function zoomBy(factor: number) {
   zoomAt(box.left + box.width / 2, box.top + box.height / 2, factor);
 }
 
-/**
- * Shows everything; never enlarges. With `readable`, stays large enough to
- * read and starts at the top left instead, as a page would.
- */
-export function fit(readable = false) {
+/** Shows everything, as an app or a box does at first; never enlarges. */
+export function fit() {
   const canvas = canvasRef.current;
   if (!canvas) return;
   if (inList.peek()) {
@@ -71,10 +68,9 @@ export function fit(readable = false) {
     return;
   }
   const margin = 40;
-  const all = clampZoom(
+  const zoom = clampZoom(
     Math.min(1, (canvas.clientWidth - margin) / w, (canvas.clientHeight - margin - 30) / h)
   );
-  const zoom = readable ? Math.max(innerWidth < 600 ? 0.6 : 1, all) : all;
   viewport.value = {
     zoom,
     x: Math.round(Math.max(margin / 2, (canvas.clientWidth - w * zoom) / 2) - x * zoom),
@@ -97,7 +93,7 @@ export function showAs(next: Mode) {
   if (next === 'canvas') {
     canvasRef.current?.scrollTo({top: 0});
     if (onCanvas) viewport.value = onCanvas;
-    else fit(true);
+    else fit();
   }
   const [chosen] = selection.peek();
   if (chosen) reveal(chosen);
@@ -117,7 +113,7 @@ export function goInto(place: Place) {
   if (inList.peek()) return void canvasRef.current?.scrollTo({top: 0});
   const before = isOut ? places.get(keyOf(place)) : undefined;
   if (before) viewport.value = before;
-  else fit(true);
+  else fit();
 }
 
 /** Moves the canvas, or scrolls the list, just enough to show this node. */

@@ -1313,7 +1313,7 @@
       "area": "canvas",
       "id": "canvas-pan-zoom",
       "title": "Pan and zoom",
-      "about": "Wheel, pinch, touch, space-drag, middle button; show all (F). 2012 only scrolled.",
+      "about": "Wheel, pinch, touch, space-drag, middle button; show all (F, Shift 1), as an app does at first. 2012 only scrolled.",
       "status": "done",
       "since": "2.0",
       "code": ["src/view/navigation.ts", "src/view/camera.ts"]

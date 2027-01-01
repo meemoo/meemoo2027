@@ -114,8 +114,10 @@ export function ViewPanel() {
           <dd>lid on or off</dd>
           <dt>V</dt>
           <dd>list or canvas</dd>
-          <dt>L, F</dt>
-          <dd>tidy, show all</dd>
+          <dt>L</dt>
+          <dd>tidy</dd>
+          <dt>F, Shift 1</dt>
+          <dd>show all</dd>
           <dt>wheel, ⌘/Ctrl wheel</dt>
           <dd>move, zoom</dd>
           <dt>Space drag</dt>

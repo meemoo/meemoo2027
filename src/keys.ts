@@ -75,6 +75,8 @@ window.addEventListener('keydown', (event) => {
     }
     return;
   }
+  // What it types differs by keyboard
+  if (event.shiftKey && event.code === 'Digit1') return run(fit);
   const step = event.shiftKey ? 10 : 1;
   switch (event.key) {
     case 'Delete':

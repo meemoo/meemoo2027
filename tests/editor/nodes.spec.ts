@@ -203,6 +203,49 @@ test('the canvas pans and zooms, and shows all again [canvas-pan-zoom]', async (
   await expect(view.getByRole('button', {name: '100%'})).toBeVisible();
 });
 
+/** Too large to show at full size. */
+const large = [node('mm-ui-button', 'near', 0, 0), node('mm-ui-button', 'far', 2400, 1900)];
+
+test('a large app shows whole at first, and so does a box [canvas-pan-zoom]', async ({editor}) => {
+  const {page} = editor;
+  const showsAll = async () => {
+    await expect(editor.box('near')).toBeInViewport({ratio: 0.99});
+    await expect(editor.box('far')).toBeInViewport({ratio: 0.99});
+  };
+  await editor.openText(app(...large));
+  await showsAll();
+  await editor.openText(app(`<mm-group id="box" label="box" collapsed>${large.join('')}</mm-group>`));
+  await page.getByRole('button', {name: 'go into box'}).click();
+  await showsAll();
+});
+
+test('Shift 1 shows all, on any keyboard, but not while typing [canvas-pan-zoom]', async ({editor}) => {
+  const {page} = editor;
+  await editor.load(app(...large));
+  const far = editor.box('far');
+  const away = async () => {
+    await page.mouse.move(700, 700);
+    await page.mouse.wheel(3000, 3000);
+    await expect(far).not.toBeInViewport();
+  };
+  await away();
+  await page.keyboard.press('Shift+Digit1');
+  await expect(far).toBeInViewport({ratio: 0.99});
+  // A French one types a 1 with Shift
+  await away();
+  await page.evaluate(() =>
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {key: '1', code: 'Digit1', shiftKey: true, bubbles: true})
+    )
+  );
+  await expect(far).toBeInViewport({ratio: 0.99});
+  await away();
+  const search = (await editor.openPanel('library')).getByRole('textbox', {name: 'search or url'});
+  await search.press('Shift+Digit1');
+  await expect(search).toHaveValue('!');
+  await expect(far).not.toBeInViewport();
+});
+
 test('undo and redo, by keys and buttons [undo]', async ({editor}) => {
   const {page} = editor;
   await editor.load(app(...pair));
