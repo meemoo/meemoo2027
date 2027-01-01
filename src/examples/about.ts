@@ -12,6 +12,10 @@ export const about: Record<string, {about: string; featured?: true}> = {
   cam2gif: {about: 'a creature looks, remembers, and prints: webcam to animated gif', featured: true},
   'rainbow-roller': {about: 'doodle a stamp, and your strokes with it become wallpaper', featured: true},
   quartet: {about: 'four heads sing one melody in harmony', featured: true},
+  'thin-walls': {
+    about: 'press the windows of a house, and its neighbours play together',
+    featured: true,
+  },
   teleprinter: {about: 'camera or picture, printed in letters you can copy', featured: true},
   'mic-check': {about: 'low, middle and high tones swell in three inks', featured: true},
   'one-two-four-eight': {

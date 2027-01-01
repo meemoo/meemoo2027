@@ -21,14 +21,14 @@ const baseURL = `http://localhost:${process.env.PORT || 8011}/`;
 /** Another origin than the login's, as for the real ones. */
 const runs = baseURL.replace('localhost', '127.0.0.1');
 
-/** What goes wrong in a page. Not what a machine without a graphics card says, the dev server, or Firefox of what a click cut off. */
+/** What goes wrong in a page. Not what a machine without a graphics card says, the dev server, or Firefox of what leaving a page cut off, such as a melody that is being made. */
 function watch(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (
       message.type() === 'error' &&
-      !/WebGL|No 3D head|WebSocket|\[vite\]|NS_BINDING_ABORTED/.test(message.text())
+      !/WebGL|No 3D head|WebSocket|\[vite\]|NS_BINDING_ABORTED|Navigated away from page/.test(message.text())
     )
       errors.push(message.text());
   });
@@ -62,7 +62,10 @@ for (const name of exampleNames) {
       ).toBeLessThanOrEqual(0);
     }
     const app = readExample(name);
-    await expect(page.locator('script[src]:not([src*="/nodes/"]):not([src*="@vite"])')).toHaveCount(1);
+    // Boxes come from a script that the page makes itself: a blob
+    await expect(
+      page.locator('script[src]:not([src*="/nodes/"]):not([src*="@vite"]):not([src^="blob:"])')
+    ).toHaveCount(1);
     const screw = page.locator('mm-viewsource a');
     await expect(screw).toHaveCount(1);
     await screw.click();

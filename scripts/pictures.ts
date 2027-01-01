@@ -56,6 +56,11 @@ const inUse: Record<string, (page: Page) => Promise<void>> = {
       return Math.max(...sizes) > 130;
     });
   },
+  'thin-walls': async (page) => {
+    for (const neighbour of ['holm', 'ilse', 'bruno', 'oona'])
+      await page.locator(`#${neighbour} input`).click();
+    await page.waitForTimeout(1500);
+  },
   'rainbow-roller': async (page) => {
     const wall = (await page.locator('#wall').boundingBox())!;
     const at = (x: number, y: number) => [wall.x + x * wall.width, wall.y + y * wall.height] as const;
