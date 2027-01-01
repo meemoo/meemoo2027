@@ -3,9 +3,10 @@ import {theme, type Metrics} from '../../themes/index.ts';
 import {bayOf} from '../model/bay.ts';
 import {isPlugged, localId, otherSide, type End, type Spot, type WireDoc} from '../model/doc.ts';
 import {removeItems} from '../state/commands.ts';
+import {groupById, nodeById} from '../state/scene.ts';
 import {bay, inList, raise, select, selection} from '../state/view.ts';
 import {classes} from '../util.ts';
-import {anchorOf, wireViews} from './geometry.ts';
+import {anchorOf, groupFrames, wireViews} from './geometry.ts';
 import {lanePath, wirePath} from './paths.ts';
 import {wireColor, wireDrag} from './wiring.ts';
 
@@ -31,12 +32,22 @@ const pathOf = (style: Metrics['wire'], from: Spot, to: Spot, lane?: number) =>
       ? `M ${from.x} ${from.y} L ${to.x} ${to.y}`
       : lanePath(from, to, lane);
 
-/** The drawn wires, under the nodes. */
-export function Wires() {
+/** Whether a wire has an end in an open box. */
+const isOfBox = ({from, to}: WireDoc) =>
+  [from, to].some((end) => {
+    let id = isPlugged(end) ? nodeById.value.get(end.node)?.group : undefined;
+    while (id && !groupFrames.value.has(id)) id = groupById.value.get(id)?.group;
+    return Boolean(id);
+  });
+
+/** The drawn wires, under the nodes: those of open boxes lie on them, the others pass behind. */
+export function Wires({ofBoxes}: {ofBoxes: boolean}) {
   const style = theme.value.metrics.wire;
   const drag = wireDrag.value;
   const order = lifted.value;
-  const views = [...wireViews.value].sort((a, b) => order.indexOf(a.wire.id) - order.indexOf(b.wire.id));
+  const views = wireViews.value
+    .filter(({wire}) => isOfBox(wire) === ofBoxes)
+    .sort((a, b) => order.indexOf(a.wire.id) - order.indexOf(b.wire.id));
   return (
     <svg class="wires" width="1" height="1">
       {views.map(({wire, from, to, lane}) => {

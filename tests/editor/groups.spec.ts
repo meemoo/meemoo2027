@@ -165,3 +165,40 @@ test('tidy lays out the inside of an open group too [layout-once]', async ({edit
   await editor.settled('paper');
   await expect.poll(() => apart(editor.nodes())).toBe(true);
 });
+
+test('a wire that only passes an open box is behind it, and one of its own is on it [group-make]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  await editor.load(
+    app(
+      node('mm-ui-hslider', 'from', 0, 0, 'value="40"', 150, 50),
+      `<mm-group id="box" label="box">${node('mm-util-count', 'count', 300, 200, '', 160, 40)}</mm-group>`,
+      node('mm-image-circle', 'to', 792, 688, '', 200, 180),
+      wire('from', 'value', 'to', 'r'),
+      wire('count', 'count', 'to', 'x')
+    )
+  );
+  await expect(editor.wires()).toHaveCount(2);
+  const order = () =>
+    page
+      .locator('.group-frame, svg.wires g[data-wire]')
+      .evaluateAll((all) =>
+        all.map((item) => item.querySelector('title')?.textContent?.split(' ')[0] ?? 'the box')
+      );
+  expect(await order()).toEqual(['from.value', 'the box', 'count.count']);
+  // Behind it, a wire still takes a press
+  const at = await page.locator('.group-frame').evaluate((frame) => {
+    const path = document.querySelector<SVGPathElement>('.wires .wire')!;
+    const {left, right, top, bottom} = frame.getBoundingClientRect();
+    for (let along = 0; along < path.getTotalLength(); along += 2) {
+      const {x, y} = path.getPointAtLength(along).matrixTransform(path.getScreenCTM()!);
+      if (x < left || x > right || y < top || y > bottom) continue;
+      if (document.elementFromPoint(x, y)?.matches('.wire-hit')) return {x, y};
+    }
+    return null;
+  });
+  expect(at).not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  await expect(page.locator('.wire-group.selected')).toHaveCount(1);
+});

@@ -143,8 +143,9 @@ export function Canvas() {
               : {transform: `translate(${x}px, ${y}px) scale(${zoom})`}
         }
       >
+        {!lid && <Wires ofBoxes={false} />}
         {!lid && <GroupFrames />}
-        {!lid && <Wires />}
+        {!lid && <Wires ofBoxes />}
         {!lid && <PatchBay />}
         {/* Before the nodes: the lid of a closed box is among those, and lies on it */}
         {!lid &&

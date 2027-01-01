@@ -50,7 +50,9 @@ const states: Record<string, (editor: Editor) => Promise<unknown>> = {
         node('mm-ui-hslider', 'from', 0, 0, 'min="0" max="100" value="40"', 150, 50),
         `<mm-group id="box" label="box">${node('mm-util-count', 'count', 300, 200, '', 160, 40)}</mm-group>`,
         node('mm-image-circle', 'to', 792, 688, '', 200, 180),
-        wire('from', 'value', 'to', 'r')
+        wire('from', 'value', 'to', 'r'),
+        wire('from', 'value', 'count', 'from'),
+        wire('count', 'count', 'to', 'x')
       )
     );
     await editor.settle();

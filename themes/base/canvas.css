@@ -80,6 +80,10 @@ mm-graph.nodes {
   position: absolute;
   pointer-events: none;
 }
+/* Its title and its hole: over its own wires too, and under the nodes */
+.group-frame > * {
+  z-index: 1;
+}
 .group-title {
   position: absolute;
   inset: 0 0 auto 0;
