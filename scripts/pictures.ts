@@ -62,8 +62,10 @@ const inUse: Record<string, (page: Page) => Promise<void>> = {
     await page.waitForTimeout(1500);
   },
   'rainbow-roller': async (page) => {
-    const wall = (await page.locator('#wall').boundingBox())!;
-    const at = (x: number, y: number) => [wall.x + x * wall.width, wall.y + y * wall.height] as const;
+    // In one cell of the pattern, the third from the left: the others mirror it
+    const wall = (await page.locator('#hand').boundingBox())!;
+    const cell = wall.width / 6;
+    const at = (x: number, y: number) => [wall.x + (2 + x) * cell, wall.y + y * cell] as const;
     await page.mouse.move(...at(0.12, 0.3));
     await page.mouse.down();
     // A wave, slowly enough to go through all colors
@@ -76,7 +78,7 @@ const inUse: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 /** Those that make themselves as small as the window: this much of it shows them best. */
-const zoomOf: Record<string, number> = {teleprinter: 1, 'one-two-four-eight': 0.75};
+const zoomOf: Record<string, number> = {teleprinter: 1, 'one-two-four-eight': 0.75, 'rainbow-roller': 1};
 /** In portrait these are best as on a phone, even if that cuts off what is further down. */
 const asOnPhone = ['cam2gif', 'quartet', 'one-two-four-eight'];
 
