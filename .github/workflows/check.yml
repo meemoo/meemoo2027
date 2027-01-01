@@ -5,26 +5,53 @@ on:
     branches: [main]
 permissions:
   contents: read
+# Only the newest state of a pull request matters; on main every push is checked
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: {node-version: 22, cache: npm}
+        with: {node-version: 24, cache: npm}
       - run: npm ci
       - run: npm run check
+
+  # The editor and the elements, and the same editor as it is built
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [test, 'test:build']
+    name: ${{ matrix.script }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
       - run: npx playwright install --with-deps
-      - run: npm test
-      - run: npm run test:build
+      - run: npm run ${{ matrix.script }}
+      # Screenshots of what failed
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-${{ strategy.job-index }}
+          path: test-results/
+          retention-days: 7
 
   # A new version in package.json gets its tag once it is green; a tag is never moved
   tag:
-    needs: check
+    needs: [check, test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - run: |
