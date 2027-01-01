@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 // The animation of the library, a box of small parts. Then the parts by themselves.
 import {test, expect, type Harness} from './harness.ts';
 
@@ -280,4 +281,40 @@ test('a spritesheet, and what can and can\u2019t be downloaded [animation-sheet]
   await expect(link).toHaveCount(2);
   await h.run('d', (el) => el.clear());
   await expect(h.page.locator('#d')).toHaveText('');
+});
+
+test('a download without a list is a button, for the latest as it is at the press [file-download]', async ({
+  h,
+}) => {
+  await h.mount('<mm-file-download id="d" list="false" label="Save it" filename="a.png"></mm-file-download>');
+  const button = h.page.getByRole('button', {name: 'Save it'});
+  const press = async (how: () => Promise<unknown>) => {
+    const [file] = await Promise.all([h.page.waitForEvent('download'), how()]);
+    return {name: file.suggestedFilename(), data: await readFile(await file.path())};
+  };
+  await expect(button).toBeDisabled();
+  // It goes on changing after it came
+  await h.run('d', (el) => {
+    const canvas = Object.assign(document.createElement('canvas'), {width: 20, height: 10});
+    el.file = canvas;
+    canvas.width = 30;
+  });
+  for (const how of [() => button.click(), () => h.run('d', (el) => el.save())]) {
+    const {name, data} = await press(how);
+    expect(name).toBe('a.png');
+    expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([30, 10]);
+  }
+  await expect(h.page.locator('#d figure')).toHaveCount(0);
+  await h.run('d', (el) => {
+    el.filename = 'a.txt';
+    el.file = 'data:text/plain,hello';
+  });
+  expect(await press(() => button.click())).toEqual({name: 'a.txt', data: Buffer.from('hello')});
+  await h.run('d', (el) => (el.file = 'nothing'));
+  await button.click();
+  await expect(h.page.locator('#d')).toContainText('Is it too large?');
+  await h.run('d', (el) => el.clear());
+  await expect(button).toBeDisabled();
+  await h.run('d', (el) => (el.list = true));
+  await expect(button).toHaveCount(0);
 });

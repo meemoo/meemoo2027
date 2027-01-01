@@ -77,6 +77,42 @@ test('xy pad and mouse send fractions [ui-xy] [ui-mouse]', async ({h}) => {
   expect((await h.sent('m.x')).length).toBe(count);
 });
 
+test('xy pad goes on sending while it is held still, if it is to repeat [ui-xy]', async ({h}) => {
+  await h.mount('<mm-ui-xy id="p" style="width:200px;height:200px"></mm-ui-xy>');
+  const count = async () => (await h.sent('p.y')).length;
+  const box = (await h.page.locator('#p .mm-pad').boundingBox())!;
+  await h.page.mouse.move(box.x + 50, box.y + 50);
+  await h.page.waitForTimeout(100);
+  expect(await count()).toBe(0);
+  await h.page.mouse.down();
+  await h.page.waitForTimeout(100);
+  expect(await count()).toBe(1);
+  // Turned on or off while held, it follows
+  await h.run('p', (el) => (el.repeat = true));
+  await expect.poll(count).toBeGreaterThan(5);
+  expect(new Set(await h.sent('p.x')).size).toBe(1);
+  await h.run('p', (el) => (el.repeat = false));
+  const still = await count();
+  await h.page.waitForTimeout(100);
+  expect(await count()).toBe(still);
+  await h.run('p', (el) => (el.repeat = true));
+  await expect.poll(count).toBeGreaterThan(still);
+  await h.page.mouse.up();
+  const after = await count();
+  await h.page.waitForTimeout(100);
+  expect(await count()).toBe(after);
+  // Taken away while held, it doesn't start again by itself
+  await h.page.mouse.down();
+  await h.run('p', (el) => {
+    const parent = el.parentElement;
+    el.remove();
+    parent.append(el);
+  });
+  const back = await count();
+  await h.page.waitForTimeout(100);
+  expect(await count()).toBe(back);
+});
+
 test('motion turns tilt into 0 to 1 [ui-motion]', async ({h}) => {
   await h.mount('<mm-ui-motion id="m"></mm-ui-motion>');
   await h.page.evaluate(() => {
