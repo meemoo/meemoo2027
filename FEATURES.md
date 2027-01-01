@@ -369,7 +369,7 @@ What must be true before people rely on it.
 
 | | Feature | About | Code | Test |
 | --- | --- | --- | --- | --- |
-| 🟡 | Usable on a phone<br>`mobile` *(new)* | The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [list.spec.ts](tests/editor/list.spec.ts) [look.spec.ts](tests/editor/look.spec.ts) [states.spec.ts](tests/editor/states.spec.ts) |
+| 🟡 | Usable on a phone<br>`mobile` *(new)* | The list, with scrolling and grips; touch pan and pinch on the canvas; bottom panel. | [panel.css](themes/base/panel.css) [navigation.ts](src/view/navigation.ts) | [lid.spec.ts](tests/editor/lid.spec.ts) [list.spec.ts](tests/editor/list.spec.ts) [look.spec.ts](tests/editor/look.spec.ts) [states.spec.ts](tests/editor/states.spec.ts) |
 | ⬜ | Firefox and Safari<br>`browsers` *(new)* | Tests run in desktop Chromium only. | [playwright.config.ts](playwright.config.ts) |  |
 | ⬜ | Accessibility pass<br>`accessibility` *(new)* | Ports and buttons are labeled, but wiring needs a pointer. | [Ports.tsx](src/view/Ports.tsx) [Wires.tsx](src/view/Wires.tsx) | [states.spec.ts](tests/editor/states.spec.ts) |
 | 🟡 | Publish the new app<br>`deployment` *(new)* | Netlify builds dist/ and serves it at app.meemoo.org and run.meemoo.org. The app of before is at 2012.meemoo.org. | [netlify.toml](netlify.toml) [index.html](index.html) | [folder.spec.ts](tests/editor/folder.spec.ts) |

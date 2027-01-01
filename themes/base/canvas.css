@@ -17,6 +17,8 @@ body > #app {
 .canvas {
   position: absolute;
   inset: 0;
+  /* However high something in here is brought, the tabs and the hole of the window are above it */
+  isolation: isolate;
   overflow: hidden;
   touch-action: none;
   user-select: none;

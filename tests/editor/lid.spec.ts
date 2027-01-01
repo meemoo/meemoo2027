@@ -472,6 +472,33 @@ test('a closed box shows its lid, and its screw opens it where it stands [box-op
   expect(await page.evaluate(() => (window as any).slider === document.querySelector('#size'))).toBe(true);
 });
 
+test('in the list, nodes that were brought forward often stay under the hole of the window [lid] [mobile]', async ({
+  editor,
+}) => {
+  const {page} = editor;
+  await page.setViewportSize({width: 390, height: 500});
+  await editor.openText(
+    app(
+      node('mm-image-circle', 'one', 0, 0, '', 200, 400),
+      node('mm-image-circle', 'two', 0, 500, '', 200, 400)
+    )
+  );
+  await editor.closePanel();
+  await expect(editor.port('two', 'in', 'r')).toBeAttached();
+  // Each press brings a node forward
+  await page.evaluate(() => {
+    const nodes = ['one', 'two'].map((id) => document.querySelector(`.node[data-node="${id}"]`)!);
+    for (let i = 0; i < 120; i++)
+      for (const type of ['pointerdown', 'pointerup'])
+        nodes[i % 2].dispatchEvent(new PointerEvent(type, {bubbles: true, button: 0, pointerId: 1}));
+  });
+  await expect
+    .poll(() => editor.box('two').evaluate((element: HTMLElement) => Number(element.style.zIndex)))
+    .toBeGreaterThan(100);
+  await page.getByRole('button', {name: 'put the lid on', exact: true}).click({timeout: 3000});
+  await expect(page.locator('.canvas.lid')).toBeVisible();
+});
+
 test('going into a box shows only that, with its ports at the sides, and a path back [box-inside]', async ({
   editor,
 }) => {

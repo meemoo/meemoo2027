@@ -44,6 +44,17 @@ const states: Record<string, (editor: Editor) => Promise<unknown>> = {
     await open(editor);
     await button(editor, 'take the lid off box').click();
   },
+  'a wire across an open box': async (editor) => {
+    await editor.openText(
+      app(
+        node('mm-ui-hslider', 'from', 0, 0, 'min="0" max="100" value="40"', 150, 50),
+        `<mm-group id="box" label="box">${node('mm-util-count', 'count', 300, 200, '', 160, 40)}</mm-group>`,
+        node('mm-image-circle', 'to', 792, 688, '', 200, 180),
+        wire('from', 'value', 'to', 'r')
+      )
+    );
+    await editor.settle();
+  },
   'inside a box': async (editor) => {
     await open(editor);
     await button(editor, 'go into box').click();
@@ -121,6 +132,13 @@ const look = (page: Editor['page']) =>
     const screw = document.querySelector('.of-window .bore, mm-viewsource svg')?.getBoundingClientRect();
     const top = screw && document.elementFromPoint(screw.x + screw.width / 2, screw.y + screw.height / 2);
     if (!top?.closest('.of-window, mm-viewsource')) wrong.push('the screw of the app is out of reach');
+    // So are those of open boxes, as far as they are in view
+    for (const hole of document.querySelectorAll('.group-frame > .screw-hole')) {
+      const {x, y, width, height} = hole.querySelector('.bore')!.getBoundingClientRect();
+      const over = document.elementFromPoint(x + width / 2, y + height / 2);
+      if (over && !hole.contains(over) && !over.closest('.node, .of-window, .panel'))
+        wrong.push(`${hole.ariaLabel}: out of reach, under ${over.getAttribute('class')}`);
+    }
     const panel = document.querySelector('.panel.open')?.getBoundingClientRect();
     if (screw && panel && screw.right > panel.left && screw.bottom > panel.top)
       wrong.push('the screw lies over the panel');

@@ -391,6 +391,10 @@ mm-group.closed > :not([lid]),
   width: 62px;
   height: 62px;
 }
+/* Of an open box: over the wires, which are drawn after it, and under the nodes */
+.group-frame > .screw-hole {
+  z-index: 1;
+}
 
 .node > .screw-hole {
   width: 38px;
