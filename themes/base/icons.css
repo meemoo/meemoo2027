@@ -250,6 +250,9 @@
 }
 
 /* nodes without a drawing of their own borrow one */
+.module-icon-file-save {
+  background: url('/img/library/file-download.svg') 0 0 / 50px;
+}
 .module-icon-view-layers {
   background-position: -150px -100px;
 }

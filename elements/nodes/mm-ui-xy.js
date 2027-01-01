@@ -4,6 +4,13 @@ const clamp = (number) => Math.min(1, Math.max(0, number));
 
 export class MmUiXy extends MmElement {
   static info = {title: 'xy pad', author: 'meemoo', description: 'sends coordinates as percentage'};
+  static inputs = {
+    repeat: {
+      type: 'boolean',
+      description: 'send every frame while held, also when it holds still',
+      default: false,
+    },
+  };
   static outputs = {
     x: {type: 'float', description: 'from 0 (left) to 1 (right)', retain: true},
     y: {type: 'float', description: 'from 0 (top) to 1 (bottom)', retain: true},
@@ -28,16 +35,39 @@ export class MmUiXy extends MmElement {
       marker.style.left = `${x * 100}%`;
       marker.style.top = `${y * 100}%`;
       info.textContent = `(${Math.round(x * 1000) / 1000},${Math.round(y * 1000) / 1000})`;
-      this.emit('x', x);
-      this.emit('y', y);
+      this.point = {x, y};
+      this.hasMoved = true;
+      this.sendPoint();
     };
+    this.held = new Set();
     pad.addEventListener('pointerdown', (event) => {
       pad.setPointerCapture(event.pointerId);
+      this.held.add(event.pointerId);
       move(event);
+      this.requestUpdate();
     });
     pad.addEventListener('pointermove', (event) => {
-      if (pad.hasPointerCapture(event.pointerId)) move(event);
+      if (this.held.has(event.pointerId)) move(event);
     });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      pad.addEventListener(type, (event) => this.held.delete(event.pointerId));
+    }
+  }
+
+  disconnected() {
+    this.held.clear();
+  }
+
+  update() {
+    if (!this.values.repeat || !this.held.size) return;
+    if (!this.hasMoved) this.sendPoint();
+    this.hasMoved = false;
+    this.requestUpdate();
+  }
+
+  sendPoint() {
+    this.emit('x', this.point.x);
+    this.emit('y', this.point.y);
   }
 }
 MmUiXy.define('mm-ui-xy');

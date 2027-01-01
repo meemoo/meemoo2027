@@ -5,7 +5,7 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 
 | Area | ✅ done | 🟡 partial | ⬜ todo | ➖ dropped |
 | --- | ---: | ---: | ---: | ---: |
-| [Nodes](#nodes) | 76 | 6 | 0 | 1 |
+| [Nodes](#nodes) | 77 | 6 | 0 | 1 |
 | [Runtime and export](#runtime-and-export) | 10 | 0 | 0 | 0 |
 | [Wires](#wires) | 8 | 0 | 0 | 0 |
 | [Ports and values](#ports-and-values) | 2 | 1 | 0 | 0 |
@@ -18,7 +18,7 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 5 | 0 | 0 | 0 |
-| **all** | **156** | **11** | **2** | **8** |
+| **all** | **157** | **11** | **2** | **8** |
 
 ## How the parts relate
 
@@ -136,6 +136,7 @@ One element per node, grouped as in the library.
 | ✅ | math<br>`util-math` | math equation evaluator | [mm-util-math.js](elements/nodes/mm-util-math.js) [expression.js](elements/lib/expression.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | logic<br>`util-logic` | greater than (>) less than (&lt;) equal (==) not equal (!=) logic | [mm-util-logic.js](elements/nodes/mm-util-logic.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | download<br>`file-download` *(new)* | lists what it gets, each with a link to download it | [mm-file-download.js](elements/nodes/mm-file-download.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
+| ✅ | save image<br>`file-save` | a button that saves the image as a PNG | [mm-file-save.js](elements/nodes/mm-file-save.js) | [animation.spec.ts](tests/elements/animation.spec.ts) |
 | ✅ | webm<br>`file-webm` | encode canvas stream to WebM video | [mm-file-webm.js](elements/nodes/mm-file-webm.js) | [time.spec.ts](tests/elements/time.spec.ts) |
 | ✅ | markov<br>`string-markov` | makes a markov chain based on seed text, useful for gibberish, a kind of cutup method. | [mm-string-markov.js](elements/nodes/mm-string-markov.js) | [ui.spec.ts](tests/elements/ui.spec.ts) |
 | ✅ | lottie<br>`file-lottie` | encode animation to lottie.json file | [mm-file-lottie.js](elements/nodes/mm-file-lottie.js) | [time.spec.ts](tests/elements/time.spec.ts) |

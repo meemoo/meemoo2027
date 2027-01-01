@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 // The animation of the library, a box of small parts. Then the parts by themselves.
 import {test, expect, type Harness} from './harness.ts';
 
@@ -280,4 +281,19 @@ test('a spritesheet, and what can and can\u2019t be downloaded [animation-sheet]
   await expect(link).toHaveCount(2);
   await h.run('d', (el) => el.clear());
   await expect(h.page.locator('#d')).toHaveText('');
+});
+
+test('a button saves the image as it is at the press [file-save]', async ({h}) => {
+  await h.mount(`<mm-image-rectangle id="r" x="0" y="0" w="30" h="20" fill="#ff0000"></mm-image-rectangle>
+    <mm-file-save id="s" label="Save it" filename="red.png"></mm-file-save>`);
+  const button = h.page.getByRole('button', {name: 'Save it'});
+  await expect(button).toBeDisabled();
+  await h.run('s', (el) => (el.image = (document.getElementById('r') as any).canvas));
+  await expect(button).toBeEnabled();
+  for (const press of [() => button.click(), () => h.run('s', (el) => el.save())]) {
+    const [file] = await Promise.all([h.page.waitForEvent('download'), press()]);
+    expect(file.suggestedFilename()).toBe('red.png');
+    const png = await readFile(await file.path());
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([30, 20]);
+  }
 });

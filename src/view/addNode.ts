@@ -118,6 +118,7 @@ const sizes: Record<string, [number, number]> = {
   'mm-time-tween': [220, 200],
   'mm-camera': [300, 460],
   'mm-image-paint': [520, 520],
+  'mm-file-save': [140, 40],
   'mm-image-mapper': [420, 460],
   'mm-image-layers': [360, 420],
   'mm-animation': [320, 480],
