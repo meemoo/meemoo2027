@@ -248,9 +248,6 @@
 .module-icon-file-download {
   background: url('/img/library/file-download.svg') 0 0 / 50px;
 }
-.module-icon-file-save {
-  background: url('/img/library/file-save.svg') 0 0 / 50px;
-}
 
 /* nodes without a drawing of their own borrow one */
 .module-icon-view-layers {

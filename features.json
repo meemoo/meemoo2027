@@ -775,14 +775,6 @@
     },
     {
       "area": "nodes",
-      "id": "file-save",
-      "title": "save image",
-      "status": "done",
-      "since": "2.3",
-      "code": ["elements/nodes/mm-file-save.js"]
-    },
-    {
-      "area": "nodes",
       "id": "file-download",
       "title": "download",
       "status": "done",

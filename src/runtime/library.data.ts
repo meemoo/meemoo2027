@@ -217,11 +217,6 @@ export const everything: Record<string, LibraryItem[]> = {
       description: 'save images and data urls as files',
     },
     {
-      tag: 'mm-file-save',
-      title: 'save image',
-      description: 'a button that saves the image as a PNG',
-    },
-    {
       tag: 'mm-file-webm',
       title: 'webm',
       description: 'Canvas to WebM video encoder',
