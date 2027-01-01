@@ -2,28 +2,33 @@
 // it is made of, and what other sites need to show a link to it. It runs from anywhere, as it is.
 // Someone who writes one only needs the <mm-graph>: `npm run pictures` puts the rest around it.
 //
-//   npm run pages -- ../www      copies those in `published` to ../www/examples/, for a server
+//   npm run pages -- ../meemoo.github.io    puts the featured ones there, and a gallery of them
 //
 // They run apps, so they are for a server without a login, and are no part of the build of the
 // editor. The dev server shows them at /examples/, with the elements/ that are here.
+import {spawnSync} from 'node:child_process';
 import {cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {basename, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import type {Connect, Plugin} from 'vite';
+import {about} from '../src/examples/about.ts';
 
 /** Where these pages are, for the rest of the web. */
 export const site = 'https://meemoo.org/';
 /** The elements of the version in package.json, which is a tag. What is behind such an address never changes. */
 const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 export const elementsUrl = `https://cdn.jsdelivr.net/gh/meemoo/meemoo2027@${version}/elements/mm-graph.js`;
+/** For links to it elsewhere. */
 export const pictureSize = {width: 1200, height: 630};
+/** For the gallery. */
+export const portraitSize = {width: 780, height: 1040};
 
 const root = new URL('../', import.meta.url);
 export const exampleNames = readdirSync(new URL('src/examples/', root))
   .filter((file) => file.endsWith('.html'))
   .map((file) => file.slice(0, -'.html'.length));
-/** Those on meemoo.org, in this order. The others are for the editor and for tests. */
-export const published = ['cam2gif', 'quartet'];
+/** Those in the gallery of meemoo.org, in this order. The others are for the editor and for tests. */
+export const featured = Object.keys(about).filter((name) => about[name].featured);
 const fileOf = (name: string) => new URL(`src/examples/${name}.html`, root);
 /** Only the app, without what is around it. */
 export function readExample(name: string): string {
@@ -31,8 +36,9 @@ export function readExample(name: string): string {
   if (!app) throw new Error(`src/examples/${name}.html has no <mm-graph> at the start of a line`);
   return app + '\n';
 }
-/** Taken by scripts/pictures.ts. */
+/** Both are taken by scripts/pictures.ts, the second one of those that are featured. */
 export const pictureOf = (name: string) => new URL(`src/examples/${name}.jpg`, root);
+export const portraitOf = (name: string) => new URL(`src/examples/${name}-portrait.jpg`, root);
 
 /** What an app says about itself, as it is in the markup: ready to be put in an attribute again. */
 export const infoOf = (app: string, key: string) =>
@@ -85,57 +91,58 @@ export const isComplete = (name: string) => readFileSync(fileOf(name), 'utf8') =
 /** Puts around the app what belongs there, for this version. */
 export const complete = (name: string) => writeFileSync(fileOf(name), examplePage(name));
 
-/** The page of the folder itself: a picture of each, that leads to it. */
-function indexPage(): string {
-  const cards = published.map((name) => {
-    const [title, description] = ['title', 'description'].map((key) => infoOf(readExample(name), key));
-    return `<li><a href="${name}.html">
-  <img src="${name}.jpg" width="${pictureSize.width}" height="${pictureSize.height}" alt="">
-  <h2>${title}</h2>
-</a>
-<p>${description}</p></li>`;
-  });
-  const about = 'Small apps made with Meemoo. Turn the screw in one to see how it is wired, and change it.';
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meemoo examples</title>
-<meta name="description" content="${about}">
-<link rel="canonical" href="${site}examples/">
-<link rel="icon" href="https://app.meemoo.org/img/meemoo-icon-48.png">
+/** The gallery: a picture of each, that leads to it. To be put in a page of the same site. */
+const gallery =
+  () => `<!-- Written by \`npm run pages\` in meemoo2027: change it there, in src/examples/about.ts -->
 <style>
-:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
-body { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
-ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 32px 24px; margin: 32px 0; padding: 0; list-style: none; }
-img { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 0 0 1px #8886; }
-a:is(:hover, :focus-visible) img { box-shadow: 0 0 0 3px #29c6ad; }
-h1, h2, p { margin: 0; }
-h2 { margin-top: 12px; font-size: 1.25rem; }
+.mm-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 28px 20px; margin: 20px 0 40px; padding: 0; list-style: none; }
+.mm-gallery img { display: block; box-sizing: border-box; width: 100%; height: auto; margin-bottom: 8px; border-radius: 10px; box-shadow: 0 0 0 1px #0002; }
+.mm-gallery a:is(:hover, :focus-visible) img { box-shadow: 0 0 0 3px #29c6ad; }
+.mm-gallery :is(b, i) { display: block; }
+@media (max-width: 600px) { .mm-gallery { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 12px; } }
 </style>
-</head>
-<body>
-<h1><a href="${site}">Meemoo</a> examples</h1>
-<p>${about}</p>
-<ul>
-${cards.join('\n')}
+<ul class="mm-gallery">
+${featured
+  .map((name) => {
+    const [title, author] = ['title', 'author'].map((key) => infoOf(readExample(name), key));
+    return `<li><a href="/examples/${name}.html"><img src="/examples/${name}-portrait.jpg" width="${portraitSize.width}" height="${portraitSize.height}" alt=""><b>${title}</b></a><i>${author}</i></li>`;
+  })
+  .join('\n')}
 </ul>
-</body>
+`;
+
+/** At the address of the folder itself: on to the gallery. */
+const toGallery = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Meemoo examples</title>
+<link rel="canonical" href="${site}hack-our-apps/">
+<meta http-equiv="refresh" content="0; url=/hack-our-apps/">
+<a href="/hack-our-apps/">Meemoo examples</a>
 </html>
 `;
+
+/** Writes the featured examples and the gallery into `folder`, the site of meemoo.org. What else is there stays. */
+export function writePages(folder: string) {
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(folder, path)), {recursive: true});
+    writeFileSync(join(folder, path), text);
+  };
+  write('_includes/examples.html', gallery());
+  write('examples/index.html', toGallery);
+  for (const name of featured)
+    for (const file of [fileOf(name), pictureOf(name), portraitOf(name)])
+      cpSync(file, join(folder, 'examples', basename(file.pathname)));
 }
 
-/** Writes `examples/` in `folder`: the pages, their pictures, and one that shows them all. */
-export function writePages(folder: string) {
-  const out = join(folder, 'examples');
-  mkdirSync(out, {recursive: true});
-  writeFileSync(join(out, 'index.html'), indexPage());
-  for (const name of published) {
-    cpSync(fileOf(name), join(out, `${name}.html`));
-    cpSync(pictureOf(name), join(out, `${name}.jpg`));
-  }
-  return out;
+/** The pages load the elements of the tag of this version: so it has to exist, and have what they need. */
+function checkReleased() {
+  const tag = `v${version}`;
+  const git = (...args: string[]) => spawnSync('git', args, {cwd: root, encoding: 'utf8'});
+  if (git('fetch', '--quiet', 'origin', 'tag', tag, '--no-tags').status)
+    throw new Error(`GitHub has no tag ${tag} yet: its checks may still run`);
+  const changed = git('diff', '--name-only', tag, '--', 'elements', 'src/examples/*.html').stdout.trim();
+  if (changed) throw new Error(`Not released yet, as these changed since ${tag}:\n${changed}`);
 }
 
 const types: Record<string, string> = {html: 'text/html', jpg: 'image/jpeg', js: 'text/javascript'};
@@ -144,15 +151,18 @@ const types: Record<string, string> = {html: 'text/html', jpg: 'image/jpeg', js:
 const serve: Connect.NextHandleFunction = ({url = '', headers: {host = ''}}, response, next) => {
   if (/^\/examples\/(index\.html)?(\?|$)/.test(url)) {
     response.setHeader('Content-Type', types.html);
-    return void response.end(indexPage());
+    return void response.end(
+      `<!doctype html><meta name="viewport" content="width=device-width"><title>Examples</title>${gallery()}`
+    );
   }
   const [, path, ending] =
     url.match(/^\/examples\/((?:elements\/(?:\w+\/)?)?[\w-]+\.(html|jpg|js))(?:\?|$)/) ?? [];
   if (!path) return next();
   const name = path.slice(0, -ending.length - 1);
-  const file = ending === 'jpg' ? pictureOf(name) : new URL(path, root);
-  if (ending === 'js' ? !path.startsWith('elements/') || !existsSync(file) : !exampleNames.includes(name))
-    return next();
+  const file = new URL(ending === 'js' ? path : `src/examples/${path}`, root);
+  const known =
+    ending === 'js' ? path.startsWith('elements/') : exampleNames.includes(name.replace(/-portrait$/, ''));
+  if (!known || !existsSync(file)) return next();
   // Of its two names the editor has this one: src/origins.ts
   const editor = `http://${host.replace('127.0.0.1', 'localhost')}/`;
   response.setHeader('Content-Type', types[ending]);
@@ -173,6 +183,9 @@ export const examplePages = (): Plugin => ({
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = process.argv[2];
-  if (!folder) throw new Error('Where to? npm run pages -- <folder>');
-  console.log(`✓ ${writePages(folder)}: ${published.join(', ')}`);
+  if (!folder || !existsSync(folder))
+    throw new Error('Where is the site? npm run pages -- ../meemoo.github.io');
+  checkReleased();
+  writePages(folder);
+  console.log(`✓ ${folder}: examples/ and _includes/examples.html, with ${featured.join(', ')}`);
 }

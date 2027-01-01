@@ -186,8 +186,8 @@ shows code someone can learn from.
 (title, description, picture) and one script tag. The editor opens the first `<mm-graph>` in it, as in any page.
 
 - **Writing one:** a file with the `<mm-graph>` is enough. `npm run pictures` puts the rest around it, runs the page,
-  starts its camera, presses its first button and takes `src/examples/quartet.jpg`. After a change it does what is
-  needed again, and `npm run check` says if it is.
+  starts its camera, presses its first button and takes `src/examples/quartet.jpg`. A picture is only taken when it is
+  missing: delete one for a new one. `npm run check` says what is missing.
 - **One script.** In a page with a tag for it, `mm-graph.js` loads what is in the page: built-in nodes
   from `nodes/` beside it, nodes written in the app (their imports get whole addresses), `data-module`, and
   last the boxes. It knows by the tag: the editor and saved pages have none, so there it does nothing.
@@ -196,10 +196,12 @@ shows code someone can learn from.
   never changes, so neither does what a page does. `@2` is the newest 2.x. The editor itself loads nothing from there.
 - **Here** the dev server shows them at `/examples/`, with the `elements/` you are working on instead.
 - **The screw** opens the wiring of the app as it is on that page, by the page's own address: `/view-source?url=…`.
-- **Where they are:** `npm run pages -- ../www` copies those in `published` (`scripts/examplePages.ts`) to
-  `../www/examples/`, with an `index.html` that shows them, for `https://meemoo.org/examples/`. They run apps with nothing around them, so they are neither
-  where the login is nor where strangers' apps run: a camera that someone allows on a page is allowed for that
-  whole origin. The build of the editor doesn't have them.
+- **The list** is `src/examples/about.ts`: its order, and which are `featured`. Those also have a picture in portrait.
+- **Where they are:** `npm run pages -- ../meemoo.github.io` puts the featured ones into `examples/` of the site of
+  meemoo.org, and the gallery into `_includes/examples.html`, which its page `/hack-our-apps/` includes. What else is
+  there stays. It stops if this version has no tag yet, or if an app or element changed since. The pages run apps with nothing
+  around them, so they are neither where the login is nor where strangers' apps run: a camera that someone allows on a
+  page is allowed for that whole origin. The build of the editor doesn't have them.
 - **The examples of 2012** have none: they are JSON, which only the editor reads.
 
 ## A release

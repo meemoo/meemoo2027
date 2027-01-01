@@ -1445,10 +1445,10 @@
       "area": "apps",
       "id": "example-pages",
       "title": "Examples as pages",
-      "about": "meemoo.org/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor.",
+      "about": "meemoo.org/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor. The featured ones are in the gallery of meemoo.org.",
       "status": "done",
       "since": "2.0",
-      "code": ["scripts/examplePages.ts", "scripts/pictures.ts"]
+      "code": ["scripts/examplePages.ts", "scripts/pictures.ts", "src/examples/about.ts"]
     },
     {
       "area": "apps",

@@ -33,8 +33,8 @@ npm run dev       # http://localhost:8010
 npm run check     # formatting, types, node rules, borders between folders, feature catalog
 npm test          # Playwright; first time: npx playwright install
 npm run build     # dist/, a static site
-npm run pictures  # finishes the examples, after one is new or changed: their page and picture
-npm run pages -- ../www  # the examples as pages, for meemoo.org: writes ../www/examples/
+npm run pictures  # finishes the examples: their page, and the pictures that are missing (delete one for a new one)
+npm run pages -- ../meemoo.github.io  # the featured examples and their gallery, into the site of meemoo.org
 npm run test:build  # the editor's tests against that
 ```
 
@@ -45,7 +45,9 @@ npm version patch  # or minor, or major: the version, the examples that name it,
 git push
 ```
 
-Once its checks are green, GitHub tags it, and jsDelivr serves the tag. Then `npm run pages`.
+Once its checks are green, GitHub tags it, and jsDelivr serves the tag. Then
+`npm run pages -- ../meemoo.github.io`, and commit and push there.
+Which examples are featured, and their order, is in `src/examples/about.ts`.
 
 ## Find your way
 

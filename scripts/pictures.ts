@@ -1,33 +1,35 @@
-// Finishes the examples: the page around each app, and the picture that a link to it shows
-// elsewhere, src/examples/<name>.jpg.
+// Finishes the examples: the page around each app, and its pictures. src/examples/<name>.jpg is
+// what a link to it shows elsewhere, and <name>-portrait.jpg is for the gallery, if it is featured.
 //
-//   npm run pictures              takes the pictures that are missing, or older than their app
-//   npm run pictures -- hello     takes this one again
+//   npm run pictures              takes the pictures that are missing: delete one for a new one
+//   npm run pictures -- hello     takes those of this one again
 //
-// With --check it only says what there is to do. A picture holds a mark of the app it was
-// taken of, so nothing else has to be kept. The camera sees the paper creature of video-tour/.
-import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+// With --check it only says what there is to do. The camera sees the paper creature of video-tour/.
+import {existsSync, writeFileSync} from 'node:fs';
+import {basename} from 'node:path';
 import type {Page} from '@playwright/test';
 import {
   complete,
   exampleNames,
+  featured,
   infoOf,
   isComplete,
   pictureOf,
   pictureSize,
+  portraitOf,
+  portraitSize,
   readExample,
 } from './examplePages.ts';
 
-const {width, height} = pictureSize;
-
-/** A comment at the start of the jpg, which programs that show it skip. */
-const markOf = (name: string) =>
-  Buffer.from(`meemoo example ${createHash('sha256').update(readExample(name)).digest('hex')}`);
-const withMark = (jpg: Buffer, mark: Buffer) =>
-  Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xfe, 0, mark.length + 2]), mark, jpg.subarray(2)]);
-const isFresh = (name: string) =>
-  existsSync(pictureOf(name)) && readFileSync(pictureOf(name)).subarray(0, 200).includes(markOf(name));
+/** The pictures an example should have. */
+const picturesOf = (name: string) => [
+  {file: pictureOf(name), size: pictureSize, portrait: false},
+  ...(featured.includes(name) ? [{file: portraitOf(name), size: portraitSize, portrait: true}] : []),
+];
+type Shot = {name: string} & ReturnType<typeof picturesOf>[number];
+const shots: Shot[] = exampleNames.flatMap((name) => picturesOf(name).map((shot) => ({name, ...shot})));
+const isMissing = ({file}: Shot) => !existsSync(file);
+const pathOf = ({file}: Shot) => `src/examples/${basename(file.pathname)}`;
 
 /**
  * What someone does before the picture is taken, where it is not `play`: a new example needs
@@ -70,6 +72,8 @@ const inUse: Record<string, (page: Page) => Promise<void>> = {
 };
 /** Those that make themselves as small as the window: this much of it shows them best. */
 const zoomOf: Record<string, number> = {teleprinter: 1, 'one-two-four-eight': 0.75};
+/** In portrait these are best as on a phone, even if that cuts off what is further down. */
+const asOnPhone = ['cam2gif', 'quartet', 'one-two-four-eight'];
 
 /** Starts the camera if there is one, and presses the first button of the app. */
 async function play(page: Page) {
@@ -103,7 +107,7 @@ const isReady = (page: Page) =>
     {timeout: 300_000}
   );
 
-async function take(names: string[]) {
+async function take(shots: Shot[]) {
   // Only here: the check runs where there may be no browser
   const {chromium} = await import('@playwright/test');
   const {createServer} = await import('vite');
@@ -120,9 +124,9 @@ async function take(names: string[]) {
       `--use-file-for-fake-video-capture=${film}`,
     ],
   });
-  const open = async (name: string, zoom: number) => {
+  const open = async ({name, size: {width, height}}: Shot, zoom: number) => {
     const page = await browser.newPage({
-      viewport: {width: width / zoom, height: height / zoom},
+      viewport: {width: Math.round(width / zoom), height: Math.round(height / zoom)},
       deviceScaleFactor: zoom,
     });
     // Its name would be the path of the film
@@ -138,25 +142,29 @@ async function take(names: string[]) {
     return page;
   };
   try {
-    for (const name of names) {
+    for (const shot of shots) {
+      const {name, portrait} = shot;
+      const whole = !portrait || !asOnPhone.includes(name);
       // As large as shows all of it, also once it is in use
       let page!: Page;
-      for (const zoom of [2, 1.5, 1.2, 1, 0.75, 0.6]) {
-        if (zoom > zoomOf[name]) continue;
+      for (const zoom of whole ? [2, 1.5, 1.2, 1, 0.75, 0.6] : [2]) {
+        if (whole && zoom > zoomOf[name]) continue;
         await page?.close();
-        page = await open(name, zoom);
-        const fits = () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight);
+        page = await open(shot, zoom);
+        const fits = async () =>
+          !whole || (await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
         if (!(await fits())) continue;
         await (inUse[name] ?? play)(page);
         if (await fits()) break;
       }
-      // Pointing at the screw, which says whose this is
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await page.locator('mm-viewsource a').hover();
+      await page.evaluate(() => scrollTo(0, 0));
+      // Pointing at the screw, which says whose this is. In the gallery that is clear
+      if (!portrait) await page.locator('mm-viewsource a').hover();
       await page.waitForTimeout(500);
       const jpg = await page.screenshot({type: 'jpeg', quality: 85});
-      writeFileSync(pictureOf(name), withMark(jpg, markOf(name)));
-      console.log(`✓ src/examples/${name}.jpg, ${Math.round(jpg.length / 1000)} kB`);
+      writeFileSync(shot.file, jpg);
+      console.log(`✓ ${pathOf(shot)}, ${Math.round(jpg.length / 1000)} kB`);
       await page.close();
     }
   } finally {
@@ -172,8 +180,8 @@ if (args.includes('--check')) {
       .filter((key) => !infoOf(readExample(name), key))
       .map((key) => `src/examples/${name}.html has no data-${key}`),
     ...(isComplete(name) ? [] : [`src/examples/${name}.html is not a whole page: run npm run pictures`]),
-    ...(isFresh(name) ? [] : [`src/examples/${name}.jpg is missing or old: run npm run pictures`]),
   ]);
+  problems.push(...shots.filter(isMissing).map((shot) => `${pathOf(shot)} is missing: run npm run pictures`));
   for (const problem of problems) console.error(`✗ ${problem}`);
   if (problems.length) process.exit(1);
   console.log(`✓ ${exampleNames.length} example pages`);
@@ -181,6 +189,6 @@ if (args.includes('--check')) {
   const unknown = args.find((name) => !exampleNames.includes(name));
   if (unknown) throw new Error(`There is no src/examples/${unknown}.html`);
   exampleNames.filter((name) => !isComplete(name)).forEach(complete);
-  const names = args.length ? args : exampleNames.filter((name) => !isFresh(name));
-  if (names.length) await take(names);
+  const todo = shots.filter((shot) => (args.length ? args.includes(shot.name) : isMissing(shot)));
+  if (todo.length) await take(todo);
 }

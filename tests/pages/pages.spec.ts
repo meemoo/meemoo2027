@@ -1,5 +1,5 @@
 // The examples as pages of their own, and any page that has mm-graph.js as its only script.
-import {mkdtempSync, readdirSync, rmSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {expect, test, type Page} from '@playwright/test';
@@ -8,7 +8,10 @@ import {
   exampleNames,
   infoOf,
   pictureSize,
-  published,
+  pictureOf,
+  portraitOf,
+  portraitSize,
+  featured,
   readExample,
   site,
   writePages,
@@ -121,7 +124,7 @@ test('an example page says what a link to it shows elsewhere [example-pages]', a
   }
 });
 
-test('the page of the folder shows those that are published, and leads to them [example-pages]', async ({
+test('the gallery shows those that are featured, in portrait, and leads to them [example-pages]', async ({
   page,
 }) => {
   const errors = watch(page);
@@ -129,13 +132,15 @@ test('the page of the folder shows those that are published, and leads to them [
   await page.goto(`${runs}examples/`);
   const links = page.locator('li a');
   expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href')))).toEqual(
-    published.map((name) => `${name}.html`)
+    featured.map((name) => `/examples/${name}.html`)
   );
   await expect
     .poll(() =>
-      page.locator('img').evaluateAll((all: HTMLImageElement[]) => all.every((img) => img.naturalWidth))
+      page
+        .locator('img')
+        .evaluateAll((all: HTMLImageElement[]) => all.map((img) => [img.naturalWidth, img.naturalHeight]))
     )
-    .toBe(true);
+    .toEqual(featured.map(() => [portraitSize.width, portraitSize.height]));
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.getByRole('link', {name: 'cam to gif'}).click();
   await expect(page).toHaveURL(`${runs}examples/cam2gif.html`);
@@ -146,10 +151,22 @@ test('the page of the folder shows those that are published, and leads to them [
 test('the pages run on a server that has nothing but them [example-pages] [page-loader]', async ({page}) => {
   const folder = mkdtempSync(join(tmpdir(), 'meemoo-pages-'));
   try {
-    const out = writePages(folder);
-    expect(readdirSync(out).sort()).toEqual(
-      ['index.html', ...published.flatMap((name) => [`${name}.html`, `${name}.jpg`])].sort()
+    // What else the site has there stays
+    mkdirSync(join(folder, 'examples'));
+    writeFileSync(join(folder, 'examples/older.html'), 'older');
+    writePages(folder);
+    expect(readdirSync(join(folder, 'examples')).sort()).toEqual(
+      [
+        'index.html',
+        'older.html',
+        ...featured.flatMap((name) => [`${name}.html`, `${name}.jpg`, `${name}-portrait.jpg`]),
+      ].sort()
     );
+    // A page of the site includes this: all it leads to and shows is there
+    const gallery = readFileSync(join(folder, '_includes/examples.html'), 'utf8');
+    const paths = [...gallery.matchAll(/(?:href|src)="([^"]*)"/g)].map(([, path]) => path);
+    expect(paths).toHaveLength(featured.length * 2);
+    expect(paths.filter((path) => !existsSync(join(folder, path)))).toEqual([]);
     const errors = watch(page);
     await page.route('https://meemoo.org/**', (route) =>
       route.fulfill({
@@ -171,17 +188,24 @@ test('the pages run on a server that has nothing but them [example-pages] [page-
     await page.route('https://app.meemoo.org/**', (route) =>
       route.fulfill({contentType: 'text/html', body: 'editor'})
     );
-    for (const name of published) {
+    for (const name of featured) {
       await page.goto(`${site}examples/${name}.html`);
       await expectRunning(page);
     }
     expect(errors).toEqual([]);
     await page.locator('mm-viewsource a').click();
     await expect(page).toHaveURL(
-      'https://app.meemoo.org/view-source?url=https://meemoo.org/examples/quartet.html'
+      `https://app.meemoo.org/view-source?url=https://meemoo.org/examples/${featured.at(-1)}.html`
     );
   } finally {
     rmSync(folder, {recursive: true});
+  }
+});
+
+test('an example has its pictures, the featured ones also in portrait [example-pages]', () => {
+  for (const name of exampleNames) {
+    expect(existsSync(pictureOf(name)), name).toBe(true);
+    expect(existsSync(portraitOf(name)), name).toBe(featured.includes(name));
   }
 });
 
