@@ -381,6 +381,8 @@ mm-group.closed > :not([lid]),
   right: 0;
   bottom: 0;
   z-index: 90;
+  /* A layer of its own: in Pi Roam wires were once seen over it, which the order alone rules out */
+  will-change: transform;
 }
 /* Beside an open panel; on a phone above it */
 #app:has(> .panel.open) > .of-window {
