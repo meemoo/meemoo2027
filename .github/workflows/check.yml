@@ -17,3 +17,20 @@ jobs:
       - run: npx playwright install --with-deps
       - run: npm test
       - run: npm run test:build
+
+  # A new version in package.json gets its tag once it is green; a tag is never moved
+  tag:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          version=$(node -p "require('./package.json').version")
+          git ls-remote --exit-code origin "refs/tags/v$version" && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$version" -m "Meemoo $version"
+          git push origin "v$version"

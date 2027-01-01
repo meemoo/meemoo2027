@@ -204,8 +204,10 @@ shows code someone can learn from.
 
 ## A release
 
-`npm version 2.1.0` changes the version, and with it the examples, and makes the commit and the tag `v2.1.0`.
-Pushed, the tag is what jsDelivr serves. Then `npm run pages`.
+`npm version patch` (or `minor`, or `major`) changes the version, and with it the examples, and makes the commit, but
+no tag: `.npmrc` says so. Once a push to `main` is green, `.github/workflows/check.yml` tags it, if its version has no
+tag yet. So when the checks of a new version fail, the commit that mends them gets the tag.
+The tag is what jsDelivr serves, so wait for it before `npm run pages`.
 
 ## Themes
 

@@ -7,6 +7,7 @@
 - **Before you finish:** `npm run check && npm test`; after touching a worker, or how
   files are built, `npm run test:build` too. Test titles end with the
   ids of the features they cover: `test('… [wire-loose]', …)`.
+- **A release:** `npm version patch` (or `minor`, `major`) and push. GitHub makes the tag once it is green; never tag by hand.
 
 Rules that keep the design intact. `npm run check` holds what a script can see of 1 to 4 and 6;
 a new exception goes in `scripts/check-borders.ts`, with its reason:

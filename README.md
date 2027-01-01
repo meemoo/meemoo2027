@@ -38,6 +38,15 @@ npm run pages -- ../www  # the examples as pages, for meemoo.org: writes ../www/
 npm run test:build  # the editor's tests against that
 ```
 
+## Release
+
+```sh
+npm version patch  # or minor, or major: the version, the examples that name it, and the commit
+git push
+```
+
+Once its checks are green, GitHub tags it, and jsDelivr serves the tag. Then `npm run pages`.
+
 ## Find your way
 
 - [FEATURES.md](FEATURES.md): everything the app does, where it lives, and what is left to do
