@@ -13,12 +13,12 @@ This is the map of Meemoo and its to-do list, for people and agents. To change i
 | [Layout](#layout) | 2 | 0 | 0 | 0 |
 | [List](#list) | 5 | 0 | 0 | 0 |
 | [Canvas and editing](#canvas-and-editing) | 18 | 0 | 0 | 0 |
-| [Apps](#apps) | 10 | 2 | 0 | 5 |
+| [Apps](#apps) | 11 | 1 | 0 | 5 |
 | [Images](#images) | 4 | 1 | 0 | 1 |
 | [Themes](#themes) | 5 | 0 | 0 | 0 |
 | [Quality and release](#quality-and-release) | 0 | 2 | 2 | 0 |
 | [Together](#together) | 5 | 0 | 0 | 0 |
-| **all** | **155** | **12** | **2** | **8** |
+| **all** | **156** | **11** | **2** | **8** |
 
 ## How the parts relate
 
@@ -58,7 +58,6 @@ flowchart LR
 
 ### Apps
 
-- [ ] `gist` Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)
 - [ ] `trust` Try a real camera in the frame in Firefox and Safari
 
 ### Images
@@ -329,7 +328,7 @@ Saving, opening and sharing.
 | ✅ | Examples as pages<br>`example-pages` *(new)* | meemoo.org/examples/quartet.html is the example itself: its markup, one script tag, and a picture for links to it. Its screw goes to the editor. The featured ones are in the gallery of meemoo.org. | [examplePages.ts](scripts/examplePages.ts) [pictures.ts](scripts/pictures.ts) [about.ts](src/examples/about.ts) | [folder.spec.ts](tests/editor/folder.spec.ts) [pages.spec.ts](tests/pages/pages.spec.ts) |
 | ✅ | Addresses<br>`router` | /example/, /local/, /gist/ and /new, and the same after a # as they were. | [router.ts](src/shell/router.ts) [address.ts](src/shell/address.ts) | [files.spec.ts](tests/editor/files.spec.ts) [folder.spec.ts](tests/editor/folder.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | View source of any page<br>`view-source` *(new)* | /view-source?url=https://… opens the first app in that page, if its server lets other sites read it, as GitHub Pages does. | [fromUrl.ts](src/shell/fromUrl.ts) [address.ts](src/shell/address.ts) | [trust.spec.ts](tests/editor/trust.spec.ts) |
-| 🟡 | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/shell/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
+| ✅ | Public apps on GitHub<br>`gist` | Open, publish, update and list gists; GitHub login through auth.meemoo.org. | [github.ts](src/shell/github.ts) [AppPanel.tsx](src/panels/AppPanel.tsx) | [files.spec.ts](tests/editor/files.spec.ts) [trust.spec.ts](tests/editor/trust.spec.ts) |
 | ✅ | Warn before losing changes<br>`unsaved-warning` *(new)* | On closing the tab and on changing the address. | [apps.ts](src/storage/apps.ts) [main.tsx](src/shell/main.tsx) | [drafts.spec.ts](tests/editor/drafts.spec.ts) [files.spec.ts](tests/editor/files.spec.ts) [nodes.spec.ts](tests/editor/nodes.spec.ts) |
 | ➖ | Collaborate (TowTruck)<br>`collaborate` | Dropped: Mozilla TowTruck is gone. |  |  |
 | ➖ | Share to Facebook and Twitter<br>`share-social` | Dropped: share-link buttons; copy the address instead. |  |  |

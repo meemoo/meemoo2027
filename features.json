@@ -1474,13 +1474,10 @@
       "id": "gist",
       "title": "Public apps on GitHub",
       "about": "Open, publish, update and list gists; GitHub login through auth.meemoo.org.",
-      "status": "partial",
+      "status": "done",
       "since": "2012",
       "code": ["src/shell/github.ts", "src/panels/AppPanel.tsx"],
-      "legacy": ["src/plugins/github-api.js", "src/iframework.js"],
-      "todo": [
-        "Try login, list, open, publish and update against the real GitHub and auth.meemoo.org (never done on this branch)"
-      ]
+      "legacy": ["src/plugins/github-api.js", "src/iframework.js"]
     },
     {
       "area": "apps",
