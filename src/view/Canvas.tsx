@@ -107,6 +107,7 @@ export function Canvas() {
   return (
     <div
       ref={ref}
+      data-editor
       class={classes(
         'canvas',
         lid ? 'lid' : inList.value && 'list',

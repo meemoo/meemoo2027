@@ -194,7 +194,7 @@ One element per node, grouped as in the library.
 | ✅ | mixer<br>`audio-gain` *(new)* | adds up all sounds wired to it, and sets how loud and from which side they come | [mm-audio-gain.js](elements/nodes/mm-audio-gain.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
 | ✅ | filter<br>`audio-filter` *(new)* | lets some of a sound through | [mm-audio-filter.js](elements/nodes/mm-audio-filter.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
 | ✅ | echo<br>`audio-echo` *(new)* | repeats a sound, fainter each time | [mm-audio-echo.js](elements/nodes/mm-audio-echo.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
-| ✅ | reverb<br>`audio-reverb` *(new)* | puts a sound in a room, or a cathedral | [mm-audio-reverb.js](elements/nodes/mm-audio-reverb.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
+| ✅ | reverb<br>`audio-reverb` *(new)* | puts a sound in a room, or a great hall | [mm-audio-reverb.js](elements/nodes/mm-audio-reverb.js) | [sound.spec.ts](tests/elements/sound.spec.ts) |
 
 ### pages
 

@@ -15,10 +15,16 @@ const tip = `<style>
     .tip[popover] { position: fixed; animation: show 0.2s 0.2s backwards; }
     .tip[popover]:not(:popover-open) { display: none; }
     .logo, .words { box-sizing: border-box; background: #fff; border: 2px solid; }
-    .words { padding: 8px 14px; border-radius: 9px; }
+    .words { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 14px; border-radius: 9px; }
     /* Its open side covers the edge of the plate: one outline goes round both */
     .logo { position: relative; width: max-content; margin: 0 auto -2px; padding: 8px 14px 4px; border-bottom: 0; border-radius: 12px 12px 0 0; }
+    /* A little further, as the two may meet between pixels */
+    .logo::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; background: #fff; }
     svg { display: block; width: 110px; }
+    .driver { width: 48px; height: 24px; }
+    /* It points at the screw */
+    .right .words { flex-direction: row-reverse; padding: 5px 14px 5px 12px; }
+    .right .driver { scale: -1 1; }
     @keyframes show { from { opacity: 0; translate: var(--from, 8px); } }
     @media (prefers-reduced-motion: reduce) { .tip { --from: 0px !important; } }
   </style>
@@ -31,8 +37,18 @@ const tip = `<style>
       <path stroke="none" fill="#00873b" d="M98.1 55.6a32.85 32.85 0 0 1 8.6 22.2v24.8a8.6 8.6 0 0 1-17.2 0V77.8a32.85 32.85 0 0 1 8.6-22.2z"/>
       <path stroke="none" fill="#8a1a25" d="M358.9 55.6a32.85 32.85 0 0 1 8.6 22.2v24.8a8.6 8.6 0 0 1-17.2 0V77.8a32.85 32.85 0 0 1 8.6-22.2z"/>
     </svg></div>
-    <div class="words">Open to see how it works 🪛</div>
+    <div class="words">Open to see how it works
+    <svg class="driver" viewBox="0 0 48 24">
+      <path fill="#b9bcc1" d="M27 10h13v3H27z"/>
+      <path fill="#e2e2e6" d="M27 10h13v1H27z"/>
+      <path fill="#444" d="M40 10h6.5l.5.5v2l-.5.5H40z"/>
+      <path fill="#8a8a90" d="M41 11h6v1h-6z"/>
+      <path fill="#8dc63f" d="M7.5 4H20c2 0 1.5 3.5 3.3 3.5S24.5 5 26 5q2 0 2 2.5v8q0 2.5-2 2.5c-1.5 0-1-2.5-2.7-2.5S22 19 20 19H7.5A6.5 6.5 0 0 1 1 12.5v-2A6.5 6.5 0 0 1 7.5 4z"/>
+      <path stroke="#00873b" stroke-width="3" stroke-linecap="round" d="M5.5 6.5h14M4.5 11.5h15M5.5 16.5h14"/>
+    </svg></div>
   </div>`;
+
+const home = 'https://app.meemoo.org/';
 
 export class MmViewsource extends MmElement {
   static info = {
@@ -41,7 +57,7 @@ export class MmViewsource extends MmElement {
     description: 'a screw that takes the lid off the app, here and in its saved page',
   };
   // Where the editor is: this one, unless a page was saved by another
-  static state = {editor: {type: 'string', default: 'https://app.meemoo.org/'}};
+  static state = {editor: {type: 'string', default: home}};
   static css = `
     mm-viewsource { display: block; width: max-content; position: fixed; right: 2px; bottom: 2px; z-index: 1000; }
     mm-graph mm-viewsource { position: static; z-index: auto; }
@@ -59,6 +75,20 @@ export class MmViewsource extends MmElement {
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2e2e6" stroke="#8a8a90"/>
       <path fill="#444" d="M10.2 6.0A1.8 1.8 0 1 1 13.8 6.0A1.6 1.6 0 0 0 16.3 7.4A1.8 1.8 0 1 1 18.1 10.5A1.6 1.6 0 0 0 18.1 13.5A1.8 1.8 0 1 1 16.3 16.6A1.6 1.6 0 0 0 13.8 18.0A1.8 1.8 0 1 1 10.2 18.0A1.6 1.6 0 0 0 7.7 16.6A1.8 1.8 0 1 1 5.9 13.5A1.6 1.6 0 0 0 5.9 10.5A1.8 1.8 0 1 1 7.7 7.4A1.6 1.6 0 0 0 10.2 6.0Z"/></svg><span data-ref="sign"></span></a>`);
     this.link = link;
+    // Before browsers had popovers it is a screw without words
+    if ('popover' in sign) this.addTip(sign);
+    link.addEventListener('click', (event) => {
+      this.tip?.hidePopover();
+      // An editor around it hears this first, and says that it did it
+      const asked = new CustomEvent('mm-viewsource', {bubbles: true, cancelable: true});
+      const isDone = !this.dispatchEvent(asked);
+      if (isDone || !this.isOnline) event.preventDefault();
+      if (!isDone && !this.isOnline) this.handOver();
+    });
+  }
+
+  addTip(sign) {
+    const {link} = this;
     const shadow = sign.attachShadow({mode: 'open'});
     shadow.innerHTML = tip;
     this.tip = shadow.querySelector('.tip');
@@ -68,14 +98,6 @@ export class MmViewsource extends MmElement {
     link.addEventListener('focus', () => link.matches(':focus-visible') && this.showTip());
     link.addEventListener('blur', () => this.tip.hidePopover());
     link.addEventListener('keydown', ({key}) => key === 'Escape' && this.tip.hidePopover());
-    link.addEventListener('click', (event) => {
-      this.tip.hidePopover();
-      // An editor around it hears this first, and says that it did it
-      const asked = new CustomEvent('mm-viewsource', {bubbles: true, cancelable: true});
-      const isDone = !this.dispatchEvent(asked);
-      if (isDone || !this.isOnline) event.preventDefault();
-      if (!isDone && !this.isOnline) this.handOver();
-    });
   }
 
   // Beside the screw, its words level with it: on the left, or the right where there is no room
@@ -91,9 +113,15 @@ export class MmViewsource extends MmElement {
     tip.style.left = `${within(isLeft ? screw.x - width : screw.right, width, clientWidth)}px`;
     tip.style.top = `${within(screw.y + (screw.height + words) / 2 - height, height, clientHeight)}px`;
     tip.style.setProperty('--from', isLeft ? '8px' : '-8px');
+    tip.classList.toggle('right', !isLeft);
   }
 
   onEditor(editor) {
+    // In the editor it only takes the lid off: this page has no app of its own to link to
+    if (this.closest('[data-editor]')) {
+      this.link.href = '#';
+      return;
+    }
     // The editor reads this page by its address, if it has one that others can reach. It takes the
     // place of this page: sound and camera stop, and "back" returns to it
     const {protocol, origin, pathname, search} = location;
@@ -101,7 +129,9 @@ export class MmViewsource extends MmElement {
     const url = encodeURIComponent(origin + pathname + search)
       .replace(/%3A/g, ':')
       .replace(/%2F/g, '/');
-    this.link.href = new URL(this.isOnline ? `#view-source?url=${url}` : '#page', editor);
+    // Ours answers that address; one that someone hosts in a folder may only know what is after a `#`
+    const at = editor === home ? '' : '#';
+    this.link.href = new URL(this.isOnline ? `${at}view-source?url=${url}` : '#page', editor);
   }
 
   // From a disk: the editor opens beside it, and is given the app

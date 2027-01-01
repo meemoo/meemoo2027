@@ -369,7 +369,7 @@ export const everything: Record<string, LibraryItem[]> = {
     {tag: 'mm-audio-gain', title: 'mixer', description: 'mix sounds: volume (gain) and left or right (pan)'},
     {tag: 'mm-audio-filter', title: 'filter', description: 'lowpass, highpass and bandpass filter'},
     {tag: 'mm-audio-echo', title: 'echo', description: 'delay with feedback'},
-    {tag: 'mm-audio-reverb', title: 'reverb', description: 'a room, or a cathedral'},
+    {tag: 'mm-audio-reverb', title: 'reverb', description: 'a room, or a great hall'},
   ],
   pages: [
     {

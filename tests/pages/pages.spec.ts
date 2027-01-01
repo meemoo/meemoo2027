@@ -178,7 +178,7 @@ test('the pages run on a server that has nothing but them [example-pages] [page-
     expect(errors).toEqual([]);
     await page.locator('mm-viewsource a').click();
     await expect(page).toHaveURL(
-      'https://app.meemoo.org/#view-source?url=https://meemoo.org/examples/quartet.html'
+      'https://app.meemoo.org/view-source?url=https://meemoo.org/examples/quartet.html'
     );
   } finally {
     rmSync(folder, {recursive: true});

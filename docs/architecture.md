@@ -300,7 +300,8 @@ mm-graph {
   wherever it is, if its server lets others read it. A page on a disk opens the editor beside it
   and hands it the app as it was written. Any page can do that, so `src/shell/fromPage.ts` takes it as a stranger's: text for the frame,
   once, and nothing goes back. In the editor `Canvas.tsx` hears its event `mm-viewsource`, prevents
-  that, and takes the lid off.
+  that, and takes the lid off; inside its `data-editor` the link is only `#`.
+  - An editor that isn't ours gets the address after a `#`, which works in any folder too.
   - An app may have it in its markup like any node, and style it: `src/examples/cam2gif.html`.
   - One without gets it in the corner of the window, beside `<mm-graph>`, in the page and in the
     editor. Its CSS can move or hide that; in the editor it can't be hidden.

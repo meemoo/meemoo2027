@@ -17,7 +17,7 @@ function hall(context, seconds) {
 }
 
 export class MmAudioReverb extends MmSoundElement {
-  static info = {title: 'reverb', author: 'meemoo', description: 'puts a sound in a room, or a cathedral'};
+  static info = {title: 'reverb', author: 'meemoo', description: 'puts a sound in a room, or a great hall'};
   static ui = false;
   static inputs = {
     audio: {type: 'audio', description: 'the sound'},

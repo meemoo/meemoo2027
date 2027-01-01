@@ -311,17 +311,33 @@ test('pointing at the screw shows whose it is, the same in every app and inside 
   );
   const tip = page.locator('mm-viewsource [popover]');
   await expect(tip).toBeHidden();
+  // Here it leads nowhere
+  await expect(takeOff(editor)).toHaveAttribute('href', '#');
   await takeOff(editor).hover();
   await expect(tip).toBeVisible();
-  await expect(tip).toContainText('Open to see how it works 🪛');
+  await expect(tip).toContainText('Open to see how it works');
   await expect(tip).toHaveCSS('font-size', '12px');
-  await expect(tip.locator('svg')).toHaveCSS('width', '110px');
+  await expect(tip.locator('.logo svg')).toHaveCSS('width', '110px');
   await expect(tip).toBeInViewport({ratio: 1});
   await page.mouse.move(700, 600);
   await expect(tip).toBeHidden();
   await takeOff(editor).hover();
   await takeOff(editor).click();
   await expect(tip).toBeHidden();
+});
+
+test('without popovers the screw takes the lid off all the same [viewsource]', async ({editor}) => {
+  const {page} = editor;
+  await page.addInitScript(() => {
+    for (const name of ['popover', 'showPopover', 'hidePopover'])
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+  });
+  await page.reload();
+  await editor.load(app(node('mm-viewsource', 'screw', 0, 0)).replace('<mm-graph', '<mm-graph layout="lid"'));
+  await takeOff(editor).hover();
+  await expect(page.getByText('Open to see how it works')).toHaveCount(0);
+  await takeOff(editor).click();
+  await expect(putOn(editor)).toBeVisible();
 });
 
 test('the app says where its screw is, on its lid as in its page, and can not take it away here [lid] [app-style] [viewsource]', async ({
