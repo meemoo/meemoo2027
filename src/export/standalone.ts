@@ -6,6 +6,7 @@ import {remove} from '../model/edits.ts';
 import {toHtml} from '../model/html.ts';
 import {insideOf, kindsFor} from '../model/kinds.ts';
 import {fileOf, neededSources} from '../model/sources.ts';
+import {readFrom, rootOf} from '../runtime/elsewhere.ts';
 import {hasFile, readFile} from '../runtime/modules.ts';
 import {can} from '../host.ts';
 import {shellAddress} from '../shell.ts';
@@ -49,15 +50,29 @@ async function scriptOf(embedded: Doc, others: string[] = []) {
   const own = neededSources(embedded.sources, tags);
   const doc = {...embedded, sources: Object.fromEntries(own.map((tag) => [tag, embedded.sources[tag]]))};
   const written = new Map(own.map((tag) => [fileOf(tag), doc.sources[tag]]));
-  const entries = tags.map(fileOf).filter((path) => written.has(path) || hasFile(path));
+  const roots = new Map<string, string>(); // where the files of others are
+  for (const {tag, attrs} of doc.nodes) {
+    const root = rootOf(attrs['data-module'] ?? '');
+    if (root && !hasFile(fileOf(tag))) roots.set(fileOf(tag), root);
+  }
+  const entries = tags.map(fileOf).filter((path) => written.has(path) || hasFile(path) || roots.has(path));
   const hasBoxes = embedded.groups.some((group) => group.kind);
   // Linking follows the imports, so a node of one's own brings along the
   // built-in elements it extends
   const code = await link(
     [...others, 'elements/mm-graph.js', ...entries, ...(hasBoxes ? ['elements/mm-box.js'] : [])],
-    (path) => written.get(path) ?? readFile(path)
+    (path, by) => {
+      if (written.has(path)) return written.get(path)!;
+      if (hasFile(path)) return readFile(path);
+      const root = roots.get(path) ?? roots.get(by!);
+      if (!root) return readFile(path);
+      roots.set(path, root);
+      return readFrom(root, path);
+    }
   );
-  const elsewhere = [...new Set(doc.nodes.map((node) => node.attrs['data-module']).filter(Boolean))];
+  const elsewhere = [
+    ...new Set(doc.nodes.map((node) => node.attrs['data-module']).filter((url) => url && !rootOf(url))),
+  ];
   return {doc, code, elsewhere, hasBoxes};
 }
 

@@ -294,6 +294,8 @@ async function loadPage(folder) {
     });
   const asFile = (code) => URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
 
+  const imports = /^(import\s*(?:\{[^}]*\}\s*from\s*)?)(['"])(\.{1,2}\/[^'"]+)\2/gm;
+
   // Code in the app is written as if it were in nodes/, and one may import another
   const own = new Map();
   for (const {dataset, textContent} of document.querySelectorAll('script[type="text/mm-source"]'))
@@ -303,7 +305,6 @@ async function loadPage(folder) {
     if (!files.has(name)) {
       // Two that import each other can't work, but should not hang the page either
       files.set(name, '');
-      const imports = /^(import\s*(?:\{[^}]*\}\s*from\s*)?)(['"])(\.{1,2}\/[^'"]+)\2/gm;
       const code = own.get(name).replace(imports, (line, start, quote, path) => {
         const other = path.match(/^\.\/([\w-]+)\.js$/)?.[1];
         return start + quote + (own.has(other) ? ownFile(other) : new URL(path, `${folder}nodes/`)) + quote;
@@ -311,6 +312,32 @@ async function loadPage(folder) {
       files.set(name, asFile(code));
     }
     return files.get(name);
+  };
+
+  // An element of another repository, …/elements/nodes/x-thing.js, is written as if it were in this
+  // folder: what it imports of ours is here, so that there is one of each, and the rest is beside it
+  const isOther = (address) => /\/elements\/nodes\/[\w-]+\.js$/.test(address) && !address.startsWith(folder);
+  const others = new Map();
+  const otherFile = (address) => {
+    if (!others.has(address)) others.set(address, readOther(address));
+    return others.get(address);
+  };
+  const readOther = async (address) => {
+    const answer = await fetch(address);
+    if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
+    const code = await answer.text();
+    const places = new Map();
+    await Promise.all(
+      [...code.matchAll(imports)].map(async ([, , , path]) => {
+        const {href} = new URL(path, address);
+        const inside = href.split('/elements/').pop();
+        const isOurs = /^(lib\/|nodes\/mm-|mm-)/.test(inside);
+        places.set(path, isOurs ? folder + inside : await otherFile(href));
+      })
+    );
+    return asFile(
+      code.replace(imports, (line, start, quote, path) => start + quote + places.get(path) + quote)
+    );
   };
 
   const found = new Map();
@@ -324,6 +351,18 @@ async function loadPage(folder) {
     }
   };
   look(document);
+  await Promise.all(
+    [...found].map(async ([name, file]) => {
+      const address = new URL(file, document.baseURI).href;
+      if (!isOther(address)) return;
+      try {
+        found.set(name, await otherFile(address));
+      } catch (error) {
+        console.error(`Could not load <${name}>`, error);
+        found.delete(name);
+      }
+    })
+  );
   // First: it keeps the app as it was written, before the others fill themselves
   const screw = found.get('mm-viewsource');
   if (screw) await load(screw);

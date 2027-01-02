@@ -853,10 +853,15 @@
       "area": "runtime",
       "id": "element-from-url",
       "title": "Elements from a module address",
-      "about": "Add a custom element by its .js address; the editor asks once per site before running it.",
+      "about": "Add a custom element by its .js address; the editor asks once per site before running it. One in elements/nodes/ of another repository may build on the elements of Meemoo, and goes into a saved page.",
       "status": "done",
       "since": "2.0",
-      "code": ["src/runtime/elements.ts", "src/view/addNode.ts"]
+      "code": [
+        "src/runtime/elements.ts",
+        "src/runtime/elsewhere.ts",
+        "src/view/addNode.ts",
+        "elements/mm-graph.js"
+      ]
     },
     {
       "area": "runtime",

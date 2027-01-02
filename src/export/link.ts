@@ -9,20 +9,20 @@ import {readUnit} from '../model/unit.ts';
  */
 export async function link(
   entries: string[],
-  read: (path: string) => string | Promise<string>
+  read: (path: string, by?: string) => string | Promise<string>
 ): Promise<string> {
   const chunks: string[] = [];
   const web: string[] = [];
   const names = new Map<string, string>();
-  const visit = async (path: string) => {
+  const visit = async (path: string, by?: string) => {
     if (names.has(path)) return;
     const base = path.replace(/^.*\/(?=[^/]+$)/, '').replace(/\.js$/, '');
     const variable = '$' + base.replace(/\W/g, '_');
     const unique = [...names.values()].includes(variable) ? `${variable}_${names.size}` : variable;
     names.set(path, unique);
-    const {imports, exports, body} = readUnit(path, await read(path));
+    const {imports, exports, body} = readUnit(path, await read(path, by));
     for (const {from, web: isWeb} of imports) {
-      if (!isWeb) await visit(from);
+      if (!isWeb) await visit(from, path);
       else if (!names.has(from)) {
         names.set(from, `$web_${web.length + 1}`);
         web.push(`import * as ${names.get(from)} from '${from}';`);

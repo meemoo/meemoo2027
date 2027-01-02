@@ -144,6 +144,8 @@ it travels with every way an app is saved, copied or shared.
 - **In an exported page** the linker reads the app's sources next to the built-in
   files and follows the imports, so exactly the elements a node builds on come along.
   `https:` imports stay imports, and that page then needs the network.
+- **An element of another repository** (`src/runtime/elsewhere.ts`) runs the same way: what it imports
+  of ours is answered with ours. The linker puts its files in the page.
 - **Editing a built-in node** makes a copy for that one node.
 
 ## Typed, not applied
@@ -189,7 +191,7 @@ shows code someone can learn from.
   starts its camera, presses its first button and takes `src/examples/quartet.jpg`. A picture is only taken when it is
   missing: delete one for a new one. `npm run check` says what is missing.
 - **One script.** In a page with a tag for it, `mm-graph.js` loads what is in the page: built-in nodes
-  from `nodes/` beside it, nodes written in the app (their imports get whole addresses), `data-module`, and
+  from `nodes/` beside it, nodes written in the app (their imports get whole addresses), `data-module` (see `elements.md`), and
   last the boxes. It knows by the tag: the editor and saved pages have none, so there it does nothing.
   What is added to the page later, the page has to load.
 - **The elements** come from jsDelivr, which serves the tags of this repository: `…/meemoo2027@2.0.0/elements/`

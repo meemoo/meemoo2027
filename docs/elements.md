@@ -131,6 +131,28 @@ voice is made ahead as a `clip`, so that all of them start on the same sample: s
 
 `npm run check` tests rule 10 and the port declarations of every node.
 
+## Elements in a repository of their own
+
+Something large, or only for some, can live in a repository of yours and load by its address. It is
+written as if it were here:
+
+```
+your-repo/elements/nodes/x-thing.js      import {MmSoundElement} from '../lib/sound.js';   ours
+your-repo/elements/x/tables.js           import {tables} from '../x/tables.js';            yours
+```
+
+- **The base is not in your repository.** What you import from `../lib/`, `../mm-….js` and `./mm-….js`
+  is always that of the Meemoo that runs, so a page has one of each. With two of `lib/sound.js`, say,
+  a sound of yours would not be heard. All else is beside your file.
+- **The rules above hold**, as a saved page has your files inside. A tag can't start with `mm-`, which
+  are ours. Name the folder of your other files after your repository: two with a file of the same
+  path can't be in one saved page.
+- **To use it**, paste its address into the library: `https://cdn.jsdelivr.net/gh/you/your-repo@1.0.0/elements/nodes/x-thing.js`.
+  A node keeps the address in `data-module`, so give it a version, which never changes.
+- **A page without `mm-graph.js`**, or with one before 2.4, says with an import map where the base is.
+
+[meemoo-chimera](https://github.com/meemoo/meemoo-chimera), a voice and its head, is one.
+
 ## Elements made of elements
 
 A box from the editor is an element too. “Save my-camera.js” in the source panel makes a

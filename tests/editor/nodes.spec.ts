@@ -1,4 +1,5 @@
 import {app, expect, node, pair, redPng, test, wire} from './editor.ts';
+import {expectHum, humAddress, serveElsewhere} from '../elsewhere.ts';
 
 const three = app(
   node('mm-ui-button', 'a', 0, 0, '', 160, 50),
@@ -65,6 +66,37 @@ test('an element from another site is added by its address [element-from-url]', 
   await library.getByRole('textbox', {name: 'search or url'}).fill('https://elements.example/my-hello.js');
   await page.keyboard.press('Enter');
   await expect(page.locator('my-hello')).toHaveText('hello from elsewhere');
+});
+
+test('one that builds on ours has our base, and a saved page has all of it inside [element-from-url] [export-html]', async ({
+  editor,
+  browser,
+}) => {
+  const {page} = editor;
+  const asked = await serveElsewhere(editor.shell);
+  await editor.load(
+    app(
+      node('x-hum', 'hum', 0, 0, `data-module="${humAddress}"`),
+      node('mm-audio-out', 'out', 400, 0),
+      wire('hum', 'audio', 'out', 'audio')
+    )
+  );
+  await expectHum(page);
+  expect(asked.sort()).toEqual(['elements/nodes/x-hum.js', 'elements/x/pitch.js']);
+
+  const panel = await editor.openPanel('app');
+  const {data} = await editor.download(() => panel.getByRole('button', {name: 'save as HTML'}).click());
+  const html = data.toString();
+  expect(html.match(/class MmSoundElement\b/g)).toHaveLength(1);
+  const alone = await browser.newPage();
+  await alone.route('**/*', (route) =>
+    route.request().url() === 'https://alone.example/'
+      ? route.fulfill({contentType: 'text/html', body: html})
+      : route.abort()
+  );
+  await alone.goto('https://alone.example/');
+  await expectHum(alone);
+  await alone.close();
 });
 
 test('nodes move by dragging, several at once, and with arrow keys [node-move]', async ({editor}) => {

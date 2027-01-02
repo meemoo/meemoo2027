@@ -16,6 +16,7 @@ import {
   site,
   writePages,
 } from '../../scripts/examplePages.ts';
+import {expectHum, humAddress, serveElsewhere} from '../elsewhere.ts';
 
 const baseURL = `http://localhost:${process.env.PORT || 8011}/`;
 /** Another origin than the login's, as for the real ones. */
@@ -260,6 +261,25 @@ MmHalf.define('my-half');
   await expectRunning(page);
   await expect.poll(() => page.locator('#n').evaluate((node: any) => node.values.value)).toBe(42);
   expect(errors).toEqual([]);
+});
+
+test('elements of another repository have our base, and one that is not there stops nothing [page-loader] [element-from-url]', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const ours: string[] = [];
+  page.on('request', (request) => ours.push(request.url()));
+  await serveElsewhere(page);
+  await show(
+    page,
+    `<x-hum id="hum" data-module="${humAddress}"></x-hum><mm-audio-out id="out" lid></mm-audio-out>
+<x-gone id="gone" data-module="${humAddress.replace('x-hum', 'x-gone')}"></x-gone>
+<mm-wire from="hum" out="audio" to="out" in="audio"></mm-wire>`
+  );
+  await expectHum(page);
+  for (const file of ['/mm-element.js', '/lib/sound.js'])
+    expect(ours.filter((url) => url.endsWith(file))).toHaveLength(1);
+  expect(errors.filter((error) => !/404|<x-gone>/.test(error))).toEqual([]);
 });
 
 test('a tag without a file stops nothing else [page-loader]', async ({page}) => {
