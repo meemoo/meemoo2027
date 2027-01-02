@@ -2,6 +2,7 @@
 // Titles repeat those of the nodes, so that the menu opens without loading 60
 // modules; `npm run check` compares them. Descriptions here say what a node is
 // good for.
+import {singer} from '../model/chimera.ts';
 
 export interface LibraryItem {
   tag: string;
@@ -9,6 +10,8 @@ export interface LibraryItem {
   description: string;
   /** For nodes that load a page: its address. */
   src?: string;
+  /** For an element of another repository: the address of its module. */
+  module?: string;
 }
 
 export const everything: Record<string, LibraryItem[]> = {
@@ -350,9 +353,11 @@ export const everything: Record<string, LibraryItem[]> = {
       description: 'plays the sounds wired to it: every patch ends here',
     },
     {
-      tag: 'mm-audio-head',
-      title: 'singing head',
-      description: 'a head that sings your words to a melody, in 3D or 2D (choir, voice, vocal synth)',
+      tag: 'chimera-singer',
+      title: 'singer',
+      description:
+        'a head that sings your words to a melody, in 3D or 2D (choir, voice, vocal synth): a box, take its lid off',
+      module: singer,
     },
     {tag: 'mm-melody-notes', title: 'melody', description: 'write a melody, and drag its notes'},
     {

@@ -162,7 +162,7 @@ mm-graph::after,
   max-width: 100%;
   outline: 0;
 }
-mm-audio-head {
+chimera-singer {
   position: relative;
   grid-area: screen;
   box-sizing: border-box;
@@ -172,7 +172,7 @@ mm-audio-head {
   min-height: 0;
   overflow: hidden;
 }
-mm-audio-head > canvas {
+chimera-singer :is(chimera-head, canvas) {
   display: block;
   width: 100%;
   height: 100%;
@@ -198,8 +198,8 @@ mm-audio-head > canvas {
 }
 /* Its name and how far it is, or what is wrong with it, in the outer corner,
    where neither a head nor a word is */
-mm-audio-head::before,
-mm-audio-head .mm-info {
+chimera-singer::before,
+chimera-singer .mm-info {
   position: absolute;
   inset: 16px 18px auto;
   z-index: 4;
@@ -210,13 +210,13 @@ mm-audio-head .mm-info {
   white-space: pre;
   pointer-events: none;
 }
-mm-audio-head::before {
+chimera-singer::before {
   content: var(--name);
 }
 #alto::before {
   color: #ffff00;
 }
-mm-audio-head .mm-info {
+chimera-singer .mm-info {
   top: 52px;
   width: fit-content;
   max-width: calc(100% - 36px);
@@ -241,11 +241,11 @@ mm-audio-head .mm-info {
 :is(#soprano, #bass) .mm-info {
   inset: auto 18px 52px;
 }
-mm-audio-head .mm-info:empty {
+chimera-singer .mm-info:empty {
   display: none;
 }
 /* The corners of its frame, but for the one where the words are */
-mm-audio-head::after {
+chimera-singer::after {
   content: '';
   --outer: 0;
   --at: #8fe9e09e;
@@ -263,10 +263,10 @@ mm-audio-head::after {
 :is(#tenor, #bass)::after {
   --outer: 100%;
 }
-mm-audio-head:hover::after {
+chimera-singer:hover::after {
   --at: #eafffc;
 }
-mm-audio-head:has(.mm-info:not(:empty))::after {
+chimera-singer:has(.mm-info:not(:empty))::after {
   --at: var(--amber);
 }
 
@@ -642,11 +642,11 @@ textarea {
   #bass {
     --name: 'bass';
   }
-  mm-audio-head::before,
+  chimera-singer::before,
   :is(#soprano, #bass)::before {
     inset: 9px 11px auto;
   }
-  mm-audio-head .mm-info {
+  chimera-singer .mm-info {
     inset: 26px 11px auto;
     max-width: calc(100% - 22px);
     padding: 0 5px;
@@ -655,10 +655,10 @@ textarea {
   :is(#soprano, #bass) .mm-info {
     inset: 26px 11px auto;
   }
-  mm-audio-head::after {
+  chimera-singer::after {
     inset: 6px;
   }
-  mm-audio-head::before {
+  chimera-singer::before {
     font-size: 11px;
     line-height: 13px;
   }
@@ -723,10 +723,10 @@ tied together with some twine.
 Pull a note and hear it bend,
 sing it with us to the end." data-at="592,1601" data-size="420,170"></mm-ui-textarea>
   <mm-melody-harmony id="harmony" data-at="672,2000" data-size="320,200"></mm-melody-harmony>
-  <mm-audio-head id="soprano" lid voice="soprano" color="#29c6ad" pan="-0.5" turn="48.8" wireframe="0.1504" view="3d" width="400" level="1" data-at="1132,1248" data-size="360,410"></mm-audio-head>
-  <mm-audio-head id="alto" lid voice="alto" color="#ffff00" pan="-0.2" turn="15" wireframe="0.4405" view="2d" level="0.608" width="400" data-at="1132,2085" data-size="360,410"></mm-audio-head>
-  <mm-audio-head id="tenor" lid voice="tenor" color="#5be3a1" pan="0.2" turn="-71.16" level="0.5698" view="2d" width="400" data-at="1132,2922" data-size="360,410"></mm-audio-head>
-  <mm-audio-head id="bass" lid voice="bass" color="#4fb6f2" pan="0.5" turn="-35" level="1" width="400" data-at="1132,411" data-size="360,410"></mm-audio-head>
+  <chimera-singer id="soprano" lid data-module="https://cdn.jsdelivr.net/gh/meemoo/meemoo-chimera@1.1.0/elements/nodes/chimera-singer.js" voice="soprano" color="#29c6ad" pan="-0.5" turn="48.8" wireframe="0.1504" view="3d" width="400" level="1" data-at="1132,1248" data-size="360,410"></chimera-singer>
+  <chimera-singer id="alto" lid data-module="https://cdn.jsdelivr.net/gh/meemoo/meemoo-chimera@1.1.0/elements/nodes/chimera-singer.js" voice="alto" color="#ffff00" pan="-0.2" turn="15" wireframe="0.4405" view="2d" level="0.608" width="400" data-at="1132,2085" data-size="360,410"></chimera-singer>
+  <chimera-singer id="tenor" lid data-module="https://cdn.jsdelivr.net/gh/meemoo/meemoo-chimera@1.1.0/elements/nodes/chimera-singer.js" voice="tenor" color="#5be3a1" pan="0.2" turn="-71.16" level="0.5698" view="2d" width="400" data-at="1132,2922" data-size="360,410"></chimera-singer>
+  <chimera-singer id="bass" lid data-module="https://cdn.jsdelivr.net/gh/meemoo/meemoo-chimera@1.1.0/elements/nodes/chimera-singer.js" voice="bass" color="#4fb6f2" pan="0.5" turn="-35" level="1" width="400" data-at="1132,411" data-size="360,410"></chimera-singer>
   <mm-audio-reverb id="room" seconds="2.8" mix="0.3" data-at="1712,1081" data-size="150,10"></mm-audio-reverb>
   <mm-audio-out id="out" lid loop="false" data-at="2102,1103" data-size="260,150"></mm-audio-out>
   <mm-ui-textarea id="words-2" lid value="Four old heads are all in line, tied together with some twine.

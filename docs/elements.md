@@ -151,7 +151,10 @@ your-repo/elements/x/tables.js           import {tables} from '../x/tables.js'; 
   A node keeps the address in `data-module`, so give it a version, which never changes.
 - **A page without `mm-graph.js`**, or with one before 2.4, says with an import map where the base is.
 
-[meemoo-chimera](https://github.com/meemoo/meemoo-chimera), a voice and its head, is one.
+[meemoo-chimera](https://github.com/meemoo/meemoo-chimera), a voice and its head, is one. Its
+`chimera-singer` is in the library, and is a box of the others: take its lid off to find them.
+Its address is in `src/model/chimera.ts`; for a newer version change that and `package.json`, from
+which the tests have the files, and the addresses in `src/examples/quartet.html`.
 
 ## Elements made of elements
 
@@ -171,3 +174,5 @@ camera.addEventListener('image', ({detail}) => context.drawImage(detail, 0, 0));
 
 By hand, `defineBox()` in `elements/mm-box.js` does the same from markup; its head says how. The
 camera of the library, `elements/nodes/mm-camera.js`, is one; `elements/nodes/mm-animation.js` is another.
+In a repository of your own it can be made of elements beside it, without their addresses: who makes a
+variation of it gets those.

@@ -102,17 +102,12 @@
     },
     {
       "area": "nodes",
-      "id": "audio-head",
-      "title": "singing head",
-      "about": "A head that sings lyrics to a melody, in 3D or as a section from the side. The voice and head are CHIMERA's.",
+      "id": "chimera-singer",
+      "title": "singer",
+      "about": "A head that sings lyrics to a melody, in 3D or as a section from the side: a box of lyrics, a voice and a head. It comes from a repository of its own, meemoo-chimera, and is a port of CHIMERA.",
       "status": "done",
       "since": "2.0",
-      "code": [
-        "elements/nodes/mm-audio-head.js",
-        "elements/lib/singing.js",
-        "elements/lib/sound.js",
-        "scripts/chimera/build.ts"
-      ]
+      "code": ["src/model/chimera.ts", "src/runtime/elsewhere.ts"]
     },
     {
       "area": "nodes",
@@ -951,7 +946,7 @@
       "area": "groups",
       "id": "box-library",
       "title": "Boxes of the library",
-      "about": "The camera of the library is a box. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed.",
+      "about": "The camera of the library is a box, and so is the singer. An app only uses it, by its tag. Take the lid off to look and to try; make variation turns this one into a box of the app, to be changed.",
       "status": "done",
       "since": "2.0",
       "code": ["src/state/scene.ts", "src/state/commands.ts", "elements/nodes/mm-camera.js"]

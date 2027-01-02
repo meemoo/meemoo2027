@@ -13,9 +13,13 @@ export const list = async (folder: string, ending: string) =>
     .sort()
     .map((name) => folder + name);
 
+/** Reads a file of elements/, or one of meemoo-chimera that is written as if it were there. */
+const readElement = (path: string) =>
+  read(path.includes('/chimera') ? `node_modules/meemoo-chimera/${path}` : path);
+
 /** Runs the module of a node with the least possible DOM, and returns its class. */
 export async function loadNode(tag: string): Promise<any> {
-  const code = await link([`elements/nodes/${tag}.js`], read);
+  const code = await link([`elements/nodes/${tag}.js`], readElement);
   const defined = new Map<string, any>();
   new Function('HTMLElement', 'customElements', code)(class {}, {
     get: (name: string) => defined.get(name),

@@ -91,7 +91,10 @@ export const addItem = (item: LibraryItem, at?: Spot) =>
   at ? addAt(item.tag, at, attrsOf(item)) : addInView(item.tag, attrsOf(item));
 
 /** Attributes a node from the library starts with. */
-export const attrsOf = (item: LibraryItem): Attrs => (item.src ? {src: item.src} : {});
+export const attrsOf = ({src, module}: LibraryItem): Attrs => ({
+  ...(src && {src}),
+  ...(module && {'data-module': module}),
+});
 
 // First size of a new node's content, by kind. Anything can be resized.
 const sizes: Record<string, [number, number]> = {
@@ -130,7 +133,7 @@ const sizes: Record<string, [number, number]> = {
   'mm-webgl-sphere': [320, 260],
   'mm-audio-mic': [200, 110],
   'mm-audio-out': [200, 130],
-  'mm-audio-head': [360, 420],
+  'chimera-singer': [360, 420],
   'mm-audio-synth': [140, 30],
   'mm-audio-osc': [120, 10],
   'mm-audio-gain': [120, 10],

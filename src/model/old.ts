@@ -1,5 +1,6 @@
 // What was an element of its own once and is a box of the library now. Apps that
 // have the old one get the new one when they open.
+import {singer} from './chimera.ts';
 import {allIds, isPlugged, nextColor, scopeOf, uniqueId, wireId, type Doc, type End} from './doc.ts';
 import {lastWire} from './wires.ts';
 
@@ -16,6 +17,7 @@ const renewed: Record<string, (attrs: Attributes) => Element> = {
     attrs: {resolution: `${width}x${height}`, ...attrs},
   }),
   'mm-variable-animation': (attrs) => ({tag: 'mm-animation', attrs}),
+  'mm-audio-head': (attrs) => ({tag: 'chimera-singer', attrs: {'data-module': singer, ...attrs}}),
 };
 /** Made files by itself, which another box does now. */
 export const madeFiles = (tag: string) => tag === 'mm-variable-animation';

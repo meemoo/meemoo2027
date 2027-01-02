@@ -1,4 +1,5 @@
 import {test as base, expect, type Page} from '@playwright/test';
+import {serveChimeraBeside} from '../chimera.ts';
 
 /**
  * Puts markup into an <mm-graph> on an empty page, loads the nodes it uses,
@@ -19,7 +20,7 @@ export class Harness {
   async mount(markup: string) {
     await this.page.goto('/tests/elements/harness.html');
     await this.page.evaluate(async (html) => {
-      const tags = new Set([...html.matchAll(/<(mm-[\w-]+)/g)].map((match) => match[1]));
+      const tags = new Set([...html.matchAll(/<((?:mm|chimera)-[\w-]+)/g)].map((match) => match[1]));
       for (const tag of ['mm-graph', 'mm-wire', 'mm-group']) tags.delete(tag);
       await Promise.all([...tags].map((tag) => import(/* @vite-ignore */ `/elements/nodes/${tag}.js`)));
       const sent: Record<string, unknown[]> = ((window as any).sent = {});
@@ -76,6 +77,7 @@ export class Harness {
 
 export const test = base.extend<{h: Harness}>({
   h: async ({page}, use) => {
+    await serveChimeraBeside(page);
     const harness = new Harness(page);
     await use(harness);
     expect(harness.errors).toEqual([]);

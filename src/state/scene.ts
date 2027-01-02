@@ -5,6 +5,7 @@ import {computed, signal} from '@preact/signals';
 import type {Doc} from '../model/doc.ts';
 import {fromHtml} from '../model/html.ts';
 import {homeOf, kindOf, type Definition} from '../model/kinds.ts';
+import {besideBox} from '../runtime/elsewhere.ts';
 import {doc} from './document.ts';
 
 /**
@@ -52,7 +53,10 @@ export function builtInBox(tag: string): Definition | undefined {
   );
   const definition: Definition = {
     kind: {id: tag, kind: tag, label: title, collapsed: false, lid: false, order: 0, ports, style: css},
-    nodes: inside.nodes.map(place),
+    nodes: inside.nodes.map(place).map((node) => {
+      const module = besideBox(tag, node.tag);
+      return module ? {...node, attrs: {'data-module': module, ...node.attrs}} : node;
+    }),
     groups: inside.groups.map((group) => ({...place(group), ports: group.ports.map(end)})),
     wires: inside.wires.map((wire) => ({
       ...wire,

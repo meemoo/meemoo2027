@@ -40,6 +40,9 @@ for (const file of await list('elements/nodes/', '.js')) {
   const tag = file.slice('elements/nodes/'.length, -'.js'.length);
   nodes.set(tag.replace(/^mm-/, ''), (await loadNode(tag)).info);
 }
+// Those of other repositories that are in the library
+for (const {tag, module} of Object.values(library).flat())
+  if (module) nodes.set(tag, (await loadNode(tag)).info);
 
 // --- tags in test titles; "[theme-${id}]" in a loop covers every theme-…
 const tags: {pattern: RegExp; text: string; file: string}[] = [];

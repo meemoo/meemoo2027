@@ -324,6 +324,8 @@ export function adopt(
 ): {doc: Doc; tag: string} {
   const tag = freeTag(doc, kind.label || 'box');
   const home = freshId(allIds(doc), tag);
+  // Where its code was, if it came from elsewhere, says nothing now
+  const own = ({attrs: {'data-module': _, ...attrs}, ...one}: NodeDoc): NodeDoc => ({...one, tag, attrs});
   const name = (id: string) => (id === kind.id ? home : `${tag}/${localId(id)}`);
   const end = (value: End) => (isPlugged(value) ? {...value, node: name(value.node)} : value);
   const taken = doc.wires.map((wire) => wire.id);
@@ -345,7 +347,7 @@ export function adopt(
     tag,
     doc: {
       ...doc,
-      nodes: [...doc.nodes.map((one) => (one.id === node ? {...one, tag} : one)), ...nodes.map(item)],
+      nodes: [...doc.nodes.map((one) => (one.id === node ? own(one) : one)), ...nodes.map(item)],
       groups: [...doc.groups, {...group(kind), kind: tag}, ...groups.map(group)],
       wires: [
         ...doc.wires,

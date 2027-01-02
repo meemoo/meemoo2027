@@ -160,7 +160,7 @@ test('a synth plays a melody once, or in a loop [audio-synth] [audio-out]', asyn
   expect((await h.sent('out.playing')).at(-1)).toBe(true);
 });
 
-test('four heads sing in harmony, in tune and with their mouths [audio-head]', async ({h}) => {
+test('four heads sing in harmony, in tune and with their mouths [chimera-singer]', async ({h}) => {
   test.setTimeout(120000);
   const voices = ['soprano', 'alto', 'tenor', 'bass'];
   await h.mount(`
@@ -171,7 +171,7 @@ test('four heads sing in harmony, in tune and with their mouths [audio-head]', a
     ${voices
       .map(
         (voice) => `
-        <mm-audio-head id="${voice}" voice="${voice}" lyrics="sing a happy" width="120" height="140"></mm-audio-head>
+        <chimera-singer id="${voice}" voice="${voice}" lyrics="sing a happy" width="120" height="140"></chimera-singer>
         ${wire('h', voice, voice, 'melody')} ${wire(voice, 'audio', 'out', 'audio')}`
       )
       .join('')}`);
@@ -180,14 +180,16 @@ test('four heads sing in harmony, in tune and with their mouths [audio-head]', a
   for (const voice of voices) {
     const [melody] = await h.sent(`h.${voice}`);
     const {midi} = melody.phrases[0].at(-1);
-    expect(Math.abs((await pitch(h, voice, 1.9, midi)) - midi)).toBeLessThan(0.5);
+    expect(Math.abs((await pitch(h, `${voice} #voice`, 1.9, midi)) - midi)).toBeLessThan(0.5);
   }
   await h.run('bass', (el) => (el.pan = -1));
   await expect
-    .poll(() => h.run('bass', (el) => [...el.parts][0].output.pan.value), {timeout: 20000})
+    .poll(() => h.run('bass #voice', (el) => [...el.parts][0].output.pan.value), {timeout: 20000})
     .toBeLessThan(-0.9);
   const words = ['sing', 'a', 'hap', 'py'];
-  expect(await h.run('bass', (el) => el.clip.words.map((word: {text: string}) => word.text))).toEqual(words);
+  expect(await h.run('bass #voice', (el) => el.clip.words.map((word: {text: string}) => word.text))).toEqual(
+    words
+  );
   // Sent as they are drawn: a slow machine skips some
   await expect.poll(async () => new Set(await h.sent('bass.word')).size, {timeout: 20000}).toBeGreaterThan(1);
   expect(words).toEqual(expect.arrayContaining(await h.sent('bass.word')));
@@ -196,31 +198,37 @@ test('four heads sing in harmony, in tune and with their mouths [audio-head]', a
   expect(Math.max(...mouth) - Math.min(...mouth)).toBeGreaterThan(0.2);
   const bright = await h.run(
     'tenor',
-    (el) => el.context.getImageData(0, 0, 120, 140).data.filter((value: number) => value > 100).length
+    (el) =>
+      el.canvas
+        .getContext('2d')
+        .getImageData(0, 0, 120, 140)
+        .data.filter((value: number) => value > 100).length
   );
   expect(bright).toBeGreaterThan(120 * 140 + 500); // more than alpha alone
 });
 
-test('a head without a melody waits, and one taken out lets its worker go [audio-head]', async ({h}) => {
-  await h.mount('<mm-audio-head id="a" lyrics="la"></mm-audio-head>');
+test('a head without a melody waits, and one taken out lets its worker go [chimera-singer]', async ({h}) => {
+  await h.mount('<chimera-singer id="a" lyrics="la"></chimera-singer>');
   await expect(h.page.locator('#a .mm-info')).toHaveText('needs a melody');
   await h.run('a', (el) => (el.melody = 'C4 D4'));
-  await expect.poll(() => h.run('a', (el) => Boolean(el.clip)), {timeout: 20000}).toBe(true);
+  await expect.poll(() => h.run('a #voice', (el) => Boolean(el.clip)), {timeout: 20000}).toBe(true);
   expect(
-    await h.run('a', (el) => {
-      el.remove();
+    await h.run('a #voice', (el) => {
+      el.closest('chimera-singer').remove();
       return el.throat.worker;
     })
   ).toBe(null);
 });
 
-test('a head is drawn with or without its wireframe, and from the side in 2D [audio-head]', async ({h}) => {
-  await h.mount('<mm-audio-head id="a" color="#00ff00" turn="0" width="200" height="220"></mm-audio-head>');
-  await expect.poll(() => h.run('a', (el) => Boolean(el.drawn)), {timeout: 20000}).toBe(true);
+test('a head is drawn with or without its wireframe, and from the side in 2D [chimera-singer]', async ({
+  h,
+}) => {
+  await h.mount('<chimera-singer id="a" color="#00ff00" turn="0" width="200" height="220"></chimera-singer>');
+  await expect.poll(() => h.run('a #head', (el) => Boolean(el.drawnAt)), {timeout: 20000}).toBe(true);
   // How much is lit in the color of the lines, in a part of the picture: [left, top, width, height]
   const green = (...part: number[]) =>
     h.page.locator('#a').evaluate((el: any, [x, y, width, height]) => {
-      const {data} = el.context.getImageData(x, y, width, height);
+      const {data} = el.canvas.getContext('2d').getImageData(x, y, width, height);
       let lit = 0;
       for (let i = 0; i < data.length; i += 4) if (data[i + 1] > 60 && data[i + 1] > 2 * data[i]) lit++;
       return lit;

@@ -21,7 +21,7 @@ mm-graph {
 #tenor { grid-area: c; }
 #bass { grid-area: d; }
 #melody { grid-area: m; background: #fff; border-radius: 8px; }
-mm-audio-head { min-width: 0; min-height: 0; overflow: hidden; }
+chimera-singer { min-width: 0; min-height: 0; overflow: hidden; }
 #words, #out { position: absolute; opacity: 0; pointer-events: none; }
 </style>`;
 const [seconds, slow] = [9, 6];

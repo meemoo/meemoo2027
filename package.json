@@ -53,6 +53,7 @@
     "@playwright/test": "^1.66.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.12",
+    "meemoo-chimera": "https://github.com/meemoo/meemoo-chimera/archive/refs/tags/1.1.0.tar.gz",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"

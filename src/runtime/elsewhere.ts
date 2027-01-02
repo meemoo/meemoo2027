@@ -47,8 +47,18 @@ async function evaluate(root: string, path: string) {
   )(modules);
 }
 
+const roots = new Map<string, string>();
+
 /** Runs the module of an element from elsewhere. */
 export const importNode = (address: string, tag: string) => {
   const root = rootOf(address);
-  return root ? run(root, fileOf(tag)) : import(/* @vite-ignore */ address);
+  if (!root) return import(/* @vite-ignore */ address);
+  roots.set(tag, root);
+  return run(root, fileOf(tag));
 };
+
+/** The address of an element that the box with this tag is made of, if that is beside it and not ours. */
+export function besideBox(box: string, tag: string): string | undefined {
+  const root = roots.get(box);
+  return root && tag.includes('-') && !hasFile(fileOf(tag)) ? root + fileOf(tag) : undefined;
+}

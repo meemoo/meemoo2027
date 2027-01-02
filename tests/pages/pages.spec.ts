@@ -16,6 +16,7 @@ import {
   site,
   writePages,
 } from '../../scripts/examplePages.ts';
+import {serveChimera} from '../chimera.ts';
 import {expectHum, humAddress, serveElsewhere} from '../elsewhere.ts';
 
 const baseURL = `http://localhost:${process.env.PORT || 8011}/`;
@@ -53,6 +54,7 @@ for (const name of exampleNames) {
   }) => {
     // The quartet is large, and loads four times
     test.setTimeout(120_000);
+    await serveChimera(page);
     const errors = watch(page);
     for (const width of [1200, 390]) {
       await page.setViewportSize({width, height: 844});
@@ -189,6 +191,7 @@ test('the pages run on a server that has nothing but them [example-pages] [page-
           })
         : route.abort();
     });
+    await serveChimera(page);
     await page.route('https://app.meemoo.org/**', (route) =>
       route.fulfill({contentType: 'text/html', body: 'editor'})
     );

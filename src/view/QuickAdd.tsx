@@ -62,7 +62,7 @@ function Search({x, y, wire: id}: {x: number; y: number; wire?: string}) {
 
   const add = async (tag: string, attrs: Attrs) => {
     quickAdd.value = null;
-    await loadElement(tag);
+    await loadElement(tag, attrs['data-module']);
     const port = loose && fitOf(tag, loose);
     // To the right of the search box's corner, so that a wire has room to arrive
     const plug = port ? {wire: loose.wire, side: loose.side, port: port.name} : undefined;

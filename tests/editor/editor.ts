@@ -1,6 +1,7 @@
 // A small page object for the editor. Everything goes through the gestures a
 // person has: mouse, keyboard, clipboard, file choosers.
 import {test as base, expect, type Locator, type Page} from '@playwright/test';
+import {serveChimera} from '../chimera.ts';
 
 export type Side = 'in' | 'out';
 
@@ -21,7 +22,7 @@ export const pair = [
 ];
 
 /** Wires of the app, without those in a box of the library. */
-const ownWires = 'mm-wire:not(:is(mm-camera, mm-animation, mm-animation-export) mm-wire)';
+const ownWires = 'mm-wire:not(:is(mm-camera, mm-animation, mm-animation-export, chimera-singer) mm-wire)';
 
 /**
  * The page, with the editor's frame in place of its content: locators and
@@ -311,6 +312,7 @@ export const test = base.extend<{editor: Editor}>({
   editor: async ({page, context}, use) => {
     // Nothing leaves this machine; tests mock what they need with page.route
     await context.route(/^https?:\/\/(?!((meemoo\.)?localhost|127\.0\.0\.1)[:/])/, (route) => route.abort());
+    await serveChimera(context);
     const editor = new Editor(page);
     await use(editor);
     expect(editor.errors).toEqual([]);
